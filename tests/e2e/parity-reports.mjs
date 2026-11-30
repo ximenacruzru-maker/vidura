@@ -1,6 +1,6 @@
 // Parity check for the rebuilt Reports screen (part of npm run test:parity, after npm run build). Opens the new
 // screen (/reports) and the original (/legacy-reports) against the demo agency's data and compares every view the
-// rebuild covers: the dashboard for each period and book, and in Details the Scorecard, Producer (with a drill-down),
+// rebuild covers in Details: the Scorecard, Producer (with a drill-down),
 // Folio and Written Business tabs for every folio, Written Business for every carrier / business type / metric on the
 // current folio, the Daily tab for every day, the To do list, and Commissions for every folio with a carrier statement
 // uploaded, overridden and removed, and SDR Transfer for every pay period. Text, bar lengths and gauges must match exactly.
@@ -58,7 +58,9 @@ const oldRead = async () => {
 }
 const old = (fn, arg) => frame.evaluate(({ fn, arg }) => { new Function('arg', fn)(arg) }, { fn, arg })
 
-await page.evaluate(() => { location.hash = '#/reports' }); await page.waitForSelector('.xd .ptabs', { timeout: 20000 })
+// the new screen opens on the Board (graphs in the Team Space layout, which the original never had); the comparison
+// covers Details, which keeps the original's views
+await page.evaluate(() => { location.hash = '#/reports' }); await page.waitForSelector('.rb', { timeout: 20000 })
 const newRead = () => page.evaluate(read, '.xd > .wrap')
 const pick = async (scope, i, value) => { await page.locator(scope + ' select').nth(i).selectOption(value); await page.waitForTimeout(40) }
 
@@ -77,22 +79,8 @@ const same = async (what) => {
   }
 }
 
-// dashboard
-await page.click('.ptab:has-text("Dashboard")'); await old('S.view.reports="dash";render()')
-for (const w of D.wins) for (const bk of D.books) {
-  await pick('.dash-top', 0, w); await pick('.dash-top', 1, bk)
-  await old('S.repWin=arg.w;S.repBook=arg.bk;render()', { w, bk })
-  await same(`Dashboard · ${w} · ${bk}`)
-}
-// a custom range
-await pick('.dash-top', 0, 'custom'); await pick('.dash-top', 1, 'all')
-await page.locator('.dash-top input[type=date]').first().fill('2026-03-02'); await page.locator('.dash-top input[type=date]').nth(1).fill('2026-06-14')
-await old('S.repWin="custom";S.repBook="all";S.cusFrom="2026-03-02";S.cusTo="2026-06-14";render()')
-await same('Dashboard · custom 2026-03-02 to 2026-06-14')
-await pick('.dash-top', 0, 'folio'); await pick('.dash-top', 1, 'all'); await old('S.repWin="folio";S.repBook="all";render()')
-
 // details
-await page.click('.ptab:has-text("Details")'); await old('S.view.reports="details";render()')
+await page.click('.rb button:has-text("Details")'); await page.waitForSelector('.xd .ptabs', { timeout: 20000 }); await old('S.view.reports="details";render()')
 const tab = async (key, label) => { await page.click(`.schead-tab:has-text("${label}")`); await old('reportTab(arg)', key) }
 for (const [key, label] of [['scorecard', 'Scorecard'], ['producer', 'Producer'], ['folio', 'Folio'], ['written', 'Written Business']]) {
   await tab(key, label)
