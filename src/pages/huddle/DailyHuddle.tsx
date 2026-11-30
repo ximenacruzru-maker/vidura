@@ -15,7 +15,7 @@ import { bestCalls, callAgent, UNANSWERED } from '../../lib/ricochet'
 import { useTvMode } from '../../lib/tvMode'
 import { ClientSuccessView, loadClientSuccess } from '../../components/ClientSuccess'
 import { Donut, HBars, SERIES } from '../../components/BoardCharts'
-import { getDailyGoals, samePerson } from '../../lib/goals'
+import { effectiveGoals, samePerson } from '../../lib/goals'
 import GoalRace from '../../components/GoalRace'
 
 /** Daily Huddle Report: one page with the previous workday's performance for the 10:00 huddle — what was written and
@@ -109,7 +109,7 @@ function Huddle({ D }: { D: PerfData }) {
     return { c, t, v }
   }, [from, to])
   // each person's own goals for the day (or the week's days), set in their Space
-  const goals = useAsync(() => getDailyGoals(from, to).catch(() => []), [from, to])
+  const goals = useAsync(() => effectiveGoals(from, to < today ? to : today).catch(() => []), [from, to])
   const [tab, setTab] = useState<'policies' | 'quotes' | 'sdr' | 'client' | 'month'>('policies')
   const [tv, setTv] = useTvMode()
 

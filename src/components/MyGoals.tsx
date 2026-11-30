@@ -7,8 +7,8 @@
 //    today's goals, the commission goal and the life policies they plan to write.
 import { useEffect, useState, type ReactNode } from 'react'
 import { useFolio } from './FolioPicker'
-import { actuals, editsLeft, getCommissionGoals, goalPlan, myDailyGoal, PTO_INCENTIVE, saveCommissionGoal, saveDailyGoal, streakData, streakFor, workdays, type Streak } from '../lib/goals'
-import { mdy, money0, todayPacific } from '../lib/format'
+import { actuals, editsLeft, getCommissionGoals, goalPlan, myDailyGoal, PTO_INCENTIVE, saveCommissionGoal, saveDailyGoal, streakData, streakFor, workdays, type Streak, CARRY_DAYS } from '../lib/goals'
+import { mdy, money0, todayPacific, addDays } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
 const num = (s: string) => { const n = Number(String(s).replace(/[^0-9.]/g, '')); return s.trim() === '' || !isFinite(n) ? null : n }
@@ -44,12 +44,14 @@ export default function MyGoals({ name, commission, streak = false }: { name: st
   const runs = useAsync(async () => (streak ? streakFor(name, await streakData(today), today) : null), [streak, name, today, tick])
 
   const set = !!mine.data?.set, g = mine.data?.goal, a = now.data
+  // goals carry over from the last day they were set (by them or by Shannon), for up to two weeks
+  const carried = !set && !!g && g.day >= addDays(today, -CARRY_DAYS), active = set || carried
   const [editing, setEditing] = useState(false)
   const [f, setF] = useState({ calls: '', rev: '', goal: '', life: '' }), [msg, setMsg] = useState('')
   useEffect(() => {
     setF({ calls: g?.calls != null ? String(g.calls) : '', rev: g?.revenue != null ? String(g.revenue) : '', goal: saved.data?.commission != null ? String(saved.data.commission) : '', life: saved.data?.life ? String(saved.data.life) : '' })
   }, [mine.data, saved.data]) // eslint-disable-line react-hooks/exhaustive-deps
-  const open = editing || (!!mine.data && !set)
+  const open = editing || (!!mine.data && !active)
   const save = async () => {
     setMsg('Saving…')
     try {
@@ -59,7 +61,7 @@ export default function MyGoals({ name, commission, streak = false }: { name: st
     } catch (e: any) { setMsg('Not saved: ' + (e?.message || e)) }
   }
 
-  const gCalls = set ? g?.calls ?? null : null, gRev = set ? g?.revenue ?? null : null
+  const gCalls = active ? g?.calls ?? null : null, gRev = active ? g?.revenue ?? null : null
   const p = plan.data
   const fAll = folio ? workdays(folio.start_date, folio.end_date) || 1 : 1, fGone = folio ? Math.min(fAll, workdays(folio.start_date, today)) : 0
   const pace = Math.round((fGone / fAll) * 100)
@@ -82,6 +84,7 @@ export default function MyGoals({ name, commission, streak = false }: { name: st
         </div>
       </div>
 
+      {carried && !open && <p className="hgx-carry">⏩ Carried over from {mdy(g!.day)} · these are today’s quests until you (or Shannon) change them</p>}
       {open && <div className="hgx-form">
         <p className="hgx-form-h">{set ? `Change your goals · ${left} change${left === 1 ? '' : 's'} left today` : `Choose today’s quests · ${mdy(today)} · you can change them twice after this`}{!set && g ? <span> · filled in from {mdy(g.day)}</span> : null}</p>
         <div className="hg-fields">
@@ -91,7 +94,7 @@ export default function MyGoals({ name, commission, streak = false }: { name: st
             <label>👾 Commission this folio<input className="fld" inputMode="decimal" placeholder="2500" value={f.goal} onChange={(e) => setF({ ...f, goal: e.target.value })} /></label>
             <label>❤️ Life policies planned<input className="fld" inputMode="numeric" placeholder="2" value={f.life} onChange={(e) => setF({ ...f, life: e.target.value })} /></label>
           </>}
-          <div className="hg-actions"><button type="button" className="hgx-btn go" onClick={save}>▶ Start</button>{set && <button type="button" className="hgx-btn" onClick={() => setEditing(false)}>Cancel</button>}</div>
+          <div className="hg-actions"><button type="button" className="hgx-btn go" onClick={save}>▶ Start</button>{active && <button type="button" className="hgx-btn" onClick={() => setEditing(false)}>Cancel</button>}</div>
         </div>
         {msg && <p className="hgx-msg">{msg}</p>}
       </div>}

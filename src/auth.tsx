@@ -2,9 +2,11 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import { getMe, getStaffMember, type StaffAccount } from './lib/data'
-import { loadLook } from './lib/theme'
+import { cachedLook, loadLook } from './lib/theme'
 import { clearBrowserData, endDeviceSync, startDeviceSync } from './lib/deviceSync'
 import logo from './assets/login-logo.jpg'
+import logoArcade from './assets/arcade/logo.webp'
+import snowman from './assets/arcade/snowman.png'
 import { COPYRIGHT } from './lib/format'
 
 interface AuthState {
@@ -116,7 +118,8 @@ export function LoginScreen() {
   return (
     <div className="login">
       <form className="login-card" onSubmit={submit}>
-        <img src={logo} alt="Declara" className="login-logo" />
+        <img src={cachedLook().theme === 'arcade' ? logoArcade : logo} alt="Declara" className={'login-logo' + (cachedLook().theme === 'arcade' ? ' arcade' : '')} />
+        <img className="login-snow" src={snowman} alt="" aria-hidden="true" />
         <div className="login-sub">Sign in</div>
         <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>

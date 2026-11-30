@@ -1,4 +1,4 @@
-// Team Space's news and boost: the day's headlines (outages and major events, the top US stories, San Jose — Google
+// Team Space's news and boost: the day's headlines (major world news, the top US stories, outages, San Jose — Google
 // News through the board-news function; titles and links only), and something fun (a quote of the day with an
 // animated mark, or a GIF the owner picks — paste any GIF link).
 import { useState } from 'react'
@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 
 type Item = { title: string; source: string; link: string; at: string | null }
-type News = { day: string; local: Item[]; outages: Item[]; top: Item[]; breaking?: Item[] }
+type News = { day: string; world?: Item[]; local: Item[]; outages: Item[]; top: Item[]; breaking?: Item[] }
 
 const QUOTES: [string, string][] = [
   ['Success is the sum of small efforts, repeated day in and day out.', 'Robert Collier'],
@@ -54,8 +54,8 @@ function usePinned(on: boolean) {
   }, [on])
 }
 
-/** the red banner at the top of the board: the agency's pinned headline for the day, then any outage or breaking story
- *  from the last three hours */
+/** the red banner at the top of the board: the agency's pinned headline for the day, then the biggest world and US
+ *  stories (and any outage) from the last three hours */
 export function BreakingNews({ news, pinned }: { news: BoardNewsData; pinned?: boolean }) {
   const pin = usePinned(!!pinned).data
   const b = news.data?.breaking || []
@@ -71,7 +71,7 @@ export function BreakingNews({ news, pinned }: { news: BoardNewsData; pinned?: b
   )
 }
 
-/** the day's headlines in one panel: outages and major events first, then the top US stories, then San Jose */
+/** the day's headlines in one panel: major world news first, then the top US stories, outages and San Jose */
 export function BoardNews({ news, isToday }: { news: BoardNewsData; isToday: boolean }) {
   const part = (title: string, items: Item[] | undefined, n: number) => items?.length ? (
     <div className="bt-part"><span className="bt-part-h">{title}</span>
@@ -82,10 +82,11 @@ export function BoardNews({ news, isToday }: { news: BoardNewsData; isToday: boo
     <div className="ts-feed bt-news">
       <p className="ts-h">📰 {isToday ? 'Today’s news' : 'That day’s news'}</p>
       {!d && !news.error ? <p className="ts-none">Loading…</p> : news.error ? <p className="ts-none">Headlines are unavailable right now.</p> : <div className="bt-parts">
-        {part('⚡ Outages', d?.outages, 3)}
+        {part('🌍 World', d?.world, 3)}
         {part(isToday ? '🇺🇸 Top stories' : '🇺🇸 Major US news', d?.top, 3)}
-        {part('📍 San Jose', d?.local, 3)}
-        {!d?.outages.length && !d?.top.length && !d?.local.length && <p className="ts-none">No headlines for this day.</p>}
+        {part('⚡ Outages', d?.outages, 2)}
+        {part('📍 San Jose', d?.local, 2)}
+        {!d?.world?.length && !d?.outages.length && !d?.top.length && !d?.local.length && <p className="ts-none">No headlines for this day.</p>}
       </div>}
     </div>
   )
