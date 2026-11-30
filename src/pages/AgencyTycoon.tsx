@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../auth'
 import { PageHead } from '../components/ui'
-import TycoonScene from '../components/TycoonScene'
+import TycoonWorld from '../components/TycoonWorld'
 import { levelOf, loadPlayer, rankOf } from '../components/ArcadeHud'
 import { todayPacific } from '../lib/format'
 import { samePerson } from '../lib/goals'
@@ -101,8 +101,8 @@ export default function AgencyTycoon() {
 
         {/* the scene: the building, inside it the team at their computers and the decor, and the ride out front */}
         <div className="tyc-scene">
-          <TycoonScene name={s.name} sign={s.sign} office={office.id} staff={staff.map((p) => ({ id: p.id, name: p.name.split(' ')[0] }))} tech={tech.id} decor={decor.map((x) => x.id)}
-            ride={ride.id} bucks={d.data ? bucks(left) : '…'} stars={owner ? 5 : d.data?.stars ?? 0} drive={drive} />
+          <TycoonWorld name={s.name} sign={s.sign} office={office.name} ride={ride.id} rideName={ride.name} drive={drive}
+            crew={[...staff, tech, ...decor].map((x) => ({ icon: x.icon, name: x.name }))} bucks={d.data ? bucks(left) : '…'} stars={owner ? 5 : d.data?.stars ?? 0} />
           <div className="tyc-hud">
             <button type="button" className="hgx-btn go" onClick={go}>{ride.id === 'jet' ? '🛫 Take off' : '🔑 Take it for a spin'}</button>
             <label className="tyc-colors">Sign color {SIGNS.map((c) => <button key={c} type="button" className={s.sign === c ? 'on' : ''} style={{ background: c }} onClick={() => setS({ ...s, sign: c })} aria-label={`Sign color ${c}`} />)}</label>

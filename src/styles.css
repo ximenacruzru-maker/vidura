@@ -2968,3 +2968,26 @@ html[data-theme] .login-snow { display: block; position: fixed; right: 6vw; bott
 @keyframes tyc-lane { to { transform: translateX(-60px); } }
 @media (prefers-reduced-motion: reduce) { .tyc-palm, .tyc-star, .tyc-lit, .tyc-blink, .tyc-neon, .tyc-screen, .tyc-rgb, .tyc-fish, .tyc-steam, .tyc-wag, .tyc-ride.go, .tyc-lanes.go { animation: none; } }
 .tyc-lamp { animation: tyc-tw 4s ease-in-out infinite; }
+/* Agency Tycoon's painted world */
+.tyw { position: relative; overflow: hidden; border-radius: 16px 16px 0 0; aspect-ratio: 1150 / 620; background: #2a0f45; }
+.tyw-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tyw-name { position: absolute; left: 3%; top: 4%; max-width: 44%; display: grid; padding: 6px 12px; border: 3px solid; border-radius: 10px; background: rgba(10,6,18,.78);
+  font: 400 clamp(11px, 1.6vw, 22px)/1.25 'Shrikhand', 'Abril Fatface', Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: tyc-neon 3s steps(1) infinite; }
+.tyw-name small { font: 800 clamp(9px, .8vw, 12px) Inter, system-ui, sans-serif; color: #fff; opacity: .85; letter-spacing: .04em; text-transform: uppercase; }
+.tyw-money { position: absolute; right: 2.5%; top: 3%; display: grid; justify-items: end; gap: 2px; }
+.tyw-money b { font: 400 clamp(20px, 3.4vw, 48px)/1 'Shrikhand', 'Abril Fatface', Georgia, serif; color: #7cf07c; -webkit-text-stroke: 2px #0a0a0a; paint-order: stroke fill; text-shadow: 0 3px 0 #0a0a0a; }
+.tyw-money span { font-size: clamp(14px, 2vw, 28px); letter-spacing: 2px; }
+.tyw-money i { font-style: normal; color: #3a3550; -webkit-text-stroke: 1.5px #0a0a0a; } .tyw-money i.on { color: #ffd23f; }
+.tyw-ride { position: absolute; right: 0; bottom: 1%; width: 40%; filter: drop-shadow(0 12px 10px rgba(0,0,0,.55)); }
+.tyw-ride img, .tyw-ride svg { display: block; width: 100%; height: auto; }
+.tyw-ride.gwagon { width: 34%; right: 1%; bottom: 0; }
+.tyw-ride:not(.painted) { width: 30%; right: 2%; bottom: 3%; }
+.tyw-ride.jet { width: 34%; right: 4%; top: 18%; bottom: auto; }
+.tyw-ride.go { animation: tyw-go 3.4s cubic-bezier(.55,0,.6,1) 1; }
+.tyw-ride.jet.go { animation: tyw-fly 3.6s ease-in 1; }
+@keyframes tyw-go { 0% { transform: translateX(0); } 8% { transform: translateX(-2%); } 45% { transform: translateX(120%); } 46% { transform: translateX(-280%); } 100% { transform: translateX(0); } }
+@keyframes tyw-fly { 0% { transform: translate(0, 0); } 55% { transform: translate(140%, -120%) rotate(-8deg); } 56% { transform: translate(-300%, 0); } 100% { transform: translate(0, 0); } }
+.tyw-crew { position: absolute; left: 22%; bottom: 3%; display: flex; flex-wrap: wrap; gap: 4px; max-width: 40%; padding: 6px 8px; border-radius: 12px; background: rgba(10,6,18,.72); box-shadow: inset 0 0 0 2px rgba(255,255,255,.18); }
+.tyw-crew span { font-size: clamp(14px, 1.6vw, 24px); line-height: 1; }
+@media (max-width: 640px) { .tyw-crew { left: 3%; max-width: 55%; } .tyw-name { max-width: 60%; } }
+@media (prefers-reduced-motion: reduce) { .tyw-ride.go, .tyw-name { animation: none; } }
