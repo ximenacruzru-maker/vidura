@@ -1,4 +1,4 @@
-// The colour themes (Talavera, the default; Bubble Gum; Dark Mode; Declara Blue; Astra; and the seasonal Halloween and Christmas) and typefaces. Each person's choice is
+// The colour themes (Arcade, the default; Talavera; Bubble Gum; Dark Mode; Declara Blue; Astra; and the seasonal Halloween and Christmas) and typefaces. Each person's choice is
 // saved to their login (user_prefs), cached on the device for a flicker-free start, and applied to
 // the whole app — including the original Performance screens.
 import { supabase } from './supabase'
@@ -6,6 +6,7 @@ import { supabase } from './supabase'
 /** A theme with a season is offered (and applied) only between those month-day dates, inclusive, every year. */
 export interface Season { from: string; to: string }
 export const THEMES: Record<string, { name: string; swatch: string[]; note?: string; dark?: boolean; season?: Season }> = {
+  arcade: { name: 'Arcade', note: 'Neon purple, cyan and gold on a dark cabinet, with pixel headings and glowing scores', dark: true, swatch: ['#070A1F', '#141A46', '#7C5CFF', '#00E5FF', '#FFD23F'] },
   talavera: { name: 'Talavera', note: 'Terracotta, cobalt and cream, with hand-painted tile frames and borders', swatch: ['#C8692F', '#23359A', '#B4461E', '#E7B98E', '#F6EBD6'] },
   bubblegum: { name: 'Bubble Gum', swatch: ['#EFAAD6', '#F6CBE7', '#112E6D', '#C8102E', '#FDEFF7'] },
   dark: { name: 'Dark Mode', dark: true, swatch: ['#0B1020', '#151C2E', '#5B7BFF', '#8FA6D8', '#E9EEFB'] },
@@ -32,7 +33,7 @@ export function inSeason(t?: { season?: Season }, d = new Date()) {
 /** The themes someone can pick today (seasonal ones drop out after their last day). */
 export function availableThemes() { return Object.entries(THEMES).filter(([, t]) => inSeason(t)) }
 export interface Look { theme: string; font: string }
-export const DEFAULT_LOOK: Look = { theme: 'talavera', font: 'normal' }
+export const DEFAULT_LOOK: Look = { theme: 'arcade', font: 'normal' }
 const KEY = 'declara_look_v2'
 const listeners = new Set<(l: Look) => void>()
 let current: Look = DEFAULT_LOOK
