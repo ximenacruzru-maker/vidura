@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../auth'
 import { PageHead } from '../components/ui'
 import TycoonWorld, { type Banner } from '../components/TycoonWorld'
+import TycoonMissions, { REAL_BONUS, type Mission, type Running } from '../components/TycoonMissions'
+import { goalDays, WHEEL_FROM } from '../lib/bonus'
 import { levelOf, loadPlayer, rankOf } from '../components/ArcadeHud'
 import { todayPacific } from '../lib/format'
 import { actuals, samePerson } from '../lib/goals'
@@ -42,7 +44,7 @@ const SHOP: Item[] = [
 ]
 const CATS: { k: Cat; t: string; i: string }[] = [{ k: 'office', t: 'Office', i: '🏢' }, { k: 'staff', t: 'Staff', i: '👥' }, { k: 'tech', t: 'Computers', i: '💻' }, { k: 'decor', t: 'Decor', i: '✨' }, { k: 'ride', t: 'Rides', i: '🏎️' }]
 const ONE: Cat[] = ['office', 'tech', 'ride'] // pick one to use (you can own several)
-interface Save { owned: string[]; use: Partial<Record<Cat, string>>; name: string; sign: string }
+interface Save { owned: string[]; use: Partial<Record<Cat, string>>; name: string; sign: string; missions?: Record<string, Running>; mbucks?: number }
 const KEY = 'declara_tycoon_v1'
 /** everyone starts with a signing bonus, so the game works from day one (even for someone who doesn't write premium) */
 const SIGNING = 25000, PER_CALL = 50
@@ -75,12 +77,16 @@ export default function AgencyTycoon() {
     const rows = ((data || []) as { producer: string | null; premium: number | string | null }[]).filter((r) => owner || samePerson(r.producer, name))
     const calls = owner ? 0 : await actuals(name, from, today).then((a) => a.calls).catch(() => 0)
     const earned = SIGNING + rows.reduce((t, r) => t + (Number(r.premium) || 0), 0) + calls * PER_CALL
+    // real missions: each day every goal was cleared (from the bonus wheel's start)
+    const realDays = owner ? [] : await goalDays(name, WHEEL_FROM, today).catch(() => [])
     // the level is the same as the HUD's (this folio's calls and premium)
     const p = await loadPlayer(name, owner, today).catch(() => null)
-    return { earned, xp: p?.xp || 0, stars: p?.stars ?? 0 }
+    return { earned, xp: p?.xp || 0, stars: p?.stars ?? 0, realDays }
   }, [name, owner, today])
   const spent = useMemo(() => s.owned.reduce((t, id) => t + (SHOP.find((i) => i.id === id)?.price || 0), 0), [s.owned])
-  const earned = d.data?.earned || 0, left = earned - spent
+  // what the crew's missions have brought in, and the real-mission bonuses
+  const real = (d.data?.realDays || []).filter((x) => x.met).length * REAL_BONUS
+  const earned = (d.data?.earned || 0) + (s.mbucks || 0) + real, left = earned - spent
   const { lv } = levelOf(d.data?.xp || 0)
   const use = (c: Cat) => SHOP.find((i) => i.id === s.use[c]) || SHOP.find((i) => i.cat === c && i.price === 0)!
   const office = use('office'), tech = use('tech'), ride = use('ride')
@@ -97,21 +103,33 @@ export default function AgencyTycoon() {
     setS({ ...s, owned: [...s.owned, it.id], use: ONE.includes(it.cat) ? { ...s.use, [it.cat]: it.id } : s.use })
     say({ kind: 'buy', icon: it.icon, title: 'PURCHASED!', line: `${it.name}. ${it.line}` })
   }
+  const startMission = (who: string, m: Mission, pay: number, mins: number) => {
+    const t = Date.now()
+    setS({ ...s, missions: { ...(s.missions || {}), [who]: { mission: m.id, start: t, end: t + mins * 60_000, pay } } })
+    say({ kind: 'info', icon: '🎯', title: 'MISSION STARTED', line: `${m.name}. Back in ${mins >= 60 ? Math.round(mins / 6) / 10 + ' hours' : mins + ' minutes'} with ${bucks(pay)}.` })
+  }
+  const collect = (who: string) => {
+    const r = s.missions?.[who]; if (!r || Date.now() < r.end) return
+    const rest = { ...(s.missions || {}) }; delete rest[who]
+    setS({ ...s, missions: rest, mbucks: (s.mbucks || 0) + r.pay })
+    say({ kind: 'buy', icon: '💰', title: 'MISSION PASSED', line: `+${bucks(r.pay)} Agency Bucks. RESPECT +` })
+  }
   const sell = (it: Item) => {
     if (it.price === 0) return
-    setS({ ...s, owned: s.owned.filter((x) => x !== it.id), use: s.use[it.cat] === it.id ? { ...s.use, [it.cat]: SHOP.find((i) => i.cat === it.cat && i.price === 0)!.id } : s.use })
+    const rest = { ...(s.missions || {}) }; delete rest[it.id]
+    setS({ ...s, missions: rest, owned: s.owned.filter((x) => x !== it.id), use: s.use[it.cat] === it.id ? { ...s.use, [it.cat]: SHOP.find((i) => i.cat === it.cat && i.price === 0)!.id } : s.use })
     say({ kind: 'info', icon: '💵', title: 'SOLD', line: `${it.name}. ${bucks(it.price)} back in the bank.` })
   }
   const go = () => { setDrive((n) => n + 1); say({ kind: 'info', icon: ride.icon, title: ride.id === 'jet' ? 'WHEELS UP!' : 'VROOOM!', line: ride.id === 'jet' ? 'Next stop: the client meeting in Cabo.' : ride.id === 'sedan' ? 'Putt-putt-putt… she’s not fast, but she’s paid off.' : `The ${ride.name} takes the long way past the competition’s office.` }) }
 
   return (
     <>
-      <PageHead kicker="Career mode · living the agency dream" title="Agency Tycoon" sub="You’re the agency owner now. You start with a $25,000 signing bonus; every dollar of premium you write this year and every call you make ($50 each) adds Agency Bucks. Build the agency, hire your crew, upgrade their rigs and pick your ride. Just a game: no real money, nothing changes in Declara." />
+      <PageHead kicker="Career mode · living the agency dream" title="Agency Tycoon" sub="You’re the agency owner now. You start with a $25,000 signing bonus; every dollar of premium you write this year and every call you make ($50 each) adds Agency Bucks, and so does your crew: send them on missions. Clear every real goal for the day and the agency banks $10,000 more. Build the agency, hire your crew, upgrade their rigs and pick your ride. Just a game: no real money, nothing changes in Declara." />
       <section className="hgx tyc" aria-label="Your agency">
         <div className="hgx-head">
           <div><p className="hgx-kick">LV {lv} · {rankOf(lv).toUpperCase()} · {owner ? 'THE WHOLE AGENCY’S BUCKS' : 'YOUR BUCKS'}</p>
             <h2 className="hgx-title"><input className="tyc-name" value={s.name} maxLength={40} onChange={(e) => setS({ ...s, name: e.target.value })} aria-label="Your agency’s name" style={{ color: s.sign }} /></h2></div>
-          <div className="hgx-head-r"><div className="hgx-score" title={`${bucks(earned)} earned · ${bucks(spent)} spent`}><span>AGENCY BUCKS</span><b className="tyc-bank">{d.data ? bucks(left) : '…'}</b></div></div>
+          <div className="hgx-head-r"><div className="hgx-score" title={`${bucks(earned)} earned (${bucks(s.mbucks || 0)} from missions, ${bucks(real)} real-mission bonuses) · ${bucks(spent)} spent`}><span>AGENCY BUCKS</span><b className="tyc-bank">{d.data ? bucks(left) : '…'}</b></div></div>
         </div>
 
         {/* the scene: the building, inside it the team at their computers and the decor, and the ride out front */}
@@ -124,6 +142,10 @@ export default function AgencyTycoon() {
             <label className="tyc-colors">Sign color {SIGNS.map((c) => <button key={c} type="button" className={s.sign === c ? 'on' : ''} style={{ background: c }} onClick={() => setS({ ...s, sign: c })} aria-label={`Sign color ${c}`} />)}</label>
           </div>
         </div>
+
+        {/* the crew's missions: they earn Agency Bucks */}
+        <TycoonMissions crew={staff.map((x) => ({ id: x.id, icon: x.icon, name: x.name }))} tech={tech.id} manager={s.owned.includes('manager')} dog={s.owned.includes('dog')}
+          running={s.missions || {}} realDays={d.data?.realDays || []} onStart={startMission} onCollect={collect} />
 
         {/* the shop */}
         <div className="ts-days tyc-tabs" role="tablist">{CATS.map((c) => <button key={c.k} type="button" role="tab" aria-selected={cat === c.k} className={cat === c.k ? 'on' : ''} onClick={() => setCat(c.k)}>{c.i} {c.t}</button>)}</div>
