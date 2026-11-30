@@ -50,7 +50,7 @@ function Decor({ id, x, y }: { id: string; x: number; y: number }) {
 }
 
 /** the cars (and the jet), drawn facing right */
-function Ride({ id }: { id: string }) {
+export function Ride({ id }: { id: string }) {
   const wheel = (cx: number) => <g><circle cx={cx} cy="46" r="12" fill="#111" /><circle cx={cx} cy="46" r="6" fill="#bbb" /><circle cx={cx} cy="46" r="2" fill="#444" /></g>
   if (id === 'jet') return (
     <g><path d="M0 26q40-14 150-10q22 2 26 10q-4 8-26 10q-110 4-150-10z" fill="#f4f6fb" stroke="#9aa" /><path d="M60 20l30-30h14l-18 30zM60 32l30 30h14l-18-30zM6 24l-6-18h10l14 18z" fill="#d7dbe6" stroke="#9aa" />
