@@ -2678,3 +2678,69 @@ html[data-theme="arcade"][data-font="normal"] .hd .hd-title { font-family: var(-
 .hgx-cell small { opacity: .75; }
 .hgx-cell.hit { color: #39ff88; font-weight: 800; }
 .hgx-break td { vertical-align: top; white-space: nowrap; }
+/* Reports › Board: the Team Space layout with the dashboard, the Executive Dashboard and the scorecard on one screen */
+.rb .rb-f select, .rb .rb-f input { border: 2px solid #7c5cff; border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 800; color: #fff; background: rgba(124, 92, 255, .18); color-scheme: dark; max-width: 220px; }
+.rb .rb-f select option { color: #fff; background: #0f1438; }
+.rb .rp-pdf-btn { border: 2px solid #39ff88; border-radius: 10px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 800; color: #04210f; background: #1fcf6b; box-shadow: 0 3px 0 #0f8a45; cursor: pointer; }
+.rb-sec { margin: 4px 0 -4px; }
+.rb-goals { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; }
+.rb-goals label { display: grid; gap: 4px; font-size: 12px; font-weight: 800; color: #c9cff5; }
+.rb-goals input { border: 2px solid #3a4190; border-radius: 10px; padding: 7px 10px; font: inherit; color: #fff; background: #0b0f2a; width: 160px; }
+.rb-goals span { font-size: 12px; color: #8b93d6; }
+.rb-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+button.ts-k { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.ts-k:hover { filter: brightness(1.15); }
+.ts-k.good b { color: #7dffb5; }
+.rb-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: clamp(8px, .8vw, 14px); align-items: stretch; }
+.rb-top > *, .rb-mid > *, .rb-low > * { min-width: 0; margin: 0; }
+.rb-top .ts-run .panel { height: 100%; margin: 0; padding: 10px 12px; }
+.rb-top .ts-run .rchart { max-height: clamp(150px, 20vh, 230px); }
+.rb-top .ts-run .rc-open { display: none; }
+.rb-weeks { display: flex; align-items: flex-end; gap: 6px; height: clamp(130px, 18vh, 200px); padding-top: 6px; }
+.rb-wk { flex: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; min-width: 0; justify-items: center; gap: 4px; }
+.rb-wk-bars { display: flex; align-items: flex-end; gap: 2px; width: 100%; height: 100%; justify-content: center; }
+.rb-wk-bars i { display: block; width: 42%; max-width: 18px; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #00e5ff, #7c5cff); box-shadow: 0 0 8px rgba(0, 229, 255, .35); }
+.rb-wk-bars i.prev { background: rgba(255, 255, 255, .22); box-shadow: none; }
+.rb-wk small { font-size: 11px; font-weight: 700; color: #8b93d6; }
+.rb-key { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 12px; color: #c9cff5; }
+.rb-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: linear-gradient(180deg, #00e5ff, #7c5cff); }
+.rb-key i.prev { margin-left: 8px; background: rgba(255, 255, 255, .22); }
+.rb .xd { background: transparent; }
+.rb-donut .donut { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; align-items: center; }
+.rb-donut .donut svg { width: 110px; height: 110px; }
+.rb-donut .donut-r { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; font-size: 12px; color: #e8ecff; }
+.rb-donut .donut-r span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-donut .donut-r i { width: 10px; height: 10px; border-radius: 2px; }
+.rb-donut .donut-r em { font-style: normal; color: #8b93d6; }
+.rb-mid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(8px, .8vw, 14px); }
+.rb-seg { margin-left: auto; }
+.rb-seg button { padding: 4px 10px; font-size: 12px; }
+.rb-renew { overflow-x: auto; }
+.rb-renew svg { width: 100%; height: auto; min-width: 520px; }
+.rb-attn ul { max-height: 340px; }
+.rb-attn li { display: block; padding: 0; background: none; }
+.rb-attn li > button, .rb-attn li > div { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; font: inherit; color: inherit; text-align: left; background: rgba(124, 92, 255, .08); }
+.rb-attn li > button { cursor: pointer; }
+.rb-attn li > button:hover { background: rgba(124, 92, 255, .2); }
+.rb-attn b { display: block; font-size: clamp(12.5px, .85vw, 16px); white-space: normal; }
+.rb-attn small { display: block; font-size: 12px; color: #9aa3e0; white-space: normal; }
+.rb-attn em { font-style: normal; font-size: 12px; font-weight: 800; color: #ffd23f; white-space: nowrap; }
+.rb-dot { width: 10px; height: 10px; border-radius: 50%; background: #00e5ff; box-shadow: 0 0 8px currentColor; color: #00e5ff; }
+.rb-dot.good { background: #39ff88; color: #39ff88; } .rb-dot.warn { background: #ffb547; color: #ffb547; } .rb-dot.risk { background: #ff5c7a; color: #ff5c7a; }
+.rb-score { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: clamp(8px, .8vw, 14px); }
+.rb-sk b { font-size: clamp(20px, 1.6vw, 34px); }
+.rb-sk.nd { opacity: .55; }
+.rb-low { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(8px, .8vw, 14px); }
+.rb-folios li, .rb-reg li { grid-template-columns: minmax(90px, auto) minmax(0, 1fr) auto; }
+.rb-folios li.on { box-shadow: inset 0 0 0 1px #7c5cff; }
+.rb-folios .ts-bar { margin: 0; }
+.rb-reg li { display: block; padding: 0; background: none; }
+.rb-reg button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; font: inherit; color: inherit; text-align: left; background: rgba(124, 92, 255, .08); cursor: pointer; }
+.rb-reg button:hover { background: rgba(124, 92, 255, .2); }
+.rb-reg small { grid-column: 1; font-size: 12px; color: #9aa3e0; }
+.rb-reg em { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-style: normal; font-size: 12px; color: #ffd23f; }
+.rb-foot { margin: 8px 0 0; font-size: 12px; color: #8b93d6; }
+.rb-extra { margin-top: 18px; }
+@media (max-width: 1200px) { .rb-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 760px) { .rb-top, .rb-mid, .rb-low { grid-template-columns: minmax(0, 1fr); } .rb .rb-f select { max-width: 100%; } }
+.rb .rb-kpis .ts-k b { font-size: clamp(20px, 1.75vw, 38px); overflow-wrap: normal; white-space: nowrap; }

@@ -14,7 +14,8 @@ import { ICO } from '../executive/parts'
 const windows = (D: PerfData) => (D.EXEC_PROD_WINDOWS.some((w) => w[0] === 'custom') ? D.EXEC_PROD_WINDOWS : [...D.EXEC_PROD_WINDOWS, ['custom', 'Custom range'] as [string, string]])
 
 export interface DashState { win: string; book: string; line: string; goals: boolean; from: string; to: string }
-type Drawer = { kind: 'kpi'; i: number } | { kind: 'attn'; i: number } | { kind: 'components' } | null
+export type DashDrawerState = { kind: 'kpi'; i: number } | { kind: 'attn'; i: number } | { kind: 'components' } | null
+type Drawer = DashDrawerState
 
 export function ReportsDash({ D, st, set, onGo, extra }: { D: PerfData; st: DashState; set: (p: Partial<DashState>) => void; onGo: (g: Go) => void; extra?: ReactNode }) {
   const [goals, setGoals] = useState(D.GOALS)
@@ -162,7 +163,7 @@ function Viz({ v }: { v: Json | undefined }) {
   return null
 }
 
-function DashDrawer({ D, drawer, kpis, attention, onClose, onGo }: { D: PerfData; drawer: Drawer; kpis: DashKpi[]; attention: DashAttn[]; onClose: () => void; onGo: (g: Go) => void }) {
+export function DashDrawer({ D, drawer, kpis, attention, onClose, onGo }: { D: PerfData; drawer: Drawer; kpis: DashKpi[]; attention: DashAttn[]; onClose: () => void; onGo: (g: Go) => void }) {
   useEffect(() => {
     if (!drawer) return
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }

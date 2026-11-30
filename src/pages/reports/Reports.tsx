@@ -9,7 +9,8 @@ import { azSyncWhen, computeDaily, computeWritten, metricValue, reportFolioKey, 
 import { useAsync } from '../../lib/useAsync'
 import { Gauge, ICO } from '../executive/parts'
 import { useDarkFix, useFitFigures, useLegacyLook } from '../executive/look'
-import { ReportsDash, type DashState } from './ReportsDash'
+import { type DashState } from './ReportsDash'
+import { ReportsBoard } from './ReportsBoard'
 import { Commissions } from './Commissions'
 import { Sdr } from './Sdr'
 import { LeadSources } from './LeadSources'
@@ -141,6 +142,10 @@ export function ReportsView({ D, open }: { D: PerfData; open?: string }) {
     )
   }
 
+  // the Board (Team Space layout) carries the dashboard, the Executive Dashboard and the scorecard on one screen
+  if (v.mode === 'dash') return <ReportsBoard D={D} st={v} set={set} look={look} onDetails={() => set({ mode: 'details' })}
+    onGo={(g) => ('tab' in g ? openTab(g.tab) : go(g.path))} extra={<>{leadSources}{reviews}</>} />
+
   return (
     <div ref={root} className="xd" style={look.style} data-mode={look.dark ? 'dark' : 'light'}>
       <div className="pagehead">
@@ -148,11 +153,10 @@ export function ReportsView({ D, open }: { D: PerfData; open?: string }) {
           <p className="psrc">{has ? (R.source || 'AgencyZoom') + ' · pulled ' + R.generatedAt : 'No report loaded'}</p></div>
         <ReportsPdfButton D={D} />
         <div className="ptabs">
-          <button className={'ptab' + (v.mode === 'dash' ? ' on' : '')} onClick={() => set({ mode: 'dash' })}>Dashboard</button>
-          <button className={'ptab' + (v.mode === 'details' ? ' on' : '')} onClick={() => set({ mode: 'details' })}>Details</button>
+          <button className="ptab" onClick={() => set({ mode: 'dash' })}>Board</button>
+          <button className="ptab on" onClick={() => set({ mode: 'details' })}>Details</button>
         </div>
       </div>
-      {v.mode === 'dash' ? <ReportsDash D={D} st={v} set={set} onGo={(g) => ('tab' in g ? openTab(g.tab) : go(g.path))} extra={<>{leadSources}{reviews}</>} /> :
       <div className="wrap">
         <div className="schead">
           <div className="schead-l">
@@ -182,7 +186,7 @@ export function ReportsView({ D, open }: { D: PerfData; open?: string }) {
           <div className="scbar-u">{has ? 'Updated ' + R.generatedAt : ''}</div>
         </div>
         {body}
-      </div>}
+      </div>
     </div>
   )
 }
