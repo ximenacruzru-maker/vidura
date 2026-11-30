@@ -5,12 +5,12 @@ export const EXTRA_THEMES: Record<string, { name: string; swatch: string[]; vars
   "arcade": {
     "name": "Arcade",
     "dark": true,
-    "swatch": ["#050d2b", "#0c1f5c", "#2f5bff", "#ff3ea5", "#FFD23F"],
+    "swatch": ["#050d2b", "#0c1f5c", "#2f5bff", "#14e6c8", "#FFD23F"],
     "vars": {
       "--ink": "#eefaff", "--mid": "#2f5bff", "--card": "#0b1a4a", "--dark": "#030a24", "--gold": "#FFD23F", "--gray": "#cfdcff",
       "--line": "#1d3a8f", "--navy": "#030a24", "--pale": "#0c1f5c", "--line2": "#12266b", "--muted": "#9db3ea", "--night": "#030a24",
       "--olive": "#39FF88", "--paper": "#050d2b", "--sideA": "#0c1f5c", "--sideB": "#0a1a4f", "--sideC": "#050d2b", "--beaver": "#9db3ea",
-      "--bistre": "#ff3ea5", "--forest": "#10257a", "--garnet": "#FF5C7A", "--forest2": "#030a24", "--forest3": "#1d3a8f", "--blue": "#2f5bff", "--blue2": "#ff3ea5"
+      "--bistre": "#14e6c8", "--forest": "#10257a", "--garnet": "#FF5C7A", "--forest2": "#030a24", "--forest3": "#1d3a8f", "--blue": "#2f5bff", "--blue2": "#14e6c8"
     }
   },
   "astra": {
