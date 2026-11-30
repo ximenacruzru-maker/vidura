@@ -2933,3 +2933,38 @@ html[data-theme] .snowpal { display: block; position: fixed; right: 18px; bottom
 html[data-theme] .login-snow { display: block; position: fixed; right: 6vw; bottom: 6vh; width: min(22vw, 190px); pointer-events: none; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ax-acc2) 50%, transparent)); animation: snowpal 3.6s ease-in-out infinite; }
 @media (max-width: 900px) { html[data-theme] .snowpal { display: none; } html[data-theme] .login-snow { width: 90px; right: 10px; bottom: 10px; opacity: .85; } }
 @media (prefers-reduced-motion: reduce) { .snowpal, .login-snow { animation: none !important; } }
+/* Agency Tycoon's drawn world */
+.tyc-scene { padding: 0; background: #1b0b3a; }
+.tyc-scene .tyc-hud, .tyc-scene .tyc-msg { margin: 0 12px; }
+.tyc-scene .tyc-hud { margin-bottom: 12px; }
+.tyc-scene .tyc-msg { margin-bottom: 12px; }
+.tyc-svg { display: block; width: 100%; height: auto; border-radius: 16px 16px 0 0; }
+.tyc-lbl { font: 800 8px Inter, system-ui, sans-serif; fill: #3a2a1a; }
+.tyc-signtxt { font-family: 'Shrikhand', 'Abril Fatface', Georgia, serif; font-weight: 400; letter-spacing: .5px; }
+.tyc-money { font: 400 30px 'Shrikhand', 'Abril Fatface', Georgia, serif; fill: #7cf07c; stroke: #0a0a0a; stroke-width: 5px; paint-order: stroke; letter-spacing: 1px; }
+.tyc-star5 { font-size: 22px; fill: #3a3550; stroke: #0a0a0a; stroke-width: 2px; paint-order: stroke; }
+.tyc-star5.on { fill: #ffd23f; }
+.tyc-palm { transform-box: fill-box; transform-origin: 50% 100%; animation: tyc-sway 4s ease-in-out infinite alternate; }
+@keyframes tyc-sway { from { rotate: -1.5deg; } to { rotate: 1.5deg; } }
+.tyc-star { animation: tyc-tw 2.4s steps(2) infinite; }
+@keyframes tyc-tw { 50% { opacity: .2; } }
+.tyc-lit { animation: tyc-tw 3.6s steps(2) infinite; }
+.tyc-blink { animation: tyc-tw 1.1s steps(2) infinite; }
+.tyc-neon { animation: tyc-neon 3s steps(1) infinite; }
+@keyframes tyc-neon { 0%, 18%, 22%, 100% { opacity: 1; } 20% { opacity: .45; } }
+.tyc-screen { animation: tyc-tw 2.8s ease-in-out infinite; }
+.tyc-rgb { animation: tyc-hue 2s linear infinite; }
+@keyframes tyc-hue { to { filter: hue-rotate(360deg); } }
+.tyc-fish { animation: tyc-swim 3s ease-in-out infinite alternate; }
+@keyframes tyc-swim { to { transform: translateX(6px); } }
+.tyc-steam { animation: tyc-tw 1.6s ease-in-out infinite; }
+.tyc-wag { transform-box: fill-box; transform-origin: 100% 100%; animation: tyc-wagk .4s ease-in-out infinite alternate; }
+@keyframes tyc-wagk { to { rotate: 25deg; } }
+.tyc-ride.go { animation: tyc-go 3.4s cubic-bezier(.55,0,.6,1) 1; }
+@keyframes tyc-go { 0% { transform: translateX(0); } 8% { transform: translateX(-6px); } 48% { transform: translateX(420px); } 49% { transform: translateX(-800px); } 100% { transform: translateX(0); } }
+.tyc-ride.jet.go { animation: tyc-fly2 3.6s ease-in 1; }
+@keyframes tyc-fly2 { 0% { transform: translate(0, 0); } 55% { transform: translate(420px, -260px); } 56% { transform: translate(-760px, 0); } 100% { transform: translate(0, 0); } }
+.tyc-lanes.go { animation: tyc-lane .3s linear 10; }
+@keyframes tyc-lane { to { transform: translateX(-60px); } }
+@media (prefers-reduced-motion: reduce) { .tyc-palm, .tyc-star, .tyc-lit, .tyc-blink, .tyc-neon, .tyc-screen, .tyc-rgb, .tyc-fish, .tyc-steam, .tyc-wag, .tyc-ride.go, .tyc-lanes.go { animation: none; } }
+.tyc-lamp { animation: tyc-tw 4s ease-in-out infinite; }

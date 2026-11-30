@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../auth'
 import { PageHead } from '../components/ui'
+import TycoonScene from '../components/TycoonScene'
 import { levelOf, loadPlayer, rankOf } from '../components/ArcadeHud'
 import { todayPacific } from '../lib/format'
 import { samePerson } from '../lib/goals'
@@ -69,8 +70,8 @@ export default function AgencyTycoon() {
     const rows = ((data || []) as { producer: string | null; premium: number | string | null }[]).filter((r) => owner || samePerson(r.producer, name))
     const earned = rows.reduce((t, r) => t + (Number(r.premium) || 0), 0)
     // the level is the same as the HUD's (this folio's calls and premium)
-    const xp = await loadPlayer(name, owner, today).then((p) => p.xp).catch(() => 0)
-    return { earned, xp }
+    const p = await loadPlayer(name, owner, today).catch(() => null)
+    return { earned, xp: p?.xp || 0, stars: p?.stars ?? 0 }
   }, [name, owner, today])
   const spent = useMemo(() => s.owned.reduce((t, id) => t + (SHOP.find((i) => i.id === id)?.price || 0), 0), [s.owned])
   const earned = d.data?.earned || 0, left = earned - spent
@@ -90,7 +91,7 @@ export default function AgencyTycoon() {
 
   return (
     <>
-      <PageHead kicker="Career mode" title="Agency Tycoon" sub="You’re the agency owner now. Every dollar of premium you write this year is an Agency Buck: build your agency, hire your team and pick your ride. Just a game: no real money, nothing changes in Declara." />
+      <PageHead kicker="Career mode · living the agency dream" title="Agency Tycoon" sub="You’re the agency owner now. Every dollar of premium you write this year is an Agency Buck: build the agency, hire your crew, upgrade their rigs and pick your ride. Just a game: no real money, nothing changes in Declara." />
       <section className="hgx tyc" aria-label="Your agency">
         <div className="hgx-head">
           <div><p className="hgx-kick">LV {lv} · {rankOf(lv).toUpperCase()} · {owner ? 'THE WHOLE AGENCY’S BUCKS' : 'YOUR BUCKS'}</p>
@@ -100,18 +101,8 @@ export default function AgencyTycoon() {
 
         {/* the scene: the building, inside it the team at their computers and the decor, and the ride out front */}
         <div className="tyc-scene">
-          <div className="tyc-sky" aria-hidden="true"><span>☀️</span><span>☁️</span><span>☁️</span></div>
-          <div className="tyc-bldg">
-            <div className="tyc-sign" style={{ color: s.sign, borderColor: s.sign, boxShadow: `0 0 16px ${s.sign}` }}>{s.name || 'My Agency'}</div>
-            <div className="tyc-office"><span className="tyc-big" title={office.name}>{office.icon}</span>
-              <div className="tyc-floor">
-                <div className="tyc-desk" title={`You · ${tech.name}`}><span>😎</span><span>{tech.icon}</span><small>You</small></div>
-                {staff.map((p) => <div key={p.id} className="tyc-desk" title={`${p.name} · ${tech.name}`}><span>{p.icon}</span>{p.id !== 'dog' && <span>{tech.icon}</span>}<small>{p.name.split(' ')[0]}</small></div>)}
-                {decor.map((x) => <div key={x.id} className="tyc-deco" title={x.name}>{x.icon}</div>)}
-              </div>
-            </div>
-          </div>
-          <div className="tyc-road"><span key={drive} className={'tyc-car' + (drive ? ' go' : '') + (ride.id === 'jet' ? ' fly' : '')} title={ride.name}>{ride.icon}</span></div>
+          <TycoonScene name={s.name} sign={s.sign} office={office.id} staff={staff.map((p) => ({ id: p.id, name: p.name.split(' ')[0] }))} tech={tech.id} decor={decor.map((x) => x.id)}
+            ride={ride.id} bucks={d.data ? bucks(left) : '…'} stars={owner ? 5 : d.data?.stars ?? 0} drive={drive} />
           <div className="tyc-hud">
             <button type="button" className="hgx-btn go" onClick={go}>{ride.id === 'jet' ? '🛫 Take off' : '🔑 Take it for a spin'}</button>
             <label className="tyc-colors">Sign color {SIGNS.map((c) => <button key={c} type="button" className={s.sign === c ? 'on' : ''} style={{ background: c }} onClick={() => setS({ ...s, sign: c })} aria-label={`Sign color ${c}`} />)}</label>
