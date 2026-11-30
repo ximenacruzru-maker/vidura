@@ -7,6 +7,7 @@ import { useAsync } from '../lib/useAsync'
 import PasswordImport from '../components/PasswordImport'
 import { getReference } from '../lib/books'
 import { loginsFor } from '../lib/logins'
+import { carrierLogo } from '../lib/carrierLogos'
 
 interface Login { id: string; grp: string; name: string; url: string | null; username: string | null; notes: string | null; has_secret: boolean; updated_by: string | null; updated_at: string }
 interface LogRow { id: number; login_name: string | null; action: string; by_name: string | null; at: string }
@@ -35,7 +36,8 @@ export default function Passwords({ embedded = false }: { embedded?: boolean }) 
     // carrier logos, borrowed from the carrier markets list
     const carriers = (mk || []).flatMap((m: any) => m.carriers || []).filter((c: any) => c.logo)
     const logo: Record<string, string> = {}
-    for (const x of logins) { const c = carriers.find((c: any) => loginsFor([x], c).length); if (c) logo[x.id] = c.logo }
+    // the agency's own logos first (kept with the app), then the carrier markets list
+    for (const x of logins) { const own = carrierLogo(x.name); if (own) { logo[x.id] = own; continue } const c = carriers.find((c: any) => loginsFor([x], c).length); if (c) logo[x.id] = c.logo }
     return { logins, log: ((g as any).data || []) as LogRow[], logo }
   }, [reload])
 
@@ -101,7 +103,7 @@ export default function Passwords({ embedded = false }: { embedded?: boolean }) 
               return (
                 <div key={l.id} className="card pw-card">
                   <div className="pw-top">
-                    {data.logo[l.id] ? <img className="carrier-logo" src={data.logo[l.id]} alt={l.name} /> : <span className="pw-ico">{l.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase()}</span>}
+                    {data.logo[l.id] ? <span className="pw-logo"><img className="carrier-logo" src={data.logo[l.id]} alt={l.name} /></span> : <span className="pw-ico">{l.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase()}</span>}
                     {admin && <button className="linkbtn" style={{ marginLeft: 'auto' }} onClick={() => setEdit({ id: l.id, grp: l.grp, name: l.name, url: l.url || '', username: l.username || '', notes: l.notes || '', password: '' })}>Edit</button>}
                   </div>
                   <div className="card-t">{l.name}</div>
