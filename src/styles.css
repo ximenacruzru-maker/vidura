@@ -2991,3 +2991,33 @@ html[data-theme] .login-snow { display: block; position: fixed; right: 6vw; bott
 .tyw-crew span { font-size: clamp(14px, 1.6vw, 24px); line-height: 1; }
 @media (max-width: 640px) { .tyw-crew { left: 3%; max-width: 55%; } .tyw-name { max-width: 60%; } }
 @media (prefers-reduced-motion: reduce) { .tyw-ride.go, .tyw-name { animation: none; } }
+/* Agency Tycoon: what you buy shows up in the painting */
+.tyw-crew { left: 19%; bottom: 2%; max-width: 44%; display: flex; flex-wrap: nowrap; align-items: end; gap: clamp(2px, .5vw, 8px); padding: 0; background: none; box-shadow: none; }
+.tyw-mate { display: grid; justify-items: center; gap: 1px; filter: drop-shadow(0 4px 4px rgba(0,0,0,.6)); animation: tyw-bob 2.4s ease-in-out infinite; }
+.tyw-mate:nth-child(2n) { animation-delay: .6s; } .tyw-mate:nth-child(3n) { animation-delay: 1.1s; }
+.tyw-mate i { font-style: normal; font-size: clamp(20px, 3.2vw, 46px); line-height: 1; }
+.tyw-mate small { padding: 1px 6px; border-radius: 999px; font: 800 clamp(8px, .75vw, 11px) Inter, system-ui, sans-serif; color: #fff; background: rgba(10,6,18,.8); white-space: nowrap; }
+.tyw-mate.you small { background: #ffd23f; color: #1a1300; }
+@keyframes tyw-bob { 50% { transform: translateY(-3px); } }
+.tyw-hire { align-self: center; padding: 6px 10px; border-radius: 10px; font: 800 clamp(9px, .8vw, 12px) Inter, system-ui, sans-serif; color: #ffd23f; background: rgba(10,6,18,.75); }
+.tyw-decor { position: absolute; z-index: 1; line-height: 1; transform: translate(-50%, -50%); filter: drop-shadow(0 0 8px rgba(255,210,63,.7)); animation: tyw-pop .5s steps(4) 1; }
+@keyframes tyw-pop { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
+.tyw-hq { position: absolute; left: 3%; top: 19%; display: flex; align-items: center; gap: 8px; max-width: 34%; padding: 6px 10px; border-radius: 12px; background: rgba(10,6,18,.75); box-shadow: inset 0 0 0 2px rgba(255,255,255,.2); }
+.tyw-hq i { font-style: normal; font-size: clamp(20px, 2.8vw, 40px); line-height: 1; }
+.tyw-hq b { display: block; font: 400 clamp(8px, .8vw, 11px)/1.4 'Press Start 2P', monospace; color: #ffd23f; }
+.tyw-hq small { display: block; font: 700 clamp(9px, .8vw, 12px) Inter, system-ui, sans-serif; color: #fff; }
+.tyw-hq.garage { box-shadow: inset 0 0 0 2px #ff7a45; } .tyw-hq.tower { box-shadow: inset 0 0 0 2px #ffd23f, 0 0 16px rgba(255,210,63,.4); }
+.tyw-heli { position: absolute; top: 8%; right: 28%; font-size: clamp(22px, 3vw, 44px); animation: tyw-heli 9s linear infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+@keyframes tyw-heli { 0% { transform: translateX(0) translateY(0); } 25% { transform: translateX(-40px) translateY(6px); } 50% { transform: translateX(-80px) translateY(0); } 75% { transform: translateX(-40px) translateY(-6px); } 100% { transform: translateX(0) translateY(0); } }
+.tyw-banner { position: absolute; z-index: 3; left: 50%; top: 42%; display: grid; justify-items: center; gap: 6px; max-width: min(86%, 560px); padding: 14px 22px; border-radius: 14px; text-align: center; transform: translate(-50%, -50%);
+  background: rgba(10,6,18,.88); box-shadow: 0 0 0 3px #ffd23f, 0 0 40px rgba(255,210,63,.45); animation: tyw-in .4s steps(4) both; pointer-events: none; }
+.tyw-banner b { font: 400 clamp(14px, 2.2vw, 30px)/1.25 'Shrikhand', 'Abril Fatface', Georgia, serif; color: #ffd23f; -webkit-text-stroke: 1px #0a0a0a; letter-spacing: .5px; }
+.tyw-banner span { font: 700 clamp(11px, 1vw, 15px)/1.35 Inter, system-ui, sans-serif; color: #fff; }
+.tyw-banner.buy b { color: #7cf07c; } .tyw-banner.buy { box-shadow: 0 0 0 3px #39ff88, 0 0 40px rgba(57,255,136,.45); }
+.tyw-banner.broke b { color: #ff5c7a; } .tyw-banner.broke { box-shadow: 0 0 0 3px #ff5c7a, 0 0 40px rgba(255,92,122,.45); }
+@keyframes tyw-in { from { transform: translate(-50%, -50%) scale(.5); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+.hgx-btn.tyc-lock { opacity: .7; }
+@media (max-width: 640px) { .tyw-crew { left: 3%; max-width: 60%; } .tyw-hq { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tyw-mate, .tyw-heli, .tyw-decor, .tyw-banner { animation: none; } }
+.tyw-decor { font-size: clamp(16px, 2.6vw, 38px); }
+.tyw-heli { top: 1%; right: auto; left: 44%; }
