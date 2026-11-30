@@ -8,6 +8,7 @@ import { useAuth } from '../auth'
 import { PageHead } from '../components/ui'
 import TycoonWorld, { type Banner } from '../components/TycoonWorld'
 import TycoonMissions, { REAL_BONUS, type Mission, type Running } from '../components/TycoonMissions'
+import DriveMode from '../components/DriveMode'
 import { goalDays, WHEEL_FROM } from '../lib/bonus'
 import { levelOf, loadPlayer, rankOf } from '../components/ArcadeHud'
 import { todayPacific } from '../lib/format'
@@ -65,6 +66,7 @@ export default function AgencyTycoon() {
   const [s, setS] = useState<Save>(() => load(agency))
   const [cat, setCat] = useState<Cat>('office')
   const [drive, setDrive] = useState(0)
+  const [driving, setDriving] = useState(false)
   const [banner, setBanner] = useState<(Banner & { n: number }) | null>(null)
   const say = (b: Banner) => setBanner({ ...b, n: Date.now() })
   useEffect(() => { if (!banner) return; const t = setTimeout(() => setBanner(null), 3800); return () => clearTimeout(t) }, [banner])
@@ -108,6 +110,8 @@ export default function AgencyTycoon() {
     setS({ ...s, missions: { ...(s.missions || {}), [who]: { mission: m.id, start: t, end: t + mins * 60_000, pay } } })
     say({ kind: 'info', icon: '🎯', title: 'MISSION STARTED', line: `${m.name}. Back in ${mins >= 60 ? Math.round(mins / 6) / 10 + ' hours' : mins + ' minutes'} with ${bucks(pay)}.` })
   }
+  // a delivery job in drive mode pays straight into the bank
+  const earn = (n: number, why: string) => { setS((x) => ({ ...x, mbucks: (x.mbucks || 0) + n })); say({ kind: 'buy', icon: '📦', title: 'JOB DONE', line: `+${bucks(n)} · ${why}` }) }
   const collect = (who: string) => {
     const r = s.missions?.[who]; if (!r || Date.now() < r.end) return
     const rest = { ...(s.missions || {}) }; delete rest[who]
@@ -138,11 +142,15 @@ export default function AgencyTycoon() {
             staff={staff.map((x) => ({ id: x.id, icon: x.icon, name: x.name }))} tech={{ icon: tech.icon, name: tech.name }} decor={decor.map((x) => ({ id: x.id, icon: x.icon, name: x.name }))}
             bucks={d.data ? bucks(left) : '…'} stars={owner ? 5 : d.data?.stars ?? 0} />
           <div className="tyc-hud">
-            <button type="button" className="hgx-btn go" onClick={go}>{ride.id === 'jet' ? '🛫 Take off' : '🔑 Take it for a spin'}</button>
+            <span className="tyc-drivebtns"><button type="button" className="hgx-btn go tyc-drive" onClick={() => setDriving(true)}>🎮 Drive it · go inside the agency</button>
+              <button type="button" className="hgx-btn" onClick={go}>{ride.id === 'jet' ? '🛫 Take off' : '🔑 Quick spin'}</button></span>
             <label className="tyc-colors">Sign color {SIGNS.map((c) => <button key={c} type="button" className={s.sign === c ? 'on' : ''} style={{ background: c }} onClick={() => setS({ ...s, sign: c })} aria-label={`Sign color ${c}`} />)}</label>
           </div>
         </div>
 
+        {driving && <DriveMode ride={ride.id} rideName={ride.name} sign={s.sign} name={s.name} crew={staff.map((x) => ({ id: x.id, icon: x.icon, name: x.name }))} tech={tech.id}
+          decor={decor.map((x) => ({ id: x.id, icon: x.icon }))} running={s.missions || {}} manager={s.owned.includes('manager')} dog={s.owned.includes('dog')}
+          onStart={startMission} onCollect={collect} onEarn={earn} onClose={() => setDriving(false)} />}
         {/* the crew's missions: they earn Agency Bucks */}
         <TycoonMissions crew={staff.map((x) => ({ id: x.id, icon: x.icon, name: x.name }))} tech={tech.id} manager={s.owned.includes('manager')} dog={s.owned.includes('dog')}
           running={s.missions || {}} realDays={d.data?.realDays || []} onStart={startMission} onCollect={collect} />
