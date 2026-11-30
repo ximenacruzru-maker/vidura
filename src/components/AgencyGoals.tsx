@@ -24,22 +24,30 @@ export default function AgencyGoals() {
   const [tick, setTick] = useState(0)
   const data = useAsync(async () => {
     if (!folio) return null
-    const [goals, sold, board, cgoals, runs, team, todays] = await Promise.all([
+    const [goals, sold, board, cgoals, runs, team, todays, callsToday, quotes] = await Promise.all([
       agencyGoals(admin).catch(() => ({} as Record<string, any>)),
-      supabase.from('policies_sold').select('producer, premium, carrier, line').gte('sale_date', folio.start_date).lte('sale_date', today).limit(5000)
-        .then((r) => (r.data || []) as { producer: string | null; premium: number | string | null; carrier: string | null; line: string | null }[]),
+      supabase.from('policies_sold').select('producer, premium, carrier, line, sale_date').gte('sale_date', folio.start_date).lte('sale_date', today).limit(5000)
+        .then((r) => (r.data || []) as { producer: string | null; premium: number | string | null; carrier: string | null; line: string | null; sale_date: string }[]),
       commissionBoard(folio.start_date).catch(() => []),
       admin ? getCommissionGoals(folio.start_date).catch(() => []) : Promise.resolve([]),
       today >= PTO_INCENTIVE.from ? streakData(today).catch(() => null) : Promise.resolve(null),
       admin ? supabase.from('staff_accounts').select('display_name, producer_name, role').eq('active', true).neq('role', 'owner').neq('role', 'new_hire')
         .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null }[]).map((x) => x.producer_name || x.display_name || '').filter(Boolean)) : Promise.resolve([] as string[]),
       getDailyGoals(today, today).catch(() => []),
+      supabase.rpc('calls_by_day', { p_from: today, p_to: today }).then((r) => ((r.data || []) as any[]).reduce((t, x) => t + (Number(x.calls) || 0), 0)),
+      supabase.from('quote_leads').select('quoted_premium').gte('quote_day', folio.start_date).lte('quote_day', today).limit(5000)
+        .then((r) => ((r.data || []) as { quoted_premium: number | string | null }[])),
     ])
     const premium = sold.reduce((t, s) => t + (Number(s.premium) || 0), 0)
     const revenue = !owner ? 0 : sold.filter((s) => FARMERS.test(s.carrier || '')).reduce((t, s) => { const r = FARMERS_RATES.find((x) => x.key === revenueLine(s.line)); return t + (r ? (Number(s.premium) || 0) * r.rate : 0) }, 0)
     // the PTO incentive: who has earned a day (five working days in a row with every goal reached) and who's close
     const pto = runs ? [...new Set(runs.goals.map((g) => g.name))].map((n) => ({ name: n, ...streakFor(n, runs, today) })).filter((x) => x.earned || x.run) : []
-    return { goals, premium, revenue, policies: sold.length, board, cgoals, pto, runs, team: [...new Set(team)].sort(), todays }
+    // the team today: everyone's calls and premium against the goals they set for today, added up
+    const premToday = sold.filter((s) => s.sale_date === today).reduce((t, s) => t + (Number(s.premium) || 0), 0)
+    const life = sold.filter((s) => /life/i.test(s.line || '')).length
+    const callGoal = todays.reduce((t, g) => t + (g.calls || 0), 0), premGoal = todays.reduce((t, g) => t + (Number(g.revenue) || 0), 0)
+    const qprem = quotes.reduce((t, q) => t + (Number(q.quoted_premium) || 0), 0)
+    return { goals, premium, revenue, policies: sold.length, board, cgoals, pto, runs, team: [...new Set(team)].sort(), todays, callsToday, premToday, callGoal, premGoal, life, quotes: quotes.length, qprem }
   }, [folio?.start_date, today, tick])
   const [rev, setRev] = useState<string | null>(null), [msg, setMsg] = useState('')
   if (!folio) return null
@@ -79,6 +87,23 @@ export default function AgencyGoals() {
             <div className="hgx-q-v"><b>{earnedPto}</b><span>{earnedPto === 1 ? 'day' : 'days'}</span></div>
             <div className="hgx-q-s">{d.pto.length ? d.pto.sort((a, b) => b.earned - a.earned || b.run - a.run).map((x) => `${x.name.split(' ')[0]} ${x.earned ? `🏖️${x.earned}` : ''}${x.run ? ` 🔥${x.run}/${PTO_INCENTIVE.run}` : ''}`).join(' · ') : 'Nobody on a streak yet'}</div>
           </div>}
+        </div>
+        {/* more quests: the folio's policies and pace, life and quotes, and the whole team's day against the goals set for today */}
+        <div className="hgx-cards hgx-more">
+          <Meter label="Policies written" icon="📄" value={d.policies} goal={Number(d.goals.policies) || null} fmt={(n) => String(Math.round(n))} foot={Number(d.goals.policies) ? word(d.policies, Number(d.goals.policies)) : 'No policy goal set'} />
+          <Meter label="Projected finish" icon="🔮" value={gone ? Math.round((d.premium / gone) * all) : 0} goal={gPrem || null} fmt={money0} foot={gone ? `at today’s pace · ${all - gone} working day${all - gone === 1 ? '' : 's'} left` : 'the folio just started'} />
+          <Meter label="Team calls today" icon="📞" value={d.callsToday} goal={d.callGoal || null} fmt={(n) => String(Math.round(n))} foot={d.callGoal ? `${d.todays.filter((g) => g.calls != null).length} people’s call goals added up` : 'Nobody set a call goal today'} />
+          <Meter label="Team premium today" icon="💸" value={d.premToday} goal={d.premGoal || null} fmt={money0} foot={d.premGoal ? `${d.todays.filter((g) => g.revenue != null).length} people’s premium goals added up` : 'Nobody set a premium goal today'} />
+          <div className={'hgx-q' + (d.life ? ' done' : '')}>
+            <div className="hgx-q-l"><span className="hgx-q-i" aria-hidden="true">❤️</span><span>Life policies · this folio</span></div>
+            <div className="hgx-q-v"><b>{d.life}</b><span>{d.life === 1 ? 'policy' : 'policies'}</span></div>
+            <div className="hgx-q-s">{d.life ? 'Bonus points! Every life policy counts big.' : 'First life sale of the folio is up for grabs'}</div>
+          </div>
+          <div className="hgx-q">
+            <div className="hgx-q-l"><span className="hgx-q-i" aria-hidden="true">📝</span><span>Quotes · this folio</span></div>
+            <div className="hgx-q-v"><b>{d.quotes}</b><span>{money0(d.qprem)} quoted</span></div>
+            <div className="hgx-q-s">{!d.quotes ? 'No quotes logged yet' : d.quotes >= d.policies ? `${Math.round((d.policies / d.quotes) * 100)}% close rate · quote → sale` : `${d.policies} policies written so far`}</div>
+          </div>
         </div>
         {owner && rev != null && <div className="hgx-form" style={{ marginTop: 14 }}><div className="hg-fields"><label>Agency revenue goal for the folio<input className="fld" inputMode="decimal" value={rev} onChange={(e) => setRev(e.target.value)} placeholder="9000" /></label>
           <div className="hg-actions"><button type="button" className="hgx-btn go" onClick={saveRev}>Save</button><button type="button" className="hgx-btn" onClick={() => setRev(null)}>Cancel</button></div></div>{msg && <p className="hgx-msg">{msg}</p>}</div>}

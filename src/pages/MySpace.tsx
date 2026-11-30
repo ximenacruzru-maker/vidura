@@ -114,7 +114,8 @@ export default function MySpace() {
       {/* the owner's Space opens on Agency goals (Team Space has its own page); everyone else's is the Hunter Goal
           Scoreboard */}
       {owner ? <>{head}<AgencyGoals /><RetentionWeek /><TeamCallLists /></> : <>{incentiveDay(today) ? <GoalHero name={me?.producer_name || me?.display_name || ''} /> : <LifePromoBanner />}{head}<MyGoals name={me?.producer_name || me?.display_name || ''} commission={earnsCommission} /><AgencyGoals /></>}
-      {admin && <ReportsMemo />}
+      {/* the team's reports stay on the owner's Space; the Hunter Goal Scoreboard leads with the goals */}
+      {owner && <ReportsMemo />}
       {listOnRetention ? <p className="sub" style={{ margin: '0 0 12px' }}>Your 30/60/90 renewal calls are on <Link to="/retention">Retention ›</Link></p> : <MyCallList name={me?.producer_name || me?.display_name || ''} />}
       {retentionRole ? <RetentionTiles name={me?.producer_name || me?.display_name || ''} /> : <>
       <Tiles>
