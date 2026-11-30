@@ -9,6 +9,7 @@ import { money0 } from '../lib/format'
 import logo from '../assets/logo.jpg'
 import logoHalloween from '../assets/logo-halloween.jpg'
 import { getLook, onLook } from '../lib/theme'
+import ArcadeHud from './ArcadeHud'
 import { Icon } from './icons'
 import LegacyHost, { LEGACY_ROUTES } from './LegacyHost'
 import SyncControl from './SyncControl'
@@ -169,6 +170,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           {!only && <DeclaraAI />}
           {c('performance') && <ForesightAI />}
           <ViewAsSwitcher />
+          {theme === 'arcade' && <ArcadeHud />}
           <div className="hd-user">
             <span className="hd-av" role="button" tabIndex={0} aria-label="Account menu" onClick={() => setMenu(!menu)} onKeyDown={(e) => e.key === 'Enter' && setMenu(!menu)}>{initials}</span>
             <span className="hd-un"><b>{me?.display_name || 'Signed in'}</b><em>{ROLE_LABEL[me?.role || ''] || ''}</em></span>

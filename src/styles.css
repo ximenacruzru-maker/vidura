@@ -2744,3 +2744,53 @@ button.ts-k:hover { filter: brightness(1.15); }
 @media (max-width: 1200px) { .rb-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (max-width: 760px) { .rb-top, .rb-mid, .rb-low { grid-template-columns: minmax(0, 1fr); } .rb .rb-f select { max-width: 100%; } }
 .rb .rb-kpis .ts-k b { font-size: clamp(20px, 1.75vw, 38px); overflow-wrap: normal; white-space: nowrap; }
+/* ---------- Arcade, as a video game (the Arcade theme only) ---------- */
+/* the player HUD in the top bar: level, XP bar, coins, PTO combo */
+.ahud { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #050716; box-shadow: inset 0 0 0 2px #2a2f6b, 0 0 12px rgba(124,92,255,.25); white-space: nowrap; }
+.ahud-lv { font: 400 9px/1 'Press Start 2P', monospace; color: #00e5ff; display: inline-flex; align-items: baseline; gap: 3px; }
+.ahud-lv b { font-weight: 400; font-size: 13px; color: #ffd23f; text-shadow: 0 0 8px rgba(255,210,63,.7); }
+.ahud-xp { display: block; width: 70px; height: 8px; background: #141a46; box-shadow: inset 0 0 0 1px #3a4190; }
+.ahud-xp i { display: block; height: 100%; background: repeating-linear-gradient(90deg, transparent 0 5px, #050716 5px 6px), linear-gradient(90deg, #39ff88, #00e5ff); box-shadow: 0 0 6px rgba(57,255,136,.6); transition: width .8s steps(10); }
+.ahud-c { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; }
+.ahud-c b { font: 400 10px 'Press Start 2P', monospace; color: #fff; }
+/* LEVEL UP / PLAYER 1 READY */
+.atoast { position: fixed; left: 50%; top: 84px; z-index: 80; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; padding: 14px 22px; border-radius: 12px; cursor: pointer;
+  background: #0b0f2a; box-shadow: 0 0 0 3px #7c5cff, 0 0 0 6px #050716, 0 0 40px rgba(124,92,255,.6); animation: atoast-in .45s steps(5) both; max-width: min(92vw, 520px); text-align: center; }
+.atoast b { font: 400 clamp(14px, 1.4vw, 20px)/1.3 'Press Start 2P', monospace; color: #ffd23f; text-shadow: 0 0 12px rgba(255,210,63,.8); animation: ts-blink 1s steps(1) 3; }
+.atoast span { font-size: 14px; font-weight: 700; color: #e8ecff; }
+@keyframes atoast-in { from { transform: translate(-50%, -30px) scale(.6); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+html:not([data-theme="arcade"]) .ahud, html:not([data-theme="arcade"]) .atoast { display: none; }
+@media (max-width: 1100px) { .ahud-xp { width: 44px; } }
+@media (max-width: 760px) { .ahud { padding: 5px 7px; gap: 5px; } .ahud-xp, .ahud-c + .ahud-c { display: none; } .atoast { top: 70px; } }
+/* the menu as world select: each section is a world, a blinking cursor on the item you're on */
+html[data-theme="arcade"] .nav-h::before { display: inline-block; margin-right: 6px; padding: 2px 4px; border-radius: 3px; font-size: 7.5px; color: #050716; background: #ffd23f; }
+html[data-theme="arcade"] .nav-h[data-sec="Workspace"]::before { content: '1-1'; }
+html[data-theme="arcade"] .nav-h[data-sec="Performance"]::before { content: '1-2'; }
+html[data-theme="arcade"] .nav-h[data-sec="Agency Management"]::before { content: '1-3'; }
+html[data-theme="arcade"] .nav-h[data-sec="Team Development"]::before { content: '1-4'; }
+html[data-theme="arcade"] .nav button { position: relative; }
+html[data-theme="arcade"] .nav button.active::after, html[data-theme="arcade"] .nav button:hover::after { content: '◀'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 10px; color: #ffd23f; animation: ts-blink 1s steps(1) infinite; }
+/* stage names over each page title */
+html[data-theme="arcade"] .page-head .kicker::before { content: '▶ STAGE · '; color: #ffd23f; }
+/* things you can press feel like arcade buttons */
+html[data-theme="arcade"] .btn-ghost:active:not(:disabled), html[data-theme="arcade"] .hgx-btn:active { transform: translateY(2px); }
+html[data-theme="arcade"] .tile, html[data-theme="arcade"] .ts-k, html[data-theme="arcade"] .xd .sc { transition: transform .15s steps(3), box-shadow .15s; }
+html[data-theme="arcade"] .tile:hover, html[data-theme="arcade"] .ts-k:hover, html[data-theme="arcade"] .xd .sc:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px #7c5cff, 0 0 22px rgba(124,92,255,.45); }
+/* NOW LOADING and GAME OVER */
+html[data-theme="arcade"] .loading { font: 400 12px/1.6 'Press Start 2P', monospace; color: #00e5ff; letter-spacing: .04em; }
+html[data-theme="arcade"] .loading::before { content: 'NOW LOADING · '; color: #ffd23f; }
+html[data-theme="arcade"] .loading::after { content: ''; display: block; width: 160px; height: 10px; margin-top: 10px; background: repeating-linear-gradient(90deg, #39ff88 0 10px, transparent 10px 14px) 0 0 / 28px 10px, #141a46; animation: aload 1s steps(4) infinite; }
+@keyframes aload { from { background-position: 0 0, 0 0; } to { background-position: 28px 0, 0 0; } }
+html[data-theme="arcade"] .error-box { border: 2px solid #ff5c7a; box-shadow: 0 0 18px rgba(255,92,122,.3); }
+html[data-theme="arcade"] .error-box::before { content: 'GAME OVER · '; font: 400 11px 'Press Start 2P', monospace; color: #ff5c7a; }
+/* a slow twinkle of stars behind everything (never in the way of a click) */
+html[data-theme="arcade"] body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(1.5px 1.5px at 8% 18%, #fff 60%, transparent 61%), radial-gradient(1px 1px at 22% 72%, #00e5ff 60%, transparent 61%), radial-gradient(1.5px 1.5px at 41% 33%, #ffd23f 60%, transparent 61%),
+    radial-gradient(1px 1px at 63% 81%, #fff 60%, transparent 61%), radial-gradient(1.5px 1.5px at 77% 12%, #ff7ae0 60%, transparent 61%), radial-gradient(1px 1px at 91% 55%, #39ff88 60%, transparent 61%),
+    radial-gradient(1px 1px at 52% 58%, #fff 60%, transparent 61%), radial-gradient(1.5px 1.5px at 33% 91%, #9b87ff 60%, transparent 61%);
+  animation: atwinkle 3.2s steps(2) infinite alternate; opacity: .7; }
+@keyframes atwinkle { from { opacity: .35; } to { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { html[data-theme="arcade"] body::before, html[data-theme="arcade"] .nav button::after, html[data-theme="arcade"] .loading::after, .atoast, .atoast b { animation: none; }
+  html[data-theme="arcade"] .tile:hover, html[data-theme="arcade"] .ts-k:hover, html[data-theme="arcade"] .xd .sc:hover { transform: none; } }
+html[data-theme="arcade"] .nav-h { white-space: nowrap; font-size: 7.6px; }
+@media (max-width: 1600px) { html[data-theme="arcade"] .hd-un { display: none; } }
