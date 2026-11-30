@@ -2,7 +2,7 @@
 // to reaching them (calls and premium written against their own goals), live while it's today (refreshed every
 // minute), with medals, a ✅ once every goal is reached, and each person's PTO streak while the incentive runs.
 import { useEffect, useState } from 'react'
-import { getDailyGoals, incentiveDay, samePerson, streakData, streakFor, PTO_INCENTIVE } from '../lib/goals'
+import { effectiveGoals, incentiveDay, samePerson, streakData, streakFor, PTO_INCENTIVE } from '../lib/goals'
 import { money0, todayPacific } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
@@ -16,7 +16,7 @@ export default function GoalRace({ day, title = 'Goal race', className = '' }: {
   useEffect(() => { if (!live) return; const t = setInterval(() => setTick((n) => n + 1), 60000); return () => clearInterval(t) }, [live])
   const data = useAsync(async () => {
     const [goals, calls, sales, runs] = await Promise.all([
-      getDailyGoals(day, day).catch(() => []),
+      effectiveGoals(day, day).catch(() => []),
       supabase.rpc('calls_by_day', { p_from: day, p_to: day }).then((r) => ((r.data || []) as any[]).map((x) => ({ agent: x.agent as string | null, n: Number(x.calls) || 0 }))),
       supabase.from('policies_sold').select('producer, premium').eq('sale_date', day).limit(2000).then((r) => (r.data || []) as { producer: string | null; premium: number | string | null }[]),
       live && incentiveDay(today) ? streakData(today).catch(() => null) : Promise.resolve(null),

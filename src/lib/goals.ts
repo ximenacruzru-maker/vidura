@@ -5,8 +5,11 @@
 import { supabase } from './supabase'
 import { bestCalls } from './ricochet'
 import { tidyName } from './teamToday'
+import { addDays } from './format'
 
-export interface DailyGoal { name: string; day: string; calls: number | null; revenue: number | null; edits?: number; edit_day?: string | null }
+export interface DailyGoal { name: string; day: string; calls: number | null; revenue: number | null; edits?: number; edit_day?: string | null; /** the day these goals were set (when carried over) */ from?: string }
+/** goals carry over from the last day they were set, for up to two weeks, until someone sets new ones */
+export const CARRY_DAYS = 14
 export interface CommissionGoal { name: string; folio: string; commission: number | null; life: number; edits?: number; edit_day?: string | null }
 /** how many times a person can still change a goal today (they get two changes a day after setting it; the owner has no limit) */
 export const MAX_GOAL_EDITS = 2
@@ -30,7 +33,26 @@ export async function getDailyGoals(from: string, to: string): Promise<DailyGoal
   return (data || []).map((r: any) => ({ ...r, revenue: r.revenue == null ? null : Number(r.revenue) }))
 }
 
-/** a person's goals for a day, or (when they haven't set that day's yet) their most recent ones, to start from */
+/** the goals in effect for each person on each day from `from` to `to`: the latest they (or Shannon) set on or before
+ *  that day, within two weeks. Weekends count only when someone set goals that very day. */
+export function expandGoals(raw: DailyGoal[], from: string, to: string): DailyGoal[] {
+  const names = [...new Set(raw.map((g) => g.name))], out: DailyGoal[] = []
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const wd = new Date(d + 'T12:00:00Z').getUTCDay()
+    for (const n of names) {
+      const g = raw.filter((x) => x.name === n && x.day <= d && x.day >= addDays(d, -CARRY_DAYS)).sort((a, b) => (a.day < b.day ? 1 : -1))[0]
+      if (!g || ((wd === 0 || wd === 6) && g.day !== d)) continue
+      out.push({ ...g, day: d, from: g.day })
+    }
+  }
+  return out
+}
+/** the goals in effect from `from` to `to` (see expandGoals) */
+export async function effectiveGoals(from: string, to: string): Promise<DailyGoal[]> {
+  return expandGoals(await getDailyGoals(addDays(from, -CARRY_DAYS), to), from, to)
+}
+
+/** a person's goals for a day: set that day, or (until they set that day's) their most recent ones, which carry over */
 export async function myDailyGoal(name: string, day: string): Promise<{ goal: DailyGoal | null; set: boolean }> {
   const { data, error } = await supabase.from('daily_goals').select('name, day, calls, revenue, edits, edit_day').eq('name', name).lte('day', day).order('day', { ascending: false }).limit(1)
   if (error) throw error
@@ -130,7 +152,7 @@ export async function streakData(today: string): Promise<StreakData> {
   const from = PTO_INCENTIVE.from, to = today < PTO_INCENTIVE.to ? today : PTO_INCENTIVE.to
   if (to < from) return { goals: [], calls: [], sales: [] }
   const [goals, calls, sales] = await Promise.all([
-    getDailyGoals(from, to).catch(() => []),
+    effectiveGoals(from, to).catch(() => []),
     supabase.rpc('calls_by_day', { p_from: from, p_to: to }).then((r) => ((r.data || []) as any[]).map((x) => ({ day: x.day, agent: x.agent, calls: Number(x.calls) || 0 }))),
     supabase.from('policies_sold').select('sale_date, producer, premium').gte('sale_date', from).lte('sale_date', to).limit(10000)
       .then((r) => ((r.data || []) as any[]).map((x) => ({ day: x.sale_date, producer: x.producer, premium: Number(x.premium) || 0 }))),

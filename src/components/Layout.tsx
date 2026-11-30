@@ -8,6 +8,8 @@ import { bookLabel, getAccounts, getBookPolicies, type Account, type BookPolicy 
 import { money0 } from '../lib/format'
 import logo from '../assets/logo.jpg'
 import logoHalloween from '../assets/logo-halloween.jpg'
+import logoArcade from '../assets/arcade/logo.webp'
+import snowman from '../assets/arcade/snowman.png'
 import { getLook, onLook } from '../lib/theme'
 import ArcadeHud from './ArcadeHud'
 import { Icon } from './icons'
@@ -56,6 +58,8 @@ export default function Layout({ children }: { children: ReactNode }) {
     // Team Space: the big-screen board of the day (owner, admins, whoever runs the work queue) with Team Chat as its other tab
     { to: '/team', label: 'Team Space', icon: 'proteges', show: c('chat') || c('work_manager'), also: ['/chat'] },
     { to: '/retention', label: 'Retention', icon: 'renew', show: c('retention') },
+    // the career-mode game: build your agency with the premium you write
+    { to: '/tycoon', label: 'Agency Tycoon 🎮', icon: 'game', show: !trainee && !only },
     { to: '/pay', label: 'My Pay', icon: 'dollar', show: me?.role !== 'owner' && !trainee },
     { to: '/my-commissions', label: 'My Commissions', icon: 'sales', show: me?.role === 'sdr' || me?.role === 'va' },
     { to: '/sales-flow', label: 'Sales Flowchart', icon: 'flow', show: c('resources') && !trainee, more: true },
@@ -141,7 +145,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       )}
       <aside className={'side' + (drawer ? ' open' : '')} id="side-nav">
         <div className="side-brand">
-          <div className="brand-tile"><img className="brand-logo" src={theme === 'halloween' ? logoHalloween : logo} alt="Declara" /></div>
+          <div className="brand-tile"><img className="brand-logo" src={theme === 'halloween' ? logoHalloween : theme === 'arcade' ? logoArcade : logo} alt="Declara" /></div>
           <p className="side-sub">{agencyName(me)}</p>
         </div>
         <nav className="nav">
@@ -163,14 +167,14 @@ export default function Layout({ children }: { children: ReactNode }) {
       <div className="workspace">
         <header className="topbar">
           <button className="hd-burger" aria-label="Menu" aria-controls="side-nav" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}><span /><span /><span /></button>
-          <img className="hd-logo" src={theme === 'halloween' ? logoHalloween : logo} alt="Declara" />
+          <img className="hd-logo" src={theme === 'halloween' ? logoHalloween : theme === 'arcade' ? logoArcade : logo} alt="Declara" />
           {c('books') ? <GlobalSearch /> : <div className="gsearch-none" />}
           <div className="hd-right">
           {c('performance') && <SyncControl />}
           {!only && <DeclaraAI />}
           {c('performance') && <ForesightAI />}
           <ViewAsSwitcher />
-          {theme === 'arcade' && <ArcadeHud />}
+          <ArcadeHud />
           <div className="hd-user">
             <span className="hd-av" role="button" tabIndex={0} aria-label="Account menu" onClick={() => setMenu(!menu)} onKeyDown={(e) => e.key === 'Enter' && setMenu(!menu)}>{initials}</span>
             <span className="hd-un"><b>{me?.display_name || 'Signed in'}</b><em>{ROLE_LABEL[me?.role || ''] || ''}</em></span>
@@ -189,6 +193,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         {/* The original performance screens stay loaded once opened, so switching back is instant. */}
         {c('performance') && (legacy || visited) && <LegacyHost path={pathname} />}
         {!legacy && <main className="page">{children}</main>}
+        <img className="snowpal" src={snowman} alt="" aria-hidden="true" />
       </div>
     </div>
   )

@@ -6,8 +6,9 @@
 import { useState } from 'react'
 import { useAuth } from '../auth'
 import { Meter } from './MyGoals'
+import { BonusPayouts } from './BonusWheel'
 import { useFolio } from './FolioPicker'
-import { agencyGoals, commissionBoard, samePerson, type BoardRow, type StreakData, getCommissionGoals, getDailyGoals, incentiveDay, PTO_INCENTIVE, saveCommissionGoal, saveDailyGoal, streakData, streakFor, workdays } from '../lib/goals'
+import { agencyGoals, commissionBoard, samePerson, type BoardRow, type StreakData, getCommissionGoals, effectiveGoals, incentiveDay, PTO_INCENTIVE, saveCommissionGoal, saveDailyGoal, streakData, streakFor, workdays } from '../lib/goals'
 import { FARMERS_RATES, revenueLine } from '../lib/perf/farmersRevenue'
 import { mdy, money0, todayPacific } from '../lib/format'
 import { supabase } from '../lib/supabase'
@@ -33,7 +34,7 @@ export default function AgencyGoals() {
       today >= PTO_INCENTIVE.from ? streakData(today).catch(() => null) : Promise.resolve(null),
       admin ? supabase.from('staff_accounts').select('display_name, producer_name, role').eq('active', true).neq('role', 'owner').neq('role', 'new_hire')
         .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null }[]).map((x) => x.producer_name || x.display_name || '').filter(Boolean)) : Promise.resolve([] as string[]),
-      getDailyGoals(today, today).catch(() => []),
+      effectiveGoals(today, today).catch(() => []),
       supabase.rpc('calls_by_day', { p_from: today, p_to: today }).then((r) => ((r.data || []) as any[]).reduce((t, x) => t + (Number(x.calls) || 0), 0)),
       supabase.from('quote_leads').select('quoted_premium').gte('quote_day', folio.start_date).lte('quote_day', today).limit(5000)
         .then((r) => ((r.data || []) as { quoted_premium: number | string | null }[])),
@@ -118,6 +119,7 @@ export default function AgencyGoals() {
         {/* everyone sees the breakdown; for anyone but the owner and admins the team is whoever set goals or a commission goal */}
         <TeamBreakdown team={admin ? d.team : [...new Set([...d.todays.map((x) => x.name), ...d.board.map((x) => x.producer)])].sort()} todays={d.todays} board={d.board} runs={d.runs} today={today} appts={admin} />
         {admin && <TeamGoals team={d.team} todays={d.todays} cgoals={d.cgoals} folio={folio.start_date} today={today} onSaved={() => setTick((n) => n + 1)} />}
+        {admin && <BonusPayouts />}
       </>}
     </section>
   )

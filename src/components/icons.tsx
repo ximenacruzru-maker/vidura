@@ -24,6 +24,7 @@ const P: Record<string, string> = {
   dollar: '<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',
   flow: '<rect x="9" y="2.5" width="6" height="4.5" rx="1"/><path d="M12 7v3.5M12 10.5l4.5 3.5-4.5 3.5-4.5-3.5z"/><path d="M7.5 14H4v4M16.5 14H20v4"/><rect x="2" y="18" width="4" height="3.5" rx=".8"/><rect x="18" y="18" width="4" height="3.5" rx=".8"/>',
   pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
+  game: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/>',
 }
 export function Icon({ name, width = 1.4 }: { name: string; width?: number }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: P[name] || P.reports }} />
