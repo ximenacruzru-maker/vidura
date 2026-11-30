@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Quote City: 408</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="game" role="img" aria-label="Quote City 408: the game view"></canvas>
+
+  <!-- the heads-up display: objective, trust, missions, clocks, minimap -->
+  <div id="hud" hidden>
+    <div class="hud-obj"><span class="hud-k">🎯 Objective</span><span id="obj">…</span></div>
+    <div class="hud-stats">
+      <span id="trust" class="pill" title="Trust">💛 Trust 50</span>
+      <span id="missions" class="pill">📋 Mission 1/3</span>
+      <span id="clock" class="pill">⏱ 0:00</span>
+      <span id="countdown" class="pill warn" hidden>⏰ 3:00 to five</span>
+      <span id="inv" class="pill" hidden></span>
+    </div>
+    <div class="hud-btns">
+      <button type="button" id="btnMap" aria-label="Map (M)">🗺️ <span>Map</span></button>
+      <button type="button" id="btnSound" aria-label="Sound">🔇 <span>Sound off</span></button>
+      <button type="button" id="btnPause" aria-label="Pause (Esc)">⏸ <span>Pause</span></button>
+    </div>
+    <canvas id="mini" width="180" height="126" aria-label="Minimap"></canvas>
+  </div>
+
+  <div id="prompt" aria-live="polite"></div>
+  <div id="toast" aria-live="polite"></div>
+
+  <!-- thumb controls (phones and tablets) -->
+  <div id="touch" hidden>
+    <div class="dpad">
+      <button type="button" data-k="up" aria-label="Up">▲</button>
+      <button type="button" data-k="left" aria-label="Left">◀</button>
+      <button type="button" data-k="down" aria-label="Down">▼</button>
+      <button type="button" data-k="right" aria-label="Right">▶</button>
+    </div>
+    <button type="button" id="act" aria-label="Action (E)">E</button>
+  </div>
+
+  <!-- title screen -->
+  <div id="title" class="screen">
+    <div class="title-card">
+      <p class="kicker">A SAN JOSÉ OFFICE-CHAOS ARCADE GAME</p>
+      <h1>QUOTE CITY<span>: 408</span></h1>
+      <p class="tag">One agent. Three clients. One printer with opinions.</p>
+      <div class="title-btns">
+        <button type="button" id="btnNew" class="big">▶ Start shift</button>
+        <button type="button" id="btnCont" class="big alt" hidden>⏩ Continue shift</button>
+      </div>
+      <div class="title-opts">
+        <label><input type="checkbox" id="optRelaxed"> 🧘 Relaxed Mode (no countdown)</label>
+        <label><input type="checkbox" id="optSound"> 🔊 Sound (original synth blips)</label>
+      </div>
+      <p class="art-line"><span id="artStatus">Checking art…</span> <button type="button" id="btnArt" class="link">Load art</button></p>
+      <p class="keys">WASD / arrows: move &amp; drive · E: talk / enter / use · M: map · Esc: pause</p>
+      <p class="fine">Everything here is fictional: no real carriers, prices, people, quotes or coverage. It’s a game.</p>
+    </div>
+  </div>
+
+  <div id="modal" class="modal" hidden></div>
+  <input type="file" id="artFile" accept="image/png,image/*" multiple hidden>
+  <script src="game.js"></script>
+</body>
+</html>
