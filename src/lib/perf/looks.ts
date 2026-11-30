@@ -5,12 +5,12 @@ export const EXTRA_THEMES: Record<string, { name: string; swatch: string[]; vars
   "arcade": {
     "name": "Arcade",
     "dark": true,
-    "swatch": ["#070A1F", "#141A46", "#7C5CFF", "#00E5FF", "#FFD23F"],
+    "swatch": ["#050d2b", "#0c1f5c", "#2f5bff", "#ff3ea5", "#FFD23F"],
     "vars": {
-      "--ink": "#E8ECFF", "--mid": "#7C5CFF", "--card": "#0F1438", "--dark": "#050716", "--gold": "#FFD23F", "--gray": "#C9CFF5",
-      "--line": "#2A2F6B", "--navy": "#050716", "--pale": "#141A46", "--line2": "#1E2357", "--muted": "#9AA3E0", "--night": "#050716",
-      "--olive": "#39FF88", "--paper": "#070A1F", "--sideA": "#141A46", "--sideB": "#0D1236", "--sideC": "#070A1F", "--beaver": "#9AA3E0",
-      "--bistre": "#00E5FF", "--forest": "#1C2160", "--garnet": "#FF5C7A", "--forest2": "#050716", "--forest3": "#2A2F6B", "--blue": "#7C5CFF", "--blue2": "#00E5FF"
+      "--ink": "#eefaff", "--mid": "#2f5bff", "--card": "#0b1a4a", "--dark": "#030a24", "--gold": "#FFD23F", "--gray": "#cfdcff",
+      "--line": "#1d3a8f", "--navy": "#030a24", "--pale": "#0c1f5c", "--line2": "#12266b", "--muted": "#9db3ea", "--night": "#030a24",
+      "--olive": "#39FF88", "--paper": "#050d2b", "--sideA": "#0c1f5c", "--sideB": "#0a1a4f", "--sideC": "#050d2b", "--beaver": "#9db3ea",
+      "--bistre": "#ff3ea5", "--forest": "#10257a", "--garnet": "#FF5C7A", "--forest2": "#030a24", "--forest3": "#1d3a8f", "--blue": "#2f5bff", "--blue2": "#ff3ea5"
     }
   },
   "astra": {
