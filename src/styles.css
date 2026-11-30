@@ -3095,3 +3095,5 @@ html[data-theme] .login-snow { display: block; position: fixed; right: 6vw; bott
 .dm-board { left: 33%; top: 24%; width: 34.5%; min-height: 58%; background: #080e28; }
 .dm-top { z-index: 2; }
 .dm-board { min-height: 69%; top: 22.5%; left: 32.5%; width: 35.5%; }
+.pw-logo { display: inline-flex; align-items: center; justify-content: center; height: 46px; min-width: 46px; max-width: 170px; padding: 5px 9px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.pw-logo .carrier-logo { height: 36px; max-width: 152px; }
