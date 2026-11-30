@@ -143,7 +143,8 @@ export default function AgencyTycoon() {
             bucks={d.data ? bucks(left) : '…'} stars={owner ? 5 : d.data?.stars ?? 0} />
           <div className="tyc-hud">
             <span className="tyc-drivebtns"><button type="button" className="hgx-btn go tyc-drive" onClick={() => setDriving(true)}>🎮 Drive it · go inside the agency</button>
-              <button type="button" className="hgx-btn" onClick={go}>{ride.id === 'jet' ? '🛫 Take off' : '🔑 Quick spin'}</button></span>
+              <button type="button" className="hgx-btn" onClick={go}>{ride.id === 'jet' ? '🛫 Take off' : '🔑 Quick spin'}</button>
+              <a className="hgx-btn tyc-qc" href={import.meta.env.BASE_URL + 'quote-city/index.html'} target="_blank" rel="noreferrer">🌴 Play Quote City: 408</a></span>
             <label className="tyc-colors">Sign color {SIGNS.map((c) => <button key={c} type="button" className={s.sign === c ? 'on' : ''} style={{ background: c }} onClick={() => setS({ ...s, sign: c })} aria-label={`Sign color ${c}`} />)}</label>
           </div>
         </div>
