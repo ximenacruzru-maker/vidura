@@ -3129,3 +3129,43 @@ html[data-theme] .login-snow { display: block; position: fixed; right: 6vw; bott
 .pdu-btn.disabled { opacity: .6; cursor: default; }
 .pdu-log { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
 .pdu-log .ok { color: var(--good); } .pdu-log .bad { color: var(--bad); }
+
+/* Today's Quests: the folio's quoted pipeline and the top opportunity */
+.hgx-pipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+.hgx-pipe-c { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--ax-acc2) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ax-acc2) 45%, transparent); color: var(--ax-ink); min-width: 0; }
+.hgx-pipe-c .hgx-plan-k { color: var(--ax-acc2); }
+.hgx-pipe-c > b, .hgx-pipe-c a b { font-size: clamp(20px, 2vw, 28px); font-weight: 900; color: var(--ax-gold); text-shadow: 0 0 10px color-mix(in srgb, var(--ax-gold) 55%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hgx-pipe-c.top a b { font-size: clamp(17px, 1.6vw, 22px); color: #fff; text-shadow: none; }
+.hgx-pipe-c a { color: inherit; text-decoration: none; min-width: 0; display: block; overflow: hidden; }
+.hgx-pipe-c a:hover b { text-decoration: underline; }
+.hgx-pipe-c small { font-size: 13px; color: var(--ax-muted); }
+
+/* Reports: regular text everywhere (no pixel game font, even in Arcade); the SDR Transfers button is a link */
+.rb { --px: var(--sans); --pxw: 800; }
+.rb .rb-sdr { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap; }
+.xd-rep { --px: var(--sans); --pxw: 800; }
+
+/* Shannon's Space: who earns a spin on the bonus wheel */
+.bw-wheel.idle svg { animation: bw-idle 30s linear infinite; }
+@keyframes bw-idle { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bw-wheel.idle svg { animation: none; } }
+.wb-day { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: var(--ax-muted); }
+.wb-day .fld { width: auto; min-width: 0; }
+.wb-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.wb-list li { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr); gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ax-ink) 6%, transparent); color: var(--ax-ink); font-size: 14px; }
+.wb-list li.won { box-shadow: inset 0 0 0 2px var(--ax-gold); background: color-mix(in srgb, var(--ax-gold) 12%, transparent); }
+.wb-list li.miss { opacity: .85; } .wb-list li.none { opacity: .6; }
+.wb-list em { font-style: normal; font-weight: 800; color: var(--ax-acc2); }
+.wb-list li.won em { color: var(--ax-gold); }
+.wb-g { font-variant-numeric: tabular-nums; color: var(--ax-muted); }
+.wb-wait { margin: 8px 0 0; font-size: 13px; }
+@media (max-width: 640px) { .wb-list li { grid-template-columns: 1fr; gap: 2px; } }
+.wb-ready { margin: 0 0 6px; font-weight: 900; color: var(--ax-gold); }
+.wb-spin { padding: 6px 12px; font-size: 13px; }
+.wb-pay { margin-top: 14px; }
+.wb-paylist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wb-paylist li { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ax-gold) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ax-gold) 45%, transparent); color: var(--ax-ink); font-size: 14px; }
+.wb-paylist small { color: var(--ax-muted); }
+.wb-paylist .hgx-btn { padding: 6px 12px; font-size: 13px; }
+.wb-paid { margin: 8px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+@media (max-width: 640px) { .wb-paylist li { grid-template-columns: 1fr auto; } .wb-paylist small { grid-column: 1 / -1; } }

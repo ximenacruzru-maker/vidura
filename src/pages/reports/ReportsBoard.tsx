@@ -15,7 +15,7 @@ import { useTvMode } from '../../lib/tvMode'
 import { HBars, SERIES } from '../../components/BoardCharts'
 import { Donut, RenewalChart, RunningChart } from '../executive/parts'
 import type { DashState } from './ReportsDash'
-import ReportsPdfButton from './ReportsPdf'
+import { Link } from 'react-router-dom'
 
 const windows = (D: PerfData) => (D.EXEC_PROD_WINDOWS.some((w) => w[0] === 'custom') ? D.EXEC_PROD_WINDOWS : [...D.EXEC_PROD_WINDOWS, ['custom', 'Custom range'] as [string, string]])
 const k$ = (n: number) => (Math.abs(n) >= 1000 ? '$' + (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : '$' + Math.round(n))
@@ -126,7 +126,7 @@ export function ReportsBoard({ D, st, set, onGo, onDetails, look, extra }: {
             <select value={st.line} onChange={(e) => set({ line: e.target.value })} aria-label="Line"><option value="all">All lines</option>{x.lines.map((l) => <option key={l} value={l}>{l}</option>)}</select>
             <button type="button" className={editGoals ? 'on' : ''} onClick={() => setEditGoals(!editGoals)}>🎯 Goals</button>
           </div>
-          <ReportsPdfButton D={D} />
+          <Link to="/sdr" className="rp-pdf-btn rb-sdr">📞 SDR Transfers</Link>
           <div className="ts-days" role="group" aria-label="View">
             <button type="button" className="on" aria-pressed="true">Board</button>
             <button type="button" onClick={onDetails}>Details</button>

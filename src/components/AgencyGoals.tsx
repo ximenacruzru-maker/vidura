@@ -119,7 +119,7 @@ export default function AgencyGoals() {
         {/* everyone sees the breakdown; for anyone but the owner and admins the team is whoever set goals or a commission goal */}
         <TeamBreakdown team={admin ? d.team : [...new Set([...d.todays.map((x) => x.name), ...d.board.map((x) => x.producer)])].sort()} todays={d.todays} board={d.board} runs={d.runs} today={today} appts={admin} />
         {admin && <TeamGoals team={d.team} todays={d.todays} cgoals={d.cgoals} folio={folio.start_date} today={today} onSaved={() => setTick((n) => n + 1)} />}
-        {admin && <BonusPayouts />}
+        {admin && !owner && <BonusPayouts />}
       </>}
     </section>
   )

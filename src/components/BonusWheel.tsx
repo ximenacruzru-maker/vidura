@@ -1,19 +1,21 @@
 // The bonus wheel on the Hunter Goal Scoreboard: reach every quest you set (or Shannon set for you) and the next day you
-// spin for $5, $10 or $25 cash, lunch on Shannon or a surprise gift. Shows today's progress toward a spin, the wheel when
-// one is earned, and the team's recent winners. The owner and admins mark prizes paid on the Agency goals board.
+// get a spin for $5, $10 or $25 cash, lunch on Shannon or a surprise gift: spin it yourself, or Shannon spins it for you.
+// Shows today's progress toward a spin, the spins earned, and the team's recent winners. The owner and admins mark prizes paid on the Agency goals board.
 import { useEffect, useState } from 'react'
-import { getSpins, goalDays, spinsOwed, spinWheel, WHEEL, WHEEL_FROM, markPaid, type Spin } from '../lib/bonus'
-import { mdy, todayPacific } from '../lib/format'
+import { getSpins, goalDays, spinsOwed, spinWheel, spinWheelFor, teamGoalDays, WHEEL, WHEEL_FROM, markPaid, type Spin, type TeamDay } from '../lib/bonus'
+import { supabase } from '../lib/supabase'
+import { samePerson } from '../lib/goals'
+import { addDays, mdy, money0, todayPacific } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
 const COLORS = ['#ffd23f', '#14e6c8', '#2f5bff', '#ff7a45', '#39ff88']
 const ICON: Record<string, string> = { '$5 cash': '💵', '$10 cash': '💵', '$25 cash': '💰', 'Lunch on Shannon': '🍔', 'Surprise gift': '🎁' }
 
-function Wheel({ angle, spinning }: { angle: number; spinning: boolean }) {
+function Wheel({ angle, spinning, idle }: { angle: number; spinning: boolean; idle?: boolean }) {
   const R = 100, seg = 360 / WHEEL.length
   const pt = (deg: number, r = R) => { const a = ((deg - 90) * Math.PI) / 180; return [110 + r * Math.cos(a), 110 + r * Math.sin(a)] }
   return (
-    <div className="bw-wheel">
+    <div className={'bw-wheel' + (idle ? ' idle' : '')}>
       <span className="bw-pin" aria-hidden="true">▼</span>
       <svg viewBox="0 0 220 220" style={{ transform: `rotate(${angle}deg)`, transition: spinning ? 'transform 4.6s cubic-bezier(.12,.75,.12,1)' : 'none' }} aria-hidden="true">
         {WHEEL.map((p, i) => {
@@ -34,6 +36,8 @@ function Wheel({ angle, spinning }: { angle: number; spinning: boolean }) {
 export default function BonusWheel({ name }: { name: string }) {
   const today = todayPacific()
   const [tick, setTick] = useState(0)
+  // check back every minute, so a spin Shannon gives shows up on its own
+  useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 60000); return () => clearInterval(t) }, [])
   const d = useAsync(async () => {
     const spins = await getSpins()
     const [owed, now] = await Promise.all([spinsOwed(name, today, spins), today >= WHEEL_FROM ? goalDays(name, today, today) : Promise.resolve([])])
@@ -66,7 +70,7 @@ export default function BonusWheel({ name }: { name: string }) {
           <Wheel angle={angle} spinning={spinning} />
           <div className="bw-side">
             {won ? <p className="bw-won"><b>YOU WON</b><span>{ICON[won]} {won}!</span><small>Shannon will get it to you. Nice work on {mdy(owed[0] || today).slice(0, 5)}.</small></p>
-              : <p className="bw-ready"><b>SPIN READY!</b><span>You cleared every quest on {mdy(owed[0]).slice(0, 5)}.</span></p>}
+              : <p className="bw-ready"><b>SPIN READY!</b><span>You cleared every quest on {mdy(owed[0]).slice(0, 5)}. Spin it now, or Shannon can spin it for you.</span></p>}
             {!won && <button type="button" className="hgx-btn go bw-go" onClick={spin} disabled={spinning}>{spinning ? 'Spinning…' : '▶ SPIN THE WHEEL'}</button>}
             {err && <p className="hgx-msg">{err}</p>}
           </div>
@@ -99,6 +103,95 @@ export function BonusPayouts() {
             <td><label className="bw-paid"><input type="checkbox" checked={s.paid} onChange={() => toggle(s)} /> {s.paid ? 'Paid' : 'Not yet'}</label></td></tr>
         ))}</tbody>
       </table></div>
+    </div>
+  )
+}
+
+/** Shannon's Space: the wheel, and for any day who earned a spin (reached every goal in effect for them that day), what
+ *  they did against each goal, and whether they've spun and what they won. Spins waiting across every day are counted too. */
+export function WheelBoard() {
+  const today = todayPacific()
+  const [day, setDay] = useState(() => (addDays(today, -1) < WHEEL_FROM ? today : addDays(today, -1)))
+  const [tick, setTick] = useState(0)
+  const [angle, setAngle] = useState(0), [spinning, setSpinning] = useState<string | null>(null), [won, setWon] = useState<{ name: string; prize: string } | null>(null), [err, setErr] = useState('')
+  const d = useAsync(async () => {
+    const [spins, rows, team] = await Promise.all([
+      getSpins(),
+      teamGoalDays(WHEEL_FROM, today),
+      supabase.from('staff_accounts').select('display_name, producer_name, role').eq('active', true).neq('role', 'owner').neq('role', 'new_hire')
+        .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null }[]).map((x) => x.producer_name || x.display_name || '').filter(Boolean)),
+    ])
+    return { spins, rows, team: [...new Set(team)].sort() }
+  }, [today, tick])
+  if (today < WHEEL_FROM) return null
+  if (!d.data) return <section className="hgx bw"><p className="hgx-dim">Loading the wheel…</p></section>
+  const { spins, rows, team } = d.data
+  const spun = (n: string, dd: string) => spins.find((s) => s.day === dd && samePerson(s.name, n))
+  const names = [...new Set([...team, ...rows.filter((r) => r.day === day).map((r) => r.name)])].sort()
+  const list = names.map((n) => ({ n, r: rows.find((x) => x.day === day && x.name === n) as TeamDay | undefined, s: spun(n, day) }))
+    .sort((a, b) => Number(!!b.r?.met) - Number(!!a.r?.met) || a.n.localeCompare(b.n))
+  const earned = list.filter((x) => x.r?.met)
+  const live = day === today
+  const waiting = rows.filter((r) => r.met && r.day < today && !spun(r.name, r.day))
+  const ready = live ? [] : earned.filter((x) => !x.s)
+  const spinFor = async (name: string) => {
+    setErr(''); setWon(null)
+    try {
+      const r = await spinWheelFor(name, day)
+      const i = Math.max(0, WHEEL.indexOf(r.prize)), seg = 360 / WHEEL.length
+      setSpinning(name)
+      setAngle((a) => a - (a % 360) + 360 * 6 + (360 - (i * seg + seg / 2)))
+      setTimeout(() => { setSpinning(null); setWon({ name, prize: r.prize }); setTick((n) => n + 1) }, 4700)
+    } catch (e: any) { setErr(e?.message || String(e)) }
+  }
+  return (
+    <section className="hgx bw wb" aria-label="Bonus wheel: who earns a spin">
+      <div className="hgx-head">
+        <div><p className="hgx-kick">BONUS ROUND · EVERY GOAL REACHED = ONE SPIN THE NEXT DAY</p><h2 className="hgx-title">🎡 WHO EARNS A SPIN</h2></div>
+        <div className="hgx-head-r">
+          <label className="wb-day"><span>Day</span><input type="date" className="fld" value={day} min={WHEEL_FROM} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
+          <div className="hgx-score" title="Spins earned and not spun yet, every day so far"><span>WAITING</span><b>{waiting.length}</b></div>
+        </div>
+      </div>
+      <div className="bw-body">
+        <Wheel angle={angle} spinning={!!spinning} idle={!spinning && !won && angle === 0} />
+        <div className="bw-side">
+          {won && <p className="bw-won"><b>{won.name.split(' ')[0].toUpperCase()} WON</b><span>{ICON[won.prize]} {won.prize}!</span></p>}
+          {!live && <p className="wb-ready">{ready.length ? `🎡 ${ready.length} spin${ready.length === 1 ? '' : 's'} to give for ${mdy(day).slice(0, 5)}` : earned.length ? `Every spin for ${mdy(day).slice(0, 5)} is done ✓` : ''}</p>}
+          {err && <p className="hgx-msg">{err}</p>}
+          <p className="bw-ready"><b>{earned.length ? `${earned.length} ${live ? 'ON TRACK FOR' : 'EARNED'} A SPIN` : live ? 'NO ONE YET TODAY' : 'NO SPINS EARNED'}</b>
+            <span>{live ? `Today, ${mdy(today)}: whoever reaches every goal spins tomorrow.` : `${mdy(day)}: goals reached that day, spun the next.`}</span></p>
+          <ul className="wb-list">{list.map(({ n, r, s }) => (
+            <li key={n} className={r?.met ? 'won' : r?.set ? 'miss' : 'none'}>
+              <b>{n}</b>
+              <span className="wb-g">{r?.set ? <>{r.callGoal != null && <>📞 {r.calls}/{r.callGoal}</>}{r.callGoal != null && r.premGoal != null && ' · '}{r.premGoal != null && <>💵 {money0(r.premium)}/{money0(r.premGoal)}</>}</> : 'No goals set'}</span>
+              <em>{r?.met ? (s ? `🎡 Spun: ${ICON[s.prize] || ''} ${s.prize}${s.paid ? ' · paid ✓' : ''}` : live ? '🎡 Spin unlocks tomorrow'
+                : <button type="button" className="hgx-btn go wb-spin" disabled={!!spinning} onClick={() => spinFor(n)}>{spinning === n ? 'Spinning…' : `▶ Spin for ${n.split(' ')[0]}`}</button>) : r?.set ? (live ? 'Still going' : 'Missed a goal') : '—'}</em>
+            </li>))}</ul>
+          {waiting.length > 0 && <p className="hgx-dim wb-wait">Waiting to spin: {waiting.map((w) => `${w.name.split(' ')[0]} (${mdy(w.day).slice(0, 5)})`).join(', ')}</p>}
+        </div>
+      </div>
+      <PrizesToPay spins={spins} onChange={() => setTick((n) => n + 1)} />
+    </section>
+  )
+}
+
+/** Shannon's list of prizes to pay out: every prize won (whoever spun it) not marked paid yet, oldest first, with the
+ *  ones already paid listed under it */
+function PrizesToPay({ spins, onChange }: { spins: Spin[]; onChange: () => void }) {
+  const [busy, setBusy] = useState<number | null>(null)
+  const owed = spins.filter((s) => !s.paid).sort((a, b) => a.spun_at.localeCompare(b.spun_at))
+  const paid = spins.filter((s) => s.paid).slice(0, 8)
+  const cash = owed.reduce((t, s) => t + (Number((s.prize.match(/\d+/) || [])[0]) || 0), 0)
+  const toggle = async (s: Spin) => { setBusy(s.id); try { await markPaid(s.id, !s.paid); onChange() } catch (e: any) { alert(e?.message || e) } finally { setBusy(null) } }
+  return (
+    <div className="hgx-board wb-pay">
+      <div className="hgx-board-h"><p className="hgx-plan-k">💸 PRIZES TO PAY · {owed.length ? `${owed.length} OWED${cash ? ` · ${money0(cash)} CASH` : ''}` : 'ALL PAID ✓'}</p></div>
+      {owed.length ? <ul className="wb-paylist">{owed.map((s) => (
+        <li key={s.id}><b>{s.name}</b><span>{ICON[s.prize]} {s.prize}</span><small>goals {mdy(s.day).slice(0, 5)} · spun {mdy(s.spun_at.slice(0, 10)).slice(0, 5)}</small>
+          <button type="button" className="hgx-btn go" disabled={busy === s.id} onClick={() => toggle(s)}>✓ Mark paid</button></li>))}</ul>
+        : <p className="hgx-dim" style={{ margin: 0 }}>Nothing to pay right now.</p>}
+      {paid.length > 0 && <p className="hgx-dim wb-paid">Paid: {paid.map((s) => <span key={s.id}>{s.name.split(' ')[0]} {ICON[s.prize]} {s.prize} <button type="button" className="linkbtn" disabled={busy === s.id} onClick={() => toggle(s)}>undo</button></span>)}</p>}
     </div>
   )
 }

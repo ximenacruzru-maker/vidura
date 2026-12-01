@@ -147,7 +147,7 @@ export function ReportsView({ D, open }: { D: PerfData; open?: string }) {
     onGo={(g) => ('tab' in g ? openTab(g.tab) : go(g.path))} extra={<>{leadSources}{reviews}</>} />
 
   return (
-    <div ref={root} className="xd" style={look.style} data-mode={look.dark ? 'dark' : 'light'}>
+    <div ref={root} className="xd xd-rep" style={look.style} data-mode={look.dark ? 'dark' : 'light'}>
       <div className="pagehead">
         <div className="hd-titles"><p className="eyebrow">Performance</p><p className="ptitle">Reports</p>
           <p className="psrc">{has ? (R.source || 'AgencyZoom') + ' · pulled ' + R.generatedAt : 'No report loaded'}</p></div>
