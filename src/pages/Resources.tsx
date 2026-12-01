@@ -1,5 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
-import { Empty, ErrorBox, Loading, PageHead, Panel, Search, Tabs } from '../components/ui'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Empty, ErrorBox, Loading, PageHead, Panel, Search } from '../components/ui'
 import { getDocs, getReference, openDoc } from '../lib/books'
 import { useAsync } from '../lib/useAsync'
 import { useAuth } from '../auth'
@@ -18,14 +18,29 @@ const TABS: { key: T; label: string }[] = [
   { key: 'appetite', label: 'Farmers appetite guide' }, { key: 'kb', label: 'Farmers Q&A' }, { key: 'platforms', label: 'Platforms' },
 ]
 
+/** each section's box on the board: its icon and a line on what's inside */
+const BOX: Record<T, { icon: string; note: string }> = {
+  passwords: { icon: '🔑', note: 'Carrier and platform logins' },
+  coi: { icon: '📄', note: 'Make a certificate in a minute' },
+  markets: { icon: '🏢', note: 'Who writes what, and how to reach them' },
+  appetite: { icon: '🎯', note: 'What Farmers will and won’t write' },
+  forms: { icon: '📚', note: 'Applications, forms and how-tos' },
+  kb: { icon: '💬', note: 'Answers to the common Farmers questions' },
+  platforms: { icon: '🖥️', note: 'The systems the agency works in' },
+}
+
 export default function Resources() {
   const { me } = useAuth()
   const pw = can(me, 'passwords')
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   // Passwords is its own permission, so someone can have it with the rest of Resources switched off.
-  const tabs = [...(can(me, 'resources') ? TABS : []), ...(pw ? [{ key: 'passwords' as T, label: 'Agency passwords' }] : [])]
+  const tabs = [...(pw ? [{ key: 'passwords' as T, label: 'Agency passwords' }] : []), ...(can(me, 'resources') ? TABS : [])]
   const asked = params.get('tab') as T | null
-  const [tab, setTab] = useState<T>(asked && tabs.some((t) => t.key === asked) ? asked : tabs[0]?.key ?? 'forms')
+  // the board of boxes is the front page; a box opens its section under the board (and the address remembers it)
+  const [tab, setTab] = useState<T | null>(asked && tabs.some((t) => t.key === asked) ? asked : null)
+  const below = useRef<HTMLDivElement>(null)
+  const open = (k: T) => { setTab(k); setParams((p) => { p.set('tab', k); return p }, { replace: true }) }
+  useEffect(() => { if (tab) below.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }, [tab])
   const { data, error } = useAsync(async () => {
     const [resources, markets, bi, kb, systems, docs] = await Promise.all([
       getReference<any[]>('resources'), getReference<any[]>('markets'), getReference<any>('farmers_bi'),
@@ -34,20 +49,51 @@ export default function Resources() {
     const logins = pw ? await getLogins().catch(() => [] as Login[]) : []
     return { resources: resources || [], markets: markets || [], bi, kb: kb || [], systems: systems || [], docs, logins }
   }, [pw])
-  const head = <PageHead kicker="Agency Management" title="Agency Resources" sub={`Forms, the COI generator, carrier markets, the Farmers appetite guide${pw ? ', platforms and the agency passwords' : ' and the platforms the agency works in'}.`} />
+  const sub = `Forms, the COI generator, carrier markets, the Farmers appetite guide${pw ? ', platforms and the agency passwords' : ' and the platforms the agency works in'}. Click a box to open it.`
+  const head = <PageHead kicker="Agency Management" title="Agency Resources" sub={sub} />
   if (error) return <>{head}<ErrorBox error={error} /></>
   if (!data) return <>{head}<Loading /></>
+  const count: Record<T, { n: number | string; unit: string }> = {
+    passwords: { n: data.logins.length, unit: data.logins.length === 1 ? 'login' : 'logins' },
+    coi: { n: 'COI', unit: 'generator' },
+    markets: { n: data.markets.length, unit: data.markets.length === 1 ? 'carrier' : 'carriers' },
+    appetite: { n: data.bi?.rows?.length || 0, unit: 'classes' },
+    forms: { n: data.resources.length, unit: data.resources.length === 1 ? 'resource' : 'resources' },
+    kb: { n: data.kb.length, unit: data.kb.length === 1 ? 'answer' : 'answers' },
+    platforms: { n: data.systems.length, unit: data.systems.length === 1 ? 'platform' : 'platforms' },
+  }
+  const label = tabs.find((t) => t.key === tab)?.label
   return (
     <>
-      {head}
-      <Tabs tabs={tabs} value={tab} onChange={setTab} />
-      {tab === 'forms' && <Forms resources={data.resources} docs={data.docs} />}
-      {tab === 'coi' && <Suspense fallback={<Loading />}><Coi /></Suspense>}
-      {tab === 'markets' && <><CarrierGuide markets={data.markets} logins={data.logins} bi={data.bi?.rows} /><Markets markets={data.markets} logins={data.logins} /></>}
-      {tab === 'appetite' && <Appetite bi={data.bi} />}
-      {tab === 'kb' && <Kb kb={data.kb} />}
-      {tab === 'platforms' && <Platforms systems={data.systems} logins={data.logins} pw={pw} />}
-      {tab === 'passwords' && pw && <Passwords embedded />}
+      <div className="ts hd rs">
+        <div className="ts-head">
+          <div>
+            <p className="hd-kick">Agency Management</p>
+            <p className="hd-title">Agency Resources</p>
+            <p className="ts-date">{sub}</p>
+          </div>
+        </div>
+        <div className="ts-kpis rs-kpis">
+          {tabs.map((t) => (
+            <button key={t.key} type="button" className={'ts-k rs-k' + (tab === t.key ? ' hero on' : '')} aria-pressed={tab === t.key} onClick={() => open(t.key)}>
+              <span><i aria-hidden="true">{BOX[t.key].icon}</i> {t.label}</span>
+              <b>{count[t.key].n}<small> {count[t.key].unit}</small></b>
+              <em>{BOX[t.key].note}</em>
+              <u className="rs-go">{tab === t.key ? 'Open below ↓' : 'Open ›'}</u>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div ref={below} className="rs-below">
+        {tab && <div className="rs-h"><h2>{BOX[tab].icon} {label}</h2><button type="button" className="btn-ghost" onClick={() => { setTab(null); setParams((p) => { p.delete('tab'); return p }, { replace: true }); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }}>↑ Back to all resources</button></div>}
+        {tab === 'forms' && <Forms resources={data.resources} docs={data.docs} />}
+        {tab === 'coi' && <Suspense fallback={<Loading />}><Coi /></Suspense>}
+        {tab === 'markets' && <><CarrierGuide markets={data.markets} logins={data.logins} bi={data.bi?.rows} /><Markets markets={data.markets} logins={data.logins} /></>}
+        {tab === 'appetite' && <Appetite bi={data.bi} />}
+        {tab === 'kb' && <Kb kb={data.kb} />}
+        {tab === 'platforms' && <Platforms systems={data.systems} logins={data.logins} pw={pw} />}
+        {tab === 'passwords' && pw && <Passwords embedded />}
+      </div>
     </>
   )
 }

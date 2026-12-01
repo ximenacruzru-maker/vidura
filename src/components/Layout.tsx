@@ -20,7 +20,8 @@ import { ViewAsBanner, ViewAsSwitcher } from './ViewAs'
 import ForesightAI from './ForesightAI'
 import LifeCelebration from './LifeCelebration'
 
-type Item = { h: string } | { div: true } | { to: string; label: string; icon: string; show: boolean; also?: string[]; more?: boolean }
+/** h: a section heading (sec: the section's key for the themes' decorations; fold: it opens and closes) */
+type Item = { h: string; sec?: string; fold?: boolean } | { div: true } | { to: string; label: string; icon: string; show: boolean; also?: string[]; more?: boolean }
 
 /** The app shell, laid out like the original platform: one sidebar, four sections. */
 export default function Layout({ children }: { children: ReactNode }) {
@@ -49,35 +50,36 @@ export default function Layout({ children }: { children: ReactNode }) {
   const only = commissionsOnly(me)
   // on the path to producer: Training (Farmers University) is the first thing in the menu
   const path = producerPath(me) && c('training')
+  // The menu, kept short: Home (the Scoreboard, Work & Tickets and the Daily Huddle Report, always open), then Sales, Agency and Team,
+  // which fold away (the one you're in stays open, and each remembers being opened), then More and Settings.
   const full: Item[] = [
-    { h: 'Workspace' },
+    { h: 'Home', sec: 'Workspace' },
     { to: '/training', label: 'Training', icon: 'training', show: path },
     // the owner's page is his Space (the team's day); everyone else's is the Hunter Goal Scoreboard
     { to: '/today', label: me?.role === 'owner' ? `${(me?.display_name || '').split(' ')[0]}’s Space` : 'Hunter Goal Scoreboard', icon: 'today', show: !trainee },
     { to: '/work', label: 'Work & Tickets', icon: 'tickets', show: c('work') },
-    // Team Space: the big-screen board of the day (owner, admins, whoever runs the work queue) with Team Chat as its other tab
-    { to: '/team', label: 'Team Space', icon: 'proteges', show: c('chat') || c('work_manager'), also: ['/chat'] },
-    { to: '/retention', label: 'Retention', icon: 'renew', show: c('retention') },
-    // the career-mode game: build your agency with the premium you write
-    { to: '/tycoon', label: 'Agency Tycoon 🎮', icon: 'game', show: !trainee && !only },
+    { to: '/sales', label: 'Daily Huddle Report', icon: 'pulse', show: seesNumbers(me), also: ['/huddle', '/legacy-sales', '/sales-kpis'] },
     { to: '/pay', label: 'My Pay', icon: 'dollar', show: me?.role !== 'owner' && !trainee },
     { to: '/my-commissions', label: 'My Commissions', icon: 'sales', show: me?.role === 'sdr' || me?.role === 'va' },
-    { to: '/sales-flow', label: 'Sales Flowchart', icon: 'flow', show: c('resources') && !trainee, more: true },
-    { div: true },
-    { h: 'Performance' },
-    // everyone on staff sees the dashboard and the huddle report; Reports (commissions, pay) stays with the owner and admins
+    { h: 'Sales', sec: 'Performance', fold: true },
+    // everyone on staff sees the dashboard; Reports (commissions, pay) stays with the owner and admins
     { to: c('performance') ? '/' : '/dashboard', label: 'Executive Dashboard', icon: 'executive', show: seesNumbers(me), also: ['/legacy-dashboard', '/dashboard'] },
-    { to: '/sales', label: 'Daily Huddle Report', icon: 'pulse', show: seesNumbers(me), also: ['/huddle', '/legacy-sales', '/sales-kpis'] },
     { to: '/reports', label: 'Reports', icon: 'reports', show: c('performance'), also: ['/commissions', '/sdr', '/year-end', '/legacy-reports', '/legacy-commissions', '/commission-setup', '/legacy-sdr'] },
-    { h: 'Agency Management' },
-    { to: '/resources', label: 'Agency Resources', icon: 'service', show: c('resources') || c('passwords') },
+    { to: '/retention', label: 'Retention', icon: 'renew', show: c('retention') },
+    { h: 'Agency', sec: 'Agency Management', fold: true },
     { to: '/books/farmers', label: 'Books of Business', icon: 'book', show: c('books'), also: ['/books'] },
+    { to: '/resources', label: 'Agency Resources', icon: 'service', show: c('resources') || c('passwords') },
     { to: '/payments', label: 'Checks & Cash', icon: 'cash', show: c('books') && !trainee },
     { to: '/payroll', label: 'Office Payroll', icon: 'dollar', show: c('payroll') },
     { to: '/commission-sheet', label: 'Commissions', icon: 'sales', show: c('commission_sheet') },
-    { h: 'Team Development' },
+    { h: 'Team', sec: 'Team Development', fold: true },
+    // Team Space: the big-screen board of the day (owner, admins, whoever runs the work queue) with Team Chat as its other tab
+    { to: '/team', label: 'Team Space', icon: 'proteges', show: c('chat') || c('work_manager'), also: ['/chat'] },
     { to: '/training', label: 'Training', icon: 'training', show: c('training') && !path },
     { to: '/hr', label: c('hr') ? 'HR / Licensing' : 'Licensing', icon: 'licensing', show: !trainee },
+    // now-and-then pages, and the game, in the "More" group at the bottom
+    { to: '/tycoon', label: 'Agency Tycoon 🎮', icon: 'game', show: !trainee && !only, more: true },
+    { to: '/sales-flow', label: 'Sales Flowchart', icon: 'flow', show: c('resources') && !trainee, more: true },
     { to: '/proteges', label: 'Proteges', icon: 'proteges', show: c('proteges'), more: true },
     { div: true },
     { to: '/settings', label: 'Settings', icon: 'settings', show: true },
@@ -95,6 +97,12 @@ export default function Layout({ children }: { children: ReactNode }) {
   const isOn = (n: { to: string; also?: string[] }) =>
     n.to === '/' ? pathname === '/' || (n.also || []).includes(pathname) : pathname === n.to || pathname.startsWith(n.to + '/') || (n.also || []).some((a) => pathname === a || pathname.startsWith(a + '/'))
   const [moreOpen, setMoreOpen] = useState(false)
+  // which folding sections are open (remembered on this device); the one holding the page you're on is always open
+  const [opened, setOpened] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('declara_nav_open') || '[]') } catch { return [] } })
+  const toggleSec = (h: string) => setOpened((o) => { const next = o.includes(h) ? o.filter((x) => x !== h) : [...o, h]; try { localStorage.setItem('declara_nav_open', JSON.stringify(next)) } catch { /* private */ } return next })
+  const secOf = (i: number) => { for (let j = i; j >= 0; j--) { const x = visible[j]; if ('h' in x) return x } return null }
+  const holdsActive = (h: string) => { const i = visible.findIndex((x) => 'h' in x && x.h === h); for (const x of visible.slice(i + 1)) { if (!('to' in x)) break; if (isOn(x)) return true } return false }
+  const isOpen = (x: { h: string; fold?: boolean }) => !x.fold || opened.includes(x.h) || holdsActive(x.h)
   // On phones the menu is a bar along the bottom of the screen (a button per section, each opening its pages); on
   // computers it's the sidebar. Which one shows is decided by the screen width (styles.css).
   const [sec, setSec] = useState<string | null>(null)
@@ -111,11 +119,11 @@ export default function Layout({ children }: { children: ReactNode }) {
   // the menu in sections, for the phone's bottom bar: each section's pages, the More group, then Settings
   const groups: { h: string; icon: string; items: Extract<Item, { to: string }>[] }[] = []
   for (const n of visible) {
-    if ('h' in n) groups.push({ h: n.h, icon: n.h === 'Workspace' ? 'today' : n.h === 'Performance' ? 'executive' : n.h === 'Agency Management' ? 'book' : 'training', items: [] })
+    if ('h' in n) groups.push({ h: n.h, icon: n.h === 'Home' ? 'today' : n.h === 'Sales' ? 'executive' : n.h === 'Agency' ? 'book' : 'training', items: [] })
     else if ('to' in n) { if (n.to === '/settings') continue; if (!groups.length) groups.push({ h: 'Menu', icon: 'today', items: [] }); groups[groups.length - 1].items.push(n) }
   }
   if (extra.length) groups.push({ h: 'More', icon: 'flow', items: extra })
-  const SHORT: Record<string, string> = { Workspace: 'Home', Performance: 'Sales', 'Agency Management': 'Agency', 'Team Development': 'Team' }
+  const SHORT: Record<string, string> = {}
 
   return (
     <div className="shell">
@@ -149,9 +157,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           <p className="side-sub">{agencyName(me)}</p>
         </div>
         <nav className="nav">
-          {visible.map((n, i) => ('h' in n ? <div key={n.h} className="nav-h" data-sec={n.h}>{n.h}</div>
+          {visible.map((n, i) => ('h' in n ? (n.fold
+            ? <button key={n.h} type="button" className="nav-h nav-fold" data-sec={n.sec || n.h} aria-expanded={isOpen(n)} onClick={() => toggleSec(n.h)}><span>{n.h}</span><Icon name="chev" width={2} /></button>
+            : <div key={n.h} className="nav-h" data-sec={n.sec || n.h}>{n.h}</div>)
             : 'div' in n ? <Fragment key={'d' + i}>{i === lastDiv && moreGroup}<div className="nav-div" /></Fragment>
-              : (
+              : secOf(i) && !isOpen(secOf(i)!) ? null : (
                 <button key={n.to} className={isOn(n) ? 'active' : ''} onClick={() => go(n.to)}>
                   <Icon name={n.icon} /><span>{n.label}</span>
                 </button>

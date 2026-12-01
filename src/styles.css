@@ -3169,3 +3169,57 @@ html[data-theme] .login-snow { display: block; position: fixed; right: 6vw; bott
 .wb-paylist .hgx-btn { padding: 6px 12px; font-size: 13px; }
 .wb-paid { margin: 8px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 @media (max-width: 640px) { .wb-paylist li { grid-template-columns: 1fr auto; } .wb-paylist small { grid-column: 1 / -1; } }
+
+/* the menu's folding sections: the heading opens and closes them */
+.nav button.nav-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 0; background: none; border: 0; box-shadow: none; cursor: pointer; color: var(--side-ink); font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; padding: 10px 9px 3px; min-height: 0; border-radius: 6px; }
+.nav button.nav-fold span { flex: 1; text-align: left; }
+.nav button.nav-fold svg { width: 13px; height: 13px; opacity: .75; transition: transform .15s; transform: rotate(-90deg); }
+.nav button.nav-fold[aria-expanded="true"] svg { transform: none; }
+.nav button.nav-fold:hover { background: rgba(255, 255, 255, .06); }
+html[data-theme] .nav button.nav-fold::after { content: none !important; }
+/* Agency Resources: the Daily Huddle board look, a box per section that opens it below */
+.rs { margin-bottom: 18px; }
+.rs-kpis { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.rs-k { font: inherit; color: inherit; text-align: left; cursor: pointer; transition: transform .12s ease, background .12s ease, border-color .12s ease; }
+.rs-k:hover, .rs-k:focus-visible { transform: translateY(-2px); background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .45); }
+.rs-k.on { box-shadow: 0 0 0 2px var(--ax-gold, #ffd23f); }
+.rs-k span i { font-style: normal; }
+.rs-k b small { font-size: .42em; font-weight: 800; opacity: .8; }
+.rs-go { margin-top: 4px; text-decoration: none; font-size: 13px; font-weight: 900; color: var(--ax-gold, #ffd23f); }
+.rs-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; scroll-margin-top: 80px; }
+.rs-h h2 { margin: 0; font-size: 22px; }
+.rs-below { scroll-margin-top: 80px; }
+@media (prefers-reduced-motion: reduce) { .rs-k { transition: none; } .rs-k:hover { transform: none; } }
+
+/* Shannon's Space: folio bonuses, with the reason for each */
+.fbx-sum { margin: 0 0 12px; color: var(--ax-ink); font-size: 15px; }
+.fbx-sum b { color: var(--ax-gold); }
+.fbx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.fbx-card { display: grid; gap: 10px; align-content: start; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--ax-ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--ax-line); color: var(--ax-ink); min-width: 0; }
+.fbx-card.won { box-shadow: inset 0 0 0 2px var(--ax-gold); }
+.fbx-who b { display: block; font-size: 17px; } .fbx-who small { color: var(--ax-muted); }
+.fbx-tier { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ax-bg00) 45%, transparent); }
+.fbx-tier.won { background: color-mix(in srgb, var(--ax-gold) 14%, transparent); }
+.fbx-tier.maybe { background: color-mix(in srgb, var(--ax-acc2) 12%, transparent); }
+.fbx-t { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 13px; }
+.fbx-t span { font-weight: 800; color: var(--ax-muted); }
+.fbx-t b { font-weight: 900; color: var(--ax-ink); white-space: nowrap; }
+.fbx-tier.won .fbx-t b { color: var(--ax-gold); } .fbx-tier.maybe .fbx-t b { color: var(--ax-acc2); }
+.fbx-tier ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; }
+.fbx-tier li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; }
+.fbx-tier li i { font-style: normal; font-weight: 900; text-align: center; }
+.fbx-tier li.ok i { color: var(--good, #39e58c); } .fbx-tier li.no i { color: var(--bad, #ff5c7a); } .fbx-tier li.maybe i { color: var(--ax-acc2); }
+.fbx-tier li em { font-style: normal; color: var(--ax-muted); }
+.fbx-why { margin: 6px 0 0; font-size: 13px; font-weight: 700; }
+.fbx-note { margin: 10px 0 0; font-size: 12.5px; }
+.fbx-rules { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; margin: 0 0 14px; padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--ax-ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--ax-line); color: var(--ax-ink); text-decoration: none; }
+.fbx-rules img { width: 96px; height: auto; border-radius: 8px; display: block; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.fbx-rules b { display: block; } .fbx-rules small { color: var(--ax-muted); }
+.fbx-rules:hover b { text-decoration: underline; }
+.fbx-who { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.fbx-copy { padding: 5px 10px; font-size: 12.5px; white-space: nowrap; }
+/* the bonus and wheel boards' header controls wrap on a phone instead of running off the screen */
+.fbx .hgx-head-r, .wb .hgx-head-r { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.wb-day { min-width: 0; max-width: 100%; flex: 0 1 auto; }
+.wb-day .fld { max-width: 100%; min-width: 0; }
+@media (max-width: 640px) { .fbx .hgx-head-r .wb-day .fld { max-width: 210px; } }
