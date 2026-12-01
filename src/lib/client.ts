@@ -12,7 +12,10 @@ export interface ClientDoc { id: string; category: string; account_id: string; p
 export interface ClientItem { id: number; account_id: string; kind: 'pending' | 'update'; title: string; detail: string | null; due_on: string | null; status: 'open' | 'done'; created_at: string; updated_at: string; done_at: string | null; created_by?: string | null }
 /** Optional, set by the agency for the portal: how carrier totals are grouped and who the producer is for each group. */
 export interface PortalGroup { label: string; carriers: string[]; producer?: string | null }
-export interface ClientAccount { id: string; name: string; dba: string | null; contact: string | null; phone: string | null; address: string | null; locations: { id: string; name: string; address: string }[]; portal?: { groups?: PortalGroup[] } | null }
+export interface ClientAccount { id: string; name: string; dba: string | null; contact: string | null; phone: string | null; address: string | null; locations: { id: string; name: string; address: string }[]; portal?: { groups?: PortalGroup[]; theme?: PortalTheme } | null }
+/** Optional, set by the agency: the portal's banner themed to the client's own business (what they do, the services,
+ *  the equipment they work on, and which illustration to draw). */
+export interface PortalTheme { focus?: string; services?: string[]; equipment?: string[]; art?: 'semiconductor' | string; tagline?: string }
 export interface ClientFile {
   viewer: { preview: boolean; display_name: string | null; email?: string; must_change_password: boolean }
   agency: { name: string; short_name: string | null } | null
