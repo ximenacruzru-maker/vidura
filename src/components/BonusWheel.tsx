@@ -2,18 +2,20 @@
 // spin for $5, $10 or $25 cash, lunch on Shannon or a surprise gift. Shows today's progress toward a spin, the wheel when
 // one is earned, and the team's recent winners. The owner and admins mark prizes paid on the Agency goals board.
 import { useEffect, useState } from 'react'
-import { getSpins, goalDays, spinsOwed, spinWheel, WHEEL, WHEEL_FROM, markPaid, type Spin } from '../lib/bonus'
-import { mdy, todayPacific } from '../lib/format'
+import { getSpins, goalDays, spinsOwed, spinWheel, teamGoalDays, WHEEL, WHEEL_FROM, markPaid, type Spin, type TeamDay } from '../lib/bonus'
+import { supabase } from '../lib/supabase'
+import { samePerson } from '../lib/goals'
+import { addDays, mdy, money0, todayPacific } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
 const COLORS = ['#ffd23f', '#14e6c8', '#2f5bff', '#ff7a45', '#39ff88']
 const ICON: Record<string, string> = { '$5 cash': '💵', '$10 cash': '💵', '$25 cash': '💰', 'Lunch on Shannon': '🍔', 'Surprise gift': '🎁' }
 
-function Wheel({ angle, spinning }: { angle: number; spinning: boolean }) {
+function Wheel({ angle, spinning, idle }: { angle: number; spinning: boolean; idle?: boolean }) {
   const R = 100, seg = 360 / WHEEL.length
   const pt = (deg: number, r = R) => { const a = ((deg - 90) * Math.PI) / 180; return [110 + r * Math.cos(a), 110 + r * Math.sin(a)] }
   return (
-    <div className="bw-wheel">
+    <div className={'bw-wheel' + (idle ? ' idle' : '')}>
       <span className="bw-pin" aria-hidden="true">▼</span>
       <svg viewBox="0 0 220 220" style={{ transform: `rotate(${angle}deg)`, transition: spinning ? 'transform 4.6s cubic-bezier(.12,.75,.12,1)' : 'none' }} aria-hidden="true">
         {WHEEL.map((p, i) => {
@@ -100,5 +102,56 @@ export function BonusPayouts() {
         ))}</tbody>
       </table></div>
     </div>
+  )
+}
+
+/** Shannon's Space: the wheel, and for any day who earned a spin (reached every goal in effect for them that day), what
+ *  they did against each goal, and whether they've spun and what they won. Spins waiting across every day are counted too. */
+export function WheelBoard() {
+  const today = todayPacific()
+  const [day, setDay] = useState(() => (addDays(today, -1) < WHEEL_FROM ? today : addDays(today, -1)))
+  const d = useAsync(async () => {
+    const [spins, rows, team] = await Promise.all([
+      getSpins(),
+      teamGoalDays(WHEEL_FROM, today),
+      supabase.from('staff_accounts').select('display_name, producer_name, role').eq('active', true).neq('role', 'owner').neq('role', 'new_hire')
+        .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null }[]).map((x) => x.producer_name || x.display_name || '').filter(Boolean)),
+    ])
+    return { spins, rows, team: [...new Set(team)].sort() }
+  }, [today])
+  if (today < WHEEL_FROM) return null
+  if (!d.data) return <section className="hgx bw"><p className="hgx-dim">Loading the wheel…</p></section>
+  const { spins, rows, team } = d.data
+  const spun = (n: string, dd: string) => spins.find((s) => s.day === dd && samePerson(s.name, n))
+  const names = [...new Set([...team, ...rows.filter((r) => r.day === day).map((r) => r.name)])].sort()
+  const list = names.map((n) => ({ n, r: rows.find((x) => x.day === day && x.name === n) as TeamDay | undefined, s: spun(n, day) }))
+    .sort((a, b) => Number(!!b.r?.met) - Number(!!a.r?.met) || a.n.localeCompare(b.n))
+  const earned = list.filter((x) => x.r?.met)
+  const live = day === today
+  const waiting = rows.filter((r) => r.met && r.day < today && !spun(r.name, r.day))
+  return (
+    <section className="hgx bw wb" aria-label="Bonus wheel: who earns a spin">
+      <div className="hgx-head">
+        <div><p className="hgx-kick">BONUS ROUND · EVERY GOAL REACHED = ONE SPIN THE NEXT DAY</p><h2 className="hgx-title">🎡 WHO EARNS A SPIN</h2></div>
+        <div className="hgx-head-r">
+          <label className="wb-day"><span>Day</span><input type="date" className="fld" value={day} min={WHEEL_FROM} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
+          <div className="hgx-score" title="Spins earned and not spun yet, every day so far"><span>WAITING</span><b>{waiting.length}</b></div>
+        </div>
+      </div>
+      <div className="bw-body">
+        <Wheel angle={0} spinning={false} idle />
+        <div className="bw-side">
+          <p className="bw-ready"><b>{earned.length ? `${earned.length} ${live ? 'ON TRACK FOR' : 'EARNED'} A SPIN` : live ? 'NO ONE YET TODAY' : 'NO SPINS EARNED'}</b>
+            <span>{live ? `Today, ${mdy(today)}: whoever reaches every goal spins tomorrow.` : `${mdy(day)}: goals reached that day, spun the next.`}</span></p>
+          <ul className="wb-list">{list.map(({ n, r, s }) => (
+            <li key={n} className={r?.met ? 'won' : r?.set ? 'miss' : 'none'}>
+              <b>{n}</b>
+              <span className="wb-g">{r?.set ? <>{r.callGoal != null && <>📞 {r.calls}/{r.callGoal}</>}{r.callGoal != null && r.premGoal != null && ' · '}{r.premGoal != null && <>💵 {money0(r.premium)}/{money0(r.premGoal)}</>}</> : 'No goals set'}</span>
+              <em>{r?.met ? (s ? `🎡 Spun: ${ICON[s.prize] || ''} ${s.prize}${s.paid ? ' · paid ✓' : ''}` : live ? '🎡 Spin unlocks tomorrow' : '🎡 Earned a spin · not spun yet') : r?.set ? (live ? 'Still going' : 'Missed a goal') : '—'}</em>
+            </li>))}</ul>
+          {waiting.length > 0 && <p className="hgx-dim wb-wait">Waiting to spin: {waiting.map((w) => `${w.name.split(' ')[0]} (${mdy(w.day).slice(0, 5)})`).join(', ')}</p>}
+        </div>
+      </div>
+    </section>
   )
 }

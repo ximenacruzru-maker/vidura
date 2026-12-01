@@ -31,7 +31,10 @@ export function Meter({ label, icon, value, goal, fmt, foot, boss }: { label: st
   )
 }
 
-export default function MyGoals({ name, commission, streak = false }: { name: string; commission: boolean; streak?: boolean }) {
+/** the person's quoted pipeline for the folio (open AgencyZoom leads quoted this folio) and their biggest open opportunity */
+export interface QuestPipeline { quoted: number; count: number; overall: number; top: { name: string; premium: number; stage: string | null; url: string | null; thisFolio: boolean } | null }
+
+export default function MyGoals({ name, commission, streak = false, pipeline }: { name: string; commission: boolean; streak?: boolean; pipeline?: QuestPipeline | null }) {
   const today = todayPacific()
   const { folios } = useFolio()
   const folio = folios.find((f) => f.in_progress) || folios.find((f) => f.start_date <= today && f.end_date >= today)
@@ -106,6 +109,17 @@ export default function MyGoals({ name, commission, streak = false }: { name: st
           foot={!target ? 'Set a commission goal to face the boss' : !p ? (plan.error ? 'Couldn’t work out your plan' : 'Loading the boss…') : <>Boss HP {Math.max(0, 100 - Math.round((p.current / p.commission) * 100))}% · {(p.current / p.commission) * 100 >= pace ? 'on track' : 'behind pace'} · {plural(fAll - fGone, 'day')} left</>} />}
         {streak && runs.data && <StreakMeter s={runs.data} />}
       </div>
+
+      {pipeline && <div className="hgx-pipe">
+        <div className="hgx-pipe-c"><span className="hgx-plan-k">📈 PIPELINE · THIS FOLIO</span>
+          <b>{money0(pipeline.quoted)}</b><small>{plural(pipeline.count, 'open quote')}{folio ? ` since ${mdy(folio.start_date)}` : ''} · {money0(pipeline.overall)} in your pipeline overall</small></div>
+        <div className="hgx-pipe-c top"><span className="hgx-plan-k">🎯 TOP OPPORTUNITY{pipeline.top && !pipeline.top.thisFolio ? ' · IN YOUR PIPELINE' : ''}</span>
+          {pipeline.top ? <>
+            {pipeline.top.url ? <a href={pipeline.top.url} target="_blank" rel="noopener noreferrer"><b>{pipeline.top.name || 'Unnamed lead'}</b></a> : <b>{pipeline.top.name || 'Unnamed lead'}</b>}
+            <small>{money0(pipeline.top.premium)} quoted{pipeline.top.stage ? ` · ${pipeline.top.stage}` : ''} · close it to light up the board</small></>
+            : <small>No open quotes yet. Quote one and it shows up here.</small>}
+        </div>
+      </div>}
 
       {commission && p && p.current < p.commission && <p className="hgx-plan"><span className="hgx-plan-k">BOSS STRATEGY</span>{' '}
         {p.needPremium === 0 ? <>Write your {plural(p.life, 'planned life policy', 'planned life policies')} and the boss ({money0(p.commission)}) goes down.</>

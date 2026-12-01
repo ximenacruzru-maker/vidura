@@ -5,9 +5,9 @@ import LifePromoBanner from '../components/LifePromoBanner'
 import ReportsMemo from '../components/ReportsMemo'
 import { MyCallList, TeamCallLists } from './CallLists'
 import RetentionWeek from '../components/RetentionWeek'
-import BonusWheel from '../components/BonusWheel'
+import BonusWheel, { WheelBoard } from '../components/BonusWheel'
 import { DreamBoard } from '../components/ArcadeHud'
-import MyGoals, { GoalHero } from '../components/MyGoals'
+import MyGoals, { GoalHero, type QuestPipeline } from '../components/MyGoals'
 import { incentiveDay } from '../lib/goals'
 import AgencyGoals from '../components/AgencyGoals'
 import { ErrorBox, Loading, PageHead, Panel, Tile, Tiles } from '../components/ui'
@@ -75,6 +75,11 @@ export default function MySpace() {
   const prem = (ls: Lead[]) => ls.reduce((a, l) => a + l.quoted_premium, 0)
   const pipeFolio = folio ? pipe.filter((l) => l.quote_day && l.quote_day >= folio.start_date && l.quote_day <= folio.end_date) : []
   // high confidence = tagged "High Confidence" in AgencyZoom; every other quoted lead counts as low
+  // Today's Quests: the folio's quoted pipeline and the biggest open opportunity (this folio's first, else the pipeline's)
+  const biggest = (ls: Lead[]) => ls.reduce<Lead | null>((b, l) => (!b || l.quoted_premium > b.quoted_premium ? l : b), null)
+  const topLead = biggest(pipeFolio.filter((l) => l.quoted_premium > 0)) || biggest(pipe.filter((l) => l.quoted_premium > 0))
+  const questPipe: QuestPipeline = { quoted: prem(pipeFolio), count: pipeFolio.length, overall: prem(pipe),
+    top: topLead ? { name: topLead.name, premium: topLead.quoted_premium, stage: topLead.stage, url: topLead.url, thisFolio: pipeFolio.includes(topLead) } : null }
   const isHigh = (l: Lead) => /\bhigh confidence\b/i.test(l.tags || '')
   const high = pipe.filter(isHigh), low = pipe.filter((l) => !isHigh(l))
   const sold: Policy[] = data.soldYr.filter((p) => mineP(p.producer))
@@ -115,7 +120,7 @@ export default function MySpace() {
     <>
       {/* the owner's Space opens on Agency goals (Team Space has its own page); everyone else's is the Hunter Goal
           Scoreboard */}
-      {owner ? <>{head}<AgencyGoals /><RetentionWeek /><TeamCallLists /></> : <>{incentiveDay(today) ? <GoalHero name={me?.producer_name || me?.display_name || ''} /> : <LifePromoBanner />}{head}<MyGoals name={me?.producer_name || me?.display_name || ''} commission={earnsCommission} /><BonusWheel name={me?.producer_name || me?.display_name || ''} /><DreamBoard name={me?.producer_name || me?.display_name || ''} /><AgencyGoals /></>}
+      {owner ? <>{head}<AgencyGoals /><WheelBoard /><RetentionWeek /><TeamCallLists /></> : <>{incentiveDay(today) ? <GoalHero name={me?.producer_name || me?.display_name || ''} /> : <LifePromoBanner />}{head}<MyGoals name={me?.producer_name || me?.display_name || ''} commission={earnsCommission} pipeline={questPipe} /><BonusWheel name={me?.producer_name || me?.display_name || ''} /><DreamBoard name={me?.producer_name || me?.display_name || ''} /><AgencyGoals /></>}
       {/* the team's reports stay on the owner's Space; the Hunter Goal Scoreboard leads with the goals */}
       {owner && <ReportsMemo />}
       {listOnRetention ? <p className="sub" style={{ margin: '0 0 12px' }}>Your 30/60/90 renewal calls are on <Link to="/retention">Retention ›</Link></p> : <MyCallList name={me?.producer_name || me?.display_name || ''} />}

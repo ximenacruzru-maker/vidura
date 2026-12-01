@@ -50,3 +50,22 @@ export async function markPaid(id: number, paid: boolean) {
   const { error } = await supabase.from('bonus_spins').update({ paid, paid_at: paid ? new Date().toISOString() : null }).eq('id', id)
   if (error) throw new Error(error.message)
 }
+
+export interface TeamDay { name: string; day: string; set: boolean; met: boolean; calls: number; callGoal: number | null; premium: number; premGoal: number | null }
+/** everyone's goals against what they did on each day from `from` to `to` (one read of the goals, calls and sales) */
+export async function teamGoalDays(from: string, to: string): Promise<TeamDay[]> {
+  if (to < from) return []
+  const [goals, calls, sales] = await Promise.all([
+    effectiveGoals(from, to).catch(() => []),
+    supabase.rpc('calls_by_day', { p_from: from, p_to: to }).then((r) => ((r.data || []) as { day: string; agent: string | null; calls: number }[])),
+    supabase.from('policies_sold').select('sale_date, producer, premium').gte('sale_date', from).lte('sale_date', to).limit(10000)
+      .then((r) => ((r.data || []) as { sale_date: string; producer: string | null; premium: number | string | null }[])),
+  ])
+  return goals.map((g) => {
+    const c = calls.filter((x) => x.day === g.day && samePerson(x.agent, g.name)).reduce((t, x) => t + (Number(x.calls) || 0), 0)
+    const p = sales.filter((x) => x.sale_date === g.day && samePerson(x.producer, g.name)).reduce((t, x) => t + (Number(x.premium) || 0), 0)
+    const set = g.calls != null || g.revenue != null
+    return { name: g.name, day: g.day, set, calls: c, callGoal: g.calls, premium: p, premGoal: g.revenue == null ? null : Number(g.revenue),
+      met: set && (g.calls == null || c >= g.calls) && (g.revenue == null || p >= Number(g.revenue)) }
+  })
+}
