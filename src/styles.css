@@ -3177,3 +3177,16 @@ html[data-theme] .login-snow { display: block; position: fixed; right: 6vw; bott
 .nav button.nav-fold[aria-expanded="true"] svg { transform: none; }
 .nav button.nav-fold:hover { background: rgba(255, 255, 255, .06); }
 html[data-theme] .nav button.nav-fold::after { content: none !important; }
+/* Agency Resources: the Daily Huddle board look, a box per section that opens it below */
+.rs { margin-bottom: 18px; }
+.rs-kpis { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.rs-k { font: inherit; color: inherit; text-align: left; cursor: pointer; transition: transform .12s ease, background .12s ease, border-color .12s ease; }
+.rs-k:hover, .rs-k:focus-visible { transform: translateY(-2px); background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .45); }
+.rs-k.on { box-shadow: 0 0 0 2px var(--ax-gold, #ffd23f); }
+.rs-k span i { font-style: normal; }
+.rs-k b small { font-size: .42em; font-weight: 800; opacity: .8; }
+.rs-go { margin-top: 4px; text-decoration: none; font-size: 13px; font-weight: 900; color: var(--ax-gold, #ffd23f); }
+.rs-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; scroll-margin-top: 80px; }
+.rs-h h2 { margin: 0; font-size: 22px; }
+.rs-below { scroll-margin-top: 80px; }
+@media (prefers-reduced-motion: reduce) { .rs-k { transition: none; } .rs-k:hover { transform: none; } }
