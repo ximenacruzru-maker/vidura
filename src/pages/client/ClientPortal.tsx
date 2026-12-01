@@ -5,6 +5,7 @@ import { COPYRIGHT, mdy, money0, money2, timeAgo, todayPacific } from '../../lib
 import { PageHead, Panel, Tabs, Tile, Tiles } from '../../components/ui'
 import { Icon } from '../../components/icons'
 import { applyLook, getLook, onLook } from '../../lib/theme'
+import PortalDocUpload from './PortalDocUpload'
 import logo from '../../assets/logo.jpg'
 import logoHalloween from '../../assets/logo-halloween.jpg'
 
@@ -35,6 +36,7 @@ const docWord = (d: ClientDoc, p?: ClientPolicy) => {
   if (d.category === 'dec') return `${what} dec sheet`.trim()
   if (d.category === 'binder') return `${what} binder`.trim()
   if (d.category === 'coi') return 'certificate'
+  if (d.category === 'renewal') return 'renewal'
   return d.title
 }
 function renewIn(exp: string | null, today: string) {
@@ -144,7 +146,7 @@ function useLiveFile(previewAccount?: string) {
     document.addEventListener('visibilitychange', back); window.addEventListener('focus', back)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
   }, [load])
-  return { file, error, checked, changed }
+  return { file, error, checked, changed, reload: load }
 }
 
 interface Alert { key: string; tone: 'bad' | 'warn'; text: ReactNode; loc?: string }
@@ -202,7 +204,7 @@ const SECS: { key: Sec; label: string; icon: string }[] = [
 ]
 
 export default function ClientPortal({ previewAccount, onSignOut, onChangePassword }: { previewAccount?: string; onSignOut?: () => void; onChangePassword?: () => void }) {
-  const { file, error, checked, changed } = useLiveFile(previewAccount)
+  const { file, error, checked, changed, reload } = useLiveFile(previewAccount)
   const [sec, setSec] = useState<Sec>('dash')
   const [loc, setLoc] = useState<string | null>(null)
   const [q, setQ] = useState('')
@@ -369,6 +371,7 @@ export default function ClientPortal({ previewAccount, onSignOut, onChangePasswo
 
         {sec === 'docs' && <>
           <PageHead kicker={name} title="Documents" sub="Declarations pages, binders, WC info pages and certificates your agent has filed." right={live} />
+          {previewAccount && view.acct && <PortalDocUpload accountId={view.acct.id} insured={file.viewer.display_name || name} policies={file.policies} onDone={reload} />}
           <Panel title={`Documents (${file.documents.length})`} sub="Open or download any of them">
             {file.documents.length ? view.locs.filter((l) => l.docs.length).map((l) => (
               <div key={l.name} className="cpx-doc-g"><div className="cpx-h cpx-h-sm">{l.name}</div>
