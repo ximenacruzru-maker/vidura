@@ -6,6 +6,7 @@ import ReportsMemo from '../components/ReportsMemo'
 import { MyCallList, TeamCallLists } from './CallLists'
 import RetentionWeek from '../components/RetentionWeek'
 import BonusWheel, { WheelBoard } from '../components/BonusWheel'
+import FolioBonuses from '../components/FolioBonuses'
 import { DreamBoard } from '../components/ArcadeHud'
 import MyGoals, { GoalHero, type QuestPipeline } from '../components/MyGoals'
 import { incentiveDay } from '../lib/goals'
@@ -120,7 +121,7 @@ export default function MySpace() {
     <>
       {/* the owner's Space opens on Agency goals (Team Space has its own page); everyone else's is the Hunter Goal
           Scoreboard */}
-      {owner ? <>{head}<AgencyGoals /><WheelBoard /><RetentionWeek /><TeamCallLists /></> : <>{incentiveDay(today) ? <GoalHero name={me?.producer_name || me?.display_name || ''} /> : <LifePromoBanner />}{head}<MyGoals name={me?.producer_name || me?.display_name || ''} commission={earnsCommission} pipeline={questPipe} /><BonusWheel name={me?.producer_name || me?.display_name || ''} /><DreamBoard name={me?.producer_name || me?.display_name || ''} /><AgencyGoals /></>}
+      {owner ? <>{head}<AgencyGoals /><FolioBonuses owner={me?.producer_name || me?.display_name || ''} /><WheelBoard /><RetentionWeek /><TeamCallLists /></> : <>{incentiveDay(today) ? <GoalHero name={me?.producer_name || me?.display_name || ''} /> : <LifePromoBanner />}{head}<MyGoals name={me?.producer_name || me?.display_name || ''} commission={earnsCommission} pipeline={questPipe} /><BonusWheel name={me?.producer_name || me?.display_name || ''} /><DreamBoard name={me?.producer_name || me?.display_name || ''} /><AgencyGoals /></>}
       {/* the team's reports stay on the owner's Space; the Hunter Goal Scoreboard leads with the goals */}
       {owner && <ReportsMemo />}
       {listOnRetention ? <p className="sub" style={{ margin: '0 0 12px' }}>Your 30/60/90 renewal calls are on <Link to="/retention">Retention ›</Link></p> : <MyCallList name={me?.producer_name || me?.display_name || ''} />}
