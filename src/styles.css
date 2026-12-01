@@ -3119,3 +3119,13 @@ html[data-theme] .login-snow { display: block; position: fixed; right: 6vw; bott
 @keyframes cpxBlink { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .cpx-biz-plasma, .cpx-biz-led { animation: none; } }
 @media (max-width: 720px) { .cpx-biz { grid-template-columns: 1fr; padding: 16px; } .cpx-biz-art { max-width: 300px; margin: 0 auto; } .cpx-biz-row small { min-width: 0; width: 100%; } }
+
+/* client portal preview: owners and admins add documents to the client's portal */
+.pdu { padding: 14px 16px; border-radius: var(--radius, 12px); background: var(--card); box-shadow: var(--shadow); border: 2px dashed var(--blue); }
+.pdu-k { margin: 0 0 8px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+.pdu-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pdu-row .fld { min-width: 0; flex: 1 1 200px; max-width: 100%; }
+.pdu-btn { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.pdu-btn.disabled { opacity: .6; cursor: default; }
+.pdu-log { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
+.pdu-log .ok { color: var(--good); } .pdu-log .bad { color: var(--bad); }
