@@ -155,6 +155,27 @@ export function WheelBoard() {
           {waiting.length > 0 && <p className="hgx-dim wb-wait">Waiting to spin: {waiting.map((w) => `${w.name.split(' ')[0]} (${mdy(w.day).slice(0, 5)})`).join(', ')}</p>}
         </div>
       </div>
+      <PrizesToPay spins={spins} onChange={() => setTick((n) => n + 1)} />
     </section>
+  )
+}
+
+/** Shannon's list of prizes to pay out: every prize won (whoever spun it) not marked paid yet, oldest first, with the
+ *  ones already paid listed under it */
+function PrizesToPay({ spins, onChange }: { spins: Spin[]; onChange: () => void }) {
+  const [busy, setBusy] = useState<number | null>(null)
+  const owed = spins.filter((s) => !s.paid).sort((a, b) => a.spun_at.localeCompare(b.spun_at))
+  const paid = spins.filter((s) => s.paid).slice(0, 8)
+  const cash = owed.reduce((t, s) => t + (Number((s.prize.match(/\d+/) || [])[0]) || 0), 0)
+  const toggle = async (s: Spin) => { setBusy(s.id); try { await markPaid(s.id, !s.paid); onChange() } catch (e: any) { alert(e?.message || e) } finally { setBusy(null) } }
+  return (
+    <div className="hgx-board wb-pay">
+      <div className="hgx-board-h"><p className="hgx-plan-k">💸 PRIZES TO PAY · {owed.length ? `${owed.length} OWED${cash ? ` · ${money0(cash)} CASH` : ''}` : 'ALL PAID ✓'}</p></div>
+      {owed.length ? <ul className="wb-paylist">{owed.map((s) => (
+        <li key={s.id}><b>{s.name}</b><span>{ICON[s.prize]} {s.prize}</span><small>goals {mdy(s.day).slice(0, 5)} · spun {mdy(s.spun_at.slice(0, 10)).slice(0, 5)}</small>
+          <button type="button" className="hgx-btn go" disabled={busy === s.id} onClick={() => toggle(s)}>✓ Mark paid</button></li>))}</ul>
+        : <p className="hgx-dim" style={{ margin: 0 }}>Nothing to pay right now.</p>}
+      {paid.length > 0 && <p className="hgx-dim wb-paid">Paid: {paid.map((s) => <span key={s.id}>{s.name.split(' ')[0]} {ICON[s.prize]} {s.prize} <button type="button" className="linkbtn" disabled={busy === s.id} onClick={() => toggle(s)}>undo</button></span>)}</p>}
+    </div>
   )
 }
