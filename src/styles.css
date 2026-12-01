@@ -3223,3 +3223,27 @@ html[data-theme] .nav button.nav-fold::after { content: none !important; }
 .wb-day { min-width: 0; max-width: 100%; flex: 0 1 auto; }
 .wb-day .fld { max-width: 100%; min-width: 0; }
 @media (max-width: 640px) { .fbx .hgx-head-r .wb-day .fld { max-width: 210px; } }
+/* bonus board: week by week */
+.fbx-mode { margin: 0 0 12px; }
+.fbx-weeks { margin: 0 0 12px; }
+.fbx-weeks th, .fbx-weeks td { vertical-align: top; }
+.fbx-wk { display: grid; gap: 1px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-weight: 900; cursor: pointer; text-align: left; }
+.fbx-wk small { font-weight: 600; opacity: .75; font-size: 11px; }
+.fbx-wk.on { background: color-mix(in srgb, var(--ax-gold) 22%, transparent); }
+.fbx-cell { min-width: 120px; } .fbx-cell.on { background: color-mix(in srgb, var(--ax-gold) 8%, transparent); }
+.fbx-cell small { display: block; font-size: 11.5px; color: var(--ax-muted); }
+.fbx-b { display: inline-block; margin: 0 4px 2px 0; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 900; }
+.fbx-b.gold { background: var(--ax-gold); color: #1b1300; } .fbx-b.teal { background: color-mix(in srgb, var(--ax-acc2) 30%, transparent); color: var(--ax-ink); box-shadow: inset 0 0 0 1px var(--ax-acc2); }
+.fbx-dim { color: var(--ax-muted); font-size: 12.5px; }
+.fbx-wkh { margin: 0 0 6px; font-weight: 900; color: var(--ax-ink); } .fbx-wkh span { font-weight: 600; color: var(--ax-muted); font-size: 13px; }
+/* weekly bonus: the rules box, the verdict line and the life apps entry */
+.fbx-rules { grid-template-columns: 84px 1fr; cursor: default; }
+.fbx-rules a { display: block; } .fbx-rules img { width: 84px; }
+.fbx-rules span small { display: block; margin-top: 2px; }
+.fbx-verdict { margin: 0; padding: 6px 10px; border-radius: 8px; font-weight: 900; background: color-mix(in srgb, var(--ax-ink) 8%, transparent); }
+.fbx-verdict.won { background: var(--ax-gold); color: #1b1300; }
+.fbx-life { margin: 0; font-size: 12.5px; color: var(--ax-muted); }
+.fbx-apps { display: grid; grid-template-columns: 1fr 70px; gap: 6px 8px; align-items: center; font-size: 13px; font-weight: 700; }
+.fbx-apps .fld { width: 70px; text-align: center; }
+.fbx-apps small { grid-column: 1 / -1; }
+.fbx-rules small b { display: inline; }
