@@ -50,13 +50,14 @@ export default function Layout({ children }: { children: ReactNode }) {
   const only = commissionsOnly(me)
   // on the path to producer: Training (Farmers University) is the first thing in the menu
   const path = producerPath(me) && c('training')
-  // The menu, kept short: Home (the Scoreboard and the Daily Huddle Report, always open), then Sales, Agency and Team,
+  // The menu, kept short: Home (the Scoreboard, Work & Tickets and the Daily Huddle Report, always open), then Sales, Agency and Team,
   // which fold away (the one you're in stays open, and each remembers being opened), then More and Settings.
   const full: Item[] = [
     { h: 'Home', sec: 'Workspace' },
     { to: '/training', label: 'Training', icon: 'training', show: path },
     // the owner's page is his Space (the team's day); everyone else's is the Hunter Goal Scoreboard
     { to: '/today', label: me?.role === 'owner' ? `${(me?.display_name || '').split(' ')[0]}’s Space` : 'Hunter Goal Scoreboard', icon: 'today', show: !trainee },
+    { to: '/work', label: 'Work & Tickets', icon: 'tickets', show: c('work') },
     { to: '/sales', label: 'Daily Huddle Report', icon: 'pulse', show: seesNumbers(me), also: ['/huddle', '/legacy-sales', '/sales-kpis'] },
     { to: '/pay', label: 'My Pay', icon: 'dollar', show: me?.role !== 'owner' && !trainee },
     { to: '/my-commissions', label: 'My Commissions', icon: 'sales', show: me?.role === 'sdr' || me?.role === 'va' },
@@ -74,7 +75,6 @@ export default function Layout({ children }: { children: ReactNode }) {
     { h: 'Team', sec: 'Team Development', fold: true },
     // Team Space: the big-screen board of the day (owner, admins, whoever runs the work queue) with Team Chat as its other tab
     { to: '/team', label: 'Team Space', icon: 'proteges', show: c('chat') || c('work_manager'), also: ['/chat'] },
-    { to: '/work', label: 'Work & Tickets', icon: 'tickets', show: c('work') },
     { to: '/training', label: 'Training', icon: 'training', show: c('training') && !path },
     { to: '/hr', label: c('hr') ? 'HR / Licensing' : 'Licensing', icon: 'licensing', show: !trainee },
     // now-and-then pages, and the game, in the "More" group at the bottom
