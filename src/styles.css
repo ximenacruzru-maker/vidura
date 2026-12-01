@@ -3218,3 +3218,8 @@ html[data-theme] .nav button.nav-fold::after { content: none !important; }
 .fbx-rules:hover b { text-decoration: underline; }
 .fbx-who { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .fbx-copy { padding: 5px 10px; font-size: 12.5px; white-space: nowrap; }
+/* the bonus and wheel boards' header controls wrap on a phone instead of running off the screen */
+.fbx .hgx-head-r, .wb .hgx-head-r { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.wb-day { min-width: 0; max-width: 100%; flex: 0 1 auto; }
+.wb-day .fld { max-width: 100%; min-width: 0; }
+@media (max-width: 640px) { .fbx .hgx-head-r .wb-day .fld { max-width: 210px; } }
