@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { getClientFile, openClientDoc, type ClientDoc, type ClientFile, type ClientItem, type ClientPolicy, type PortalGroup } from '../../lib/client'
+import { getClientFile, openClientDoc, type PortalTheme, type ClientDoc, type ClientFile, type ClientItem, type ClientPolicy, type PortalGroup } from '../../lib/client'
 import { daysUntil } from '../../lib/books'
 import { COPYRIGHT, mdy, money0, money2, timeAgo, todayPacific } from '../../lib/format'
 import { PageHead, Panel, Tabs, Tile, Tiles } from '../../components/ui'
@@ -55,6 +55,70 @@ const I = {
   trend: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" /></svg>,
   search: <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>,
   back: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>,
+}
+
+/** The banner themed to the client's own business: what they do, the services and equipment, and an illustration. */
+function BusinessHero({ name, theme }: { name: string; theme: PortalTheme }) {
+  return (
+    <section className="cpx-biz" aria-label="Your business">
+      <div className="cpx-biz-txt">
+        <p className="cpx-biz-k">YOUR BUSINESS · COVERED</p>
+        <h2>{name}</h2>
+        {theme.tagline && <p className="cpx-biz-tag">{theme.tagline}</p>}
+        {theme.focus && <p className="cpx-biz-focus">{theme.focus}</p>}
+        {!!theme.services?.length && <div className="cpx-biz-row"><small>Services</small>{theme.services.map((x) => <span key={x} className="cpx-biz-chip">{x}</span>)}</div>}
+        {!!theme.equipment?.length && <div className="cpx-biz-row"><small>Equipment</small>{theme.equipment.map((x) => <span key={x} className="cpx-biz-chip eq">{x}</span>)}</div>}
+      </div>
+      {theme.art === 'semiconductor' && <ChamberArt />}
+    </section>
+  )
+}
+/** A semiconductor process tool: the vacuum chamber with plasma glowing in the viewport over a wafer on its chuck, the
+ *  wafer-handling robot, the RF match on top, a pressure gauge and a technician's wrench. */
+function ChamberArt() {
+  return (
+    <svg className="cpx-biz-art" viewBox="0 0 320 220" role="img" aria-label="A wafer process chamber with plasma glowing over a silicon wafer">
+      <defs>
+        <radialGradient id="cpxPlasma" cx="50%" cy="55%" r="60%"><stop offset="0" stopColor="#f5d0ff" /><stop offset=".35" stopColor="#b48cff" /><stop offset=".7" stopColor="#5b6cff" stopOpacity=".85" /><stop offset="1" stopColor="#1b2a6b" stopOpacity="0" /></radialGradient>
+        <linearGradient id="cpxWafer" x1="0" x2="1"><stop offset="0" stopColor="#7dd3fc" /><stop offset=".5" stopColor="#c4b5fd" /><stop offset="1" stopColor="#5eead4" /></linearGradient>
+        <linearGradient id="cpxSteel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#e2e8f0" /><stop offset="1" stopColor="#94a3b8" /></linearGradient>
+      </defs>
+      {/* floor */}
+      <ellipse cx="160" cy="204" rx="150" ry="10" fill="#000" opacity=".18" />
+      {/* RF match box and gas lines */}
+      <rect x="118" y="14" width="84" height="26" rx="5" fill="url(#cpxSteel)" stroke="#475569" />
+      <text x="160" y="31" textAnchor="middle" fontSize="10" fontWeight="800" fill="#1e293b">RF MATCH</text>
+      <path d="M140 40v14M180 40v14" stroke="#475569" strokeWidth="4" />
+      <path d="M40 30h60v24" fill="none" stroke="#fbbf24" strokeWidth="3" />
+      <path d="M40 40h50v14" fill="none" stroke="#5eead4" strokeWidth="3" />
+      {/* chamber */}
+      <rect x="70" y="54" width="180" height="132" rx="18" fill="url(#cpxSteel)" stroke="#334155" strokeWidth="2" />
+      <circle cx="160" cy="116" r="50" fill="#0b1437" stroke="#334155" strokeWidth="6" />
+      <circle className="cpx-biz-plasma" cx="160" cy="112" r="44" fill="url(#cpxPlasma)" />
+      {/* showerhead */}
+      <rect x="128" y="80" width="64" height="5" rx="2" fill="#cbd5e1" />
+      {/* wafer on chuck */}
+      <ellipse cx="160" cy="138" rx="34" ry="8" fill="#64748b" />
+      <ellipse cx="160" cy="135" rx="30" ry="6.5" fill="url(#cpxWafer)" />
+      <path d="M140 135h40M146 132.5h28M146 137.5h28" stroke="#1e293b" strokeWidth=".5" opacity=".5" />
+      {/* bolts */}
+      {[[84, 68], [236, 68], [84, 172], [236, 172]].map(([x, y]) => <circle key={x + '-' + y} cx={x} cy={y} r="4" fill="#64748b" />)}
+      <rect x="214" y="150" width="26" height="28" rx="4" fill="#1e293b" />
+      <circle className="cpx-biz-led" cx="222" cy="158" r="3.2" fill="#22c55e" /><circle cx="232" cy="158" r="3.2" fill="#fbbf24" /><circle cx="222" cy="170" r="3.2" fill="#38bdf8" /><circle cx="232" cy="170" r="3.2" fill="#475569" />
+      {/* pressure gauge */}
+      <circle cx="96" cy="160" r="15" fill="#f8fafc" stroke="#334155" strokeWidth="2" />
+      <path d="M96 160l7-8" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" />
+      <text x="96" y="172" textAnchor="middle" fontSize="5" fontWeight="800" fill="#334155">mTorr</text>
+      {/* wafer-handling robot */}
+      <rect x="258" y="150" width="34" height="36" rx="6" fill="#334155" />
+      <path d="M275 150v-26l-22-8" fill="none" stroke="#94a3b8" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      <ellipse cx="248" cy="114" rx="12" ry="3" fill="url(#cpxWafer)" />
+      {/* the technician's wrench */}
+      <g transform="translate(22 150) rotate(-35)"><rect x="0" y="-4" width="44" height="8" rx="4" fill="#fbbf24" /><circle cx="48" cy="0" r="9" fill="#fbbf24" /><rect x="46" y="-3" width="12" height="6" fill="#0b1437" /></g>
+      {/* legs */}
+      <rect x="86" y="186" width="10" height="16" fill="#475569" /><rect x="224" y="186" width="10" height="16" fill="#475569" />
+    </svg>
+  )
 }
 
 function useLiveFile(previewAccount?: string) {
@@ -143,14 +207,13 @@ export default function ClientPortal({ previewAccount, onSignOut, onChangePasswo
   const [loc, setLoc] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [dismissed, dismiss] = useDismissed()
-  // a client's portal is always the standard Declara Blue (not whatever theme was last used on this device);
-  // a staff preview keeps the staff member's own theme
+  // every client portal is Declara Blue (not whatever theme was last used on this device), and so is a staff
+  // preview of one, so staff see exactly what the client sees; the staff member's own theme comes back on the way out
   useEffect(() => {
-    if (previewAccount) return
     const before = getLook()
     applyLook({ theme: 'declara', font: 'normal' })
     return () => applyLook(before)
-  }, [previewAccount])
+  }, [])
   const [, tick] = useState(0)
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(t) }, [])
   useEffect(() => { window.scrollTo?.(0, 0) }, [loc, sec])
@@ -213,6 +276,7 @@ export default function ClientPortal({ previewAccount, onSignOut, onChangePasswo
       <div className="cpx-wrap">
         {sec === 'dash' && <>
           <PageHead kicker={name} title={first ? `Welcome, ${first}` : 'Your insurance'} sub={`Every policy, location and renewal you have with ${agency} — updated live as your agent works on it.`} right={live} />
+          {view.acct?.portal?.theme && <BusinessHero name={name} theme={view.acct.portal.theme} />}
           <Alerts list={view.alerts} dismissed={dismissed} dismiss={dismiss} />
           <Tiles>
             <Tile label="Annual premium" value={money0(view.total)} sub={`${file.policies.length} policies on file`} />
