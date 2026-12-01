@@ -3169,3 +3169,11 @@ html[data-theme] .login-snow { display: block; position: fixed; right: 6vw; bott
 .wb-paylist .hgx-btn { padding: 6px 12px; font-size: 13px; }
 .wb-paid { margin: 8px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 @media (max-width: 640px) { .wb-paylist li { grid-template-columns: 1fr auto; } .wb-paylist small { grid-column: 1 / -1; } }
+
+/* the menu's folding sections: the heading opens and closes them */
+.nav button.nav-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 0; background: none; border: 0; box-shadow: none; cursor: pointer; color: var(--side-ink); font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; padding: 10px 9px 3px; min-height: 0; border-radius: 6px; }
+.nav button.nav-fold span { flex: 1; text-align: left; }
+.nav button.nav-fold svg { width: 13px; height: 13px; opacity: .75; transition: transform .15s; transform: rotate(-90deg); }
+.nav button.nav-fold[aria-expanded="true"] svg { transform: none; }
+.nav button.nav-fold:hover { background: rgba(255, 255, 255, .06); }
+html[data-theme] .nav button.nav-fold::after { content: none !important; }
