@@ -1,8 +1,8 @@
 // The bonus wheel on the Hunter Goal Scoreboard: reach every quest you set (or Shannon set for you) and the next day you
-// get a spin for $5, $10 or $25 cash, lunch on Shannon or a surprise gift, and Shannon spins it for you from his Space.
+// get a spin for $5, $10 or $25 cash, lunch on Shannon or a surprise gift: spin it yourself, or Shannon spins it for you.
 // Shows today's progress toward a spin, the spins earned, and the team's recent winners. The owner and admins mark prizes paid on the Agency goals board.
 import { useEffect, useState } from 'react'
-import { getSpins, goalDays, spinsOwed, spinWheelFor, teamGoalDays, WHEEL, WHEEL_FROM, markPaid, type Spin, type TeamDay } from '../lib/bonus'
+import { getSpins, goalDays, spinsOwed, spinWheel, spinWheelFor, teamGoalDays, WHEEL, WHEEL_FROM, markPaid, type Spin, type TeamDay } from '../lib/bonus'
 import { supabase } from '../lib/supabase'
 import { samePerson } from '../lib/goals'
 import { addDays, mdy, money0, todayPacific } from '../lib/format'
@@ -43,24 +43,40 @@ export default function BonusWheel({ name }: { name: string }) {
     const [owed, now] = await Promise.all([spinsOwed(name, today, spins), today >= WHEEL_FROM ? goalDays(name, today, today) : Promise.resolve([])])
     return { spins, owed, todayMet: !!now[0]?.met, todaySet: !!now[0] }
   }, [name, today, tick])
+  const [angle, setAngle] = useState(0), [spinning, setSpinning] = useState(false), [won, setWon] = useState<string | null>(null), [err, setErr] = useState('')
+  useEffect(() => { if (!won) return; const t = setTimeout(() => setTick((n) => n + 1), 6000); return () => clearTimeout(t) }, [won])
   if (!d.data || today < WHEEL_FROM) return null
   const { spins, owed, todayMet, todaySet } = d.data
+  const spin = async () => {
+    setErr(''); setWon(null)
+    try {
+      const r = await spinWheel(owed[0])
+      const i = Math.max(0, WHEEL.indexOf(r.prize)), seg = 360 / WHEEL.length
+      // land the prize's slice under the pin at the top, after six full turns
+      setSpinning(true)
+      setAngle((a) => a - (a % 360) + 360 * 6 + (360 - (i * seg + seg / 2)))
+      setTimeout(() => { setSpinning(false); setWon(r.prize) }, 4700)
+    } catch (e: any) { setErr(e?.message || String(e)) }
+  }
   const recent = spins.slice(0, 6)
   return (
     <section className="hgx bw" aria-label="Bonus wheel">
       <div className="hgx-head">
-        <div><p className="hgx-kick">BONUS ROUND · CLEAR EVERY QUEST, SHANNON SPINS FOR YOU</p><h2 className="hgx-title">🎡 WHEEL OF BONUSES</h2></div>
+        <div><p className="hgx-kick">BONUS ROUND · CLEAR EVERY QUEST, SPIN TOMORROW</p><h2 className="hgx-title">🎡 WHEEL OF BONUSES</h2></div>
         {owed.length > 0 && <div className="hgx-score"><span>SPINS</span><b>{owed.length}</b></div>}
       </div>
       <div className="bw-body">
-        {owed.length > 0 ? <>
-          <Wheel angle={0} spinning={false} idle />
+        {owed.length > 0 || won ? <>
+          <Wheel angle={angle} spinning={spinning} />
           <div className="bw-side">
-            <p className="bw-ready"><b>SPIN EARNED!</b><span>You cleared every quest on {owed.map((x) => mdy(x).slice(0, 5)).join(', ')}. Shannon spins the wheel for you: your prize shows up in Recent winners.</span></p>
+            {won ? <p className="bw-won"><b>YOU WON</b><span>{ICON[won]} {won}!</span><small>Shannon will get it to you. Nice work on {mdy(owed[0] || today).slice(0, 5)}.</small></p>
+              : <p className="bw-ready"><b>SPIN READY!</b><span>You cleared every quest on {mdy(owed[0]).slice(0, 5)}. Spin it now, or Shannon can spin it for you.</span></p>}
+            {!won && <button type="button" className="hgx-btn go bw-go" onClick={spin} disabled={spinning}>{spinning ? 'Spinning…' : '▶ SPIN THE WHEEL'}</button>}
+            {err && <p className="hgx-msg">{err}</p>}
           </div>
         </> : <div className="bw-side bw-wait">
           <p className="bw-ready"><b>{todayMet ? 'QUEST CLEARED!' : 'NO SPIN YET'}</b>
-            <span>{todayMet ? 'Every goal reached today: Shannon spins the wheel for you tomorrow 🎉' : todaySet ? 'Reach every quest you set today and Shannon spins the wheel for you tomorrow.' : 'Set today’s quests above, reach them all, and Shannon spins for you tomorrow.'}</span></p>
+            <span>{todayMet ? 'Every goal reached today: your spin unlocks tomorrow 🎉' : todaySet ? 'Reach every quest you set today and spin the wheel tomorrow.' : 'Set today’s quests above, reach them all, and spin tomorrow.'}</span></p>
           <ul className="bw-prizes">{WHEEL.map((p, i) => <li key={p} style={{ borderColor: COLORS[i] }}>{ICON[p]} {p}</li>)}</ul>
         </div>}
       </div>

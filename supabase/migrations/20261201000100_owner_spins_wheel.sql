@@ -1,6 +1,6 @@
--- The bonus wheel is Shannon's to spin: whoever reached every goal in effect for them on a day gets one spin, and the
--- owner spins it for them from his Space the day after (two winners yesterday = two spins today). The server still
--- checks the goals against that day's calls and premium and picks the prize; people no longer spin their own.
+-- The bonus wheel: whoever reached every goal in effect for them on a day gets one spin, and either they spin it or the
+-- owner spins it for them from his Space the day after (two winners yesterday = two spins today). Either way the server
+-- checks the goals against that day's calls and premium and picks the prize, and each person and day spins once.
 create or replace function public.spin_bonus_wheel_for(p_name text, p_day date)
 returns table (prize text, spun_at timestamptz, already boolean)
 language plpgsql security definer set search_path = public as $$
@@ -36,5 +36,3 @@ begin
 end $$;
 revoke all on function public.spin_bonus_wheel_for(text, date) from public;
 grant execute on function public.spin_bonus_wheel_for(text, date) to authenticated;
--- nobody spins their own wheel any more
-revoke execute on function public.spin_bonus_wheel(date) from authenticated;
