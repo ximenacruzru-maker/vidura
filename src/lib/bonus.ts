@@ -46,6 +46,15 @@ export async function spinWheel(day: string): Promise<{ prize: string; already: 
   return r
 }
 
+/** the owner spins the wheel for someone who reached every goal on a day (the server checks and picks the prize) */
+export async function spinWheelFor(name: string, day: string): Promise<{ prize: string; already: boolean }> {
+  const { data, error } = await supabase.rpc('spin_bonus_wheel_for', { p_name: name, p_day: day })
+  if (error) throw new Error(error.message)
+  const r = ((data || []) as { prize: string; already: boolean }[])[0]
+  if (!r) throw new Error('The wheel didn’t answer. Try again.')
+  return r
+}
+
 export async function markPaid(id: number, paid: boolean) {
   const { error } = await supabase.from('bonus_spins').update({ paid, paid_at: paid ? new Date().toISOString() : null }).eq('id', id)
   if (error) throw new Error(error.message)

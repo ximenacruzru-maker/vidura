@@ -3160,3 +3160,5 @@ html[data-theme] .login-snow { display: block; position: fixed; right: 6vw; bott
 .wb-g { font-variant-numeric: tabular-nums; color: var(--ax-muted); }
 .wb-wait { margin: 8px 0 0; font-size: 13px; }
 @media (max-width: 640px) { .wb-list li { grid-template-columns: 1fr; gap: 2px; } }
+.wb-ready { margin: 0 0 6px; font-weight: 900; color: var(--ax-gold); }
+.wb-spin { padding: 6px 12px; font-size: 13px; }

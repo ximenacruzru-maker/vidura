@@ -1,8 +1,8 @@
 // The bonus wheel on the Hunter Goal Scoreboard: reach every quest you set (or Shannon set for you) and the next day you
-// spin for $5, $10 or $25 cash, lunch on Shannon or a surprise gift. Shows today's progress toward a spin, the wheel when
-// one is earned, and the team's recent winners. The owner and admins mark prizes paid on the Agency goals board.
+// get a spin for $5, $10 or $25 cash, lunch on Shannon or a surprise gift, and Shannon spins it for you from his Space.
+// Shows today's progress toward a spin, the spins earned, and the team's recent winners. The owner and admins mark prizes paid on the Agency goals board.
 import { useEffect, useState } from 'react'
-import { getSpins, goalDays, spinsOwed, spinWheel, teamGoalDays, WHEEL, WHEEL_FROM, markPaid, type Spin, type TeamDay } from '../lib/bonus'
+import { getSpins, goalDays, spinsOwed, spinWheelFor, teamGoalDays, WHEEL, WHEEL_FROM, markPaid, type Spin, type TeamDay } from '../lib/bonus'
 import { supabase } from '../lib/supabase'
 import { samePerson } from '../lib/goals'
 import { addDays, mdy, money0, todayPacific } from '../lib/format'
@@ -36,45 +36,31 @@ function Wheel({ angle, spinning, idle }: { angle: number; spinning: boolean; id
 export default function BonusWheel({ name }: { name: string }) {
   const today = todayPacific()
   const [tick, setTick] = useState(0)
+  // check back every minute, so a spin Shannon gives shows up on its own
+  useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 60000); return () => clearInterval(t) }, [])
   const d = useAsync(async () => {
     const spins = await getSpins()
     const [owed, now] = await Promise.all([spinsOwed(name, today, spins), today >= WHEEL_FROM ? goalDays(name, today, today) : Promise.resolve([])])
     return { spins, owed, todayMet: !!now[0]?.met, todaySet: !!now[0] }
   }, [name, today, tick])
-  const [angle, setAngle] = useState(0), [spinning, setSpinning] = useState(false), [won, setWon] = useState<string | null>(null), [err, setErr] = useState('')
-  useEffect(() => { if (!won) return; const t = setTimeout(() => setTick((n) => n + 1), 6000); return () => clearTimeout(t) }, [won])
   if (!d.data || today < WHEEL_FROM) return null
   const { spins, owed, todayMet, todaySet } = d.data
-  const spin = async () => {
-    setErr(''); setWon(null)
-    try {
-      const r = await spinWheel(owed[0])
-      const i = Math.max(0, WHEEL.indexOf(r.prize)), seg = 360 / WHEEL.length
-      // land the prize's slice under the pin at the top, after six full turns
-      setSpinning(true)
-      setAngle((a) => a - (a % 360) + 360 * 6 + (360 - (i * seg + seg / 2)))
-      setTimeout(() => { setSpinning(false); setWon(r.prize) }, 4700)
-    } catch (e: any) { setErr(e?.message || String(e)) }
-  }
   const recent = spins.slice(0, 6)
   return (
     <section className="hgx bw" aria-label="Bonus wheel">
       <div className="hgx-head">
-        <div><p className="hgx-kick">BONUS ROUND · CLEAR EVERY QUEST, SPIN TOMORROW</p><h2 className="hgx-title">🎡 WHEEL OF BONUSES</h2></div>
+        <div><p className="hgx-kick">BONUS ROUND · CLEAR EVERY QUEST, SHANNON SPINS FOR YOU</p><h2 className="hgx-title">🎡 WHEEL OF BONUSES</h2></div>
         {owed.length > 0 && <div className="hgx-score"><span>SPINS</span><b>{owed.length}</b></div>}
       </div>
       <div className="bw-body">
-        {owed.length > 0 || won ? <>
-          <Wheel angle={angle} spinning={spinning} />
+        {owed.length > 0 ? <>
+          <Wheel angle={0} spinning={false} idle />
           <div className="bw-side">
-            {won ? <p className="bw-won"><b>YOU WON</b><span>{ICON[won]} {won}!</span><small>Shannon will get it to you. Nice work on {mdy(owed[0] || today).slice(0, 5)}.</small></p>
-              : <p className="bw-ready"><b>SPIN READY!</b><span>You cleared every quest on {mdy(owed[0]).slice(0, 5)}.</span></p>}
-            {!won && <button type="button" className="hgx-btn go bw-go" onClick={spin} disabled={spinning}>{spinning ? 'Spinning…' : '▶ SPIN THE WHEEL'}</button>}
-            {err && <p className="hgx-msg">{err}</p>}
+            <p className="bw-ready"><b>SPIN EARNED!</b><span>You cleared every quest on {owed.map((x) => mdy(x).slice(0, 5)).join(', ')}. Shannon spins the wheel for you: your prize shows up in Recent winners.</span></p>
           </div>
         </> : <div className="bw-side bw-wait">
           <p className="bw-ready"><b>{todayMet ? 'QUEST CLEARED!' : 'NO SPIN YET'}</b>
-            <span>{todayMet ? 'Every goal reached today: your spin unlocks tomorrow 🎉' : todaySet ? 'Reach every quest you set today and spin the wheel tomorrow.' : 'Set today’s quests above, reach them all, and spin tomorrow.'}</span></p>
+            <span>{todayMet ? 'Every goal reached today: Shannon spins the wheel for you tomorrow 🎉' : todaySet ? 'Reach every quest you set today and Shannon spins the wheel for you tomorrow.' : 'Set today’s quests above, reach them all, and Shannon spins for you tomorrow.'}</span></p>
           <ul className="bw-prizes">{WHEEL.map((p, i) => <li key={p} style={{ borderColor: COLORS[i] }}>{ICON[p]} {p}</li>)}</ul>
         </div>}
       </div>
@@ -110,6 +96,8 @@ export function BonusPayouts() {
 export function WheelBoard() {
   const today = todayPacific()
   const [day, setDay] = useState(() => (addDays(today, -1) < WHEEL_FROM ? today : addDays(today, -1)))
+  const [tick, setTick] = useState(0)
+  const [angle, setAngle] = useState(0), [spinning, setSpinning] = useState<string | null>(null), [won, setWon] = useState<{ name: string; prize: string } | null>(null), [err, setErr] = useState('')
   const d = useAsync(async () => {
     const [spins, rows, team] = await Promise.all([
       getSpins(),
@@ -118,7 +106,7 @@ export function WheelBoard() {
         .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null }[]).map((x) => x.producer_name || x.display_name || '').filter(Boolean)),
     ])
     return { spins, rows, team: [...new Set(team)].sort() }
-  }, [today])
+  }, [today, tick])
   if (today < WHEEL_FROM) return null
   if (!d.data) return <section className="hgx bw"><p className="hgx-dim">Loading the wheel…</p></section>
   const { spins, rows, team } = d.data
@@ -129,6 +117,17 @@ export function WheelBoard() {
   const earned = list.filter((x) => x.r?.met)
   const live = day === today
   const waiting = rows.filter((r) => r.met && r.day < today && !spun(r.name, r.day))
+  const ready = live ? [] : earned.filter((x) => !x.s)
+  const spinFor = async (name: string) => {
+    setErr(''); setWon(null)
+    try {
+      const r = await spinWheelFor(name, day)
+      const i = Math.max(0, WHEEL.indexOf(r.prize)), seg = 360 / WHEEL.length
+      setSpinning(name)
+      setAngle((a) => a - (a % 360) + 360 * 6 + (360 - (i * seg + seg / 2)))
+      setTimeout(() => { setSpinning(null); setWon({ name, prize: r.prize }); setTick((n) => n + 1) }, 4700)
+    } catch (e: any) { setErr(e?.message || String(e)) }
+  }
   return (
     <section className="hgx bw wb" aria-label="Bonus wheel: who earns a spin">
       <div className="hgx-head">
@@ -139,15 +138,19 @@ export function WheelBoard() {
         </div>
       </div>
       <div className="bw-body">
-        <Wheel angle={0} spinning={false} idle />
+        <Wheel angle={angle} spinning={!!spinning} idle={!spinning && !won && angle === 0} />
         <div className="bw-side">
+          {won && <p className="bw-won"><b>{won.name.split(' ')[0].toUpperCase()} WON</b><span>{ICON[won.prize]} {won.prize}!</span></p>}
+          {!live && <p className="wb-ready">{ready.length ? `🎡 ${ready.length} spin${ready.length === 1 ? '' : 's'} to give for ${mdy(day).slice(0, 5)}` : earned.length ? `Every spin for ${mdy(day).slice(0, 5)} is done ✓` : ''}</p>}
+          {err && <p className="hgx-msg">{err}</p>}
           <p className="bw-ready"><b>{earned.length ? `${earned.length} ${live ? 'ON TRACK FOR' : 'EARNED'} A SPIN` : live ? 'NO ONE YET TODAY' : 'NO SPINS EARNED'}</b>
             <span>{live ? `Today, ${mdy(today)}: whoever reaches every goal spins tomorrow.` : `${mdy(day)}: goals reached that day, spun the next.`}</span></p>
           <ul className="wb-list">{list.map(({ n, r, s }) => (
             <li key={n} className={r?.met ? 'won' : r?.set ? 'miss' : 'none'}>
               <b>{n}</b>
               <span className="wb-g">{r?.set ? <>{r.callGoal != null && <>📞 {r.calls}/{r.callGoal}</>}{r.callGoal != null && r.premGoal != null && ' · '}{r.premGoal != null && <>💵 {money0(r.premium)}/{money0(r.premGoal)}</>}</> : 'No goals set'}</span>
-              <em>{r?.met ? (s ? `🎡 Spun: ${ICON[s.prize] || ''} ${s.prize}${s.paid ? ' · paid ✓' : ''}` : live ? '🎡 Spin unlocks tomorrow' : '🎡 Earned a spin · not spun yet') : r?.set ? (live ? 'Still going' : 'Missed a goal') : '—'}</em>
+              <em>{r?.met ? (s ? `🎡 Spun: ${ICON[s.prize] || ''} ${s.prize}${s.paid ? ' · paid ✓' : ''}` : live ? '🎡 Spin unlocks tomorrow'
+                : <button type="button" className="hgx-btn go wb-spin" disabled={!!spinning} onClick={() => spinFor(n)}>{spinning === n ? 'Spinning…' : `▶ Spin for ${n.split(' ')[0]}`}</button>) : r?.set ? (live ? 'Still going' : 'Missed a goal') : '—'}</em>
             </li>))}</ul>
           {waiting.length > 0 && <p className="hgx-dim wb-wait">Waiting to spin: {waiting.map((w) => `${w.name.split(' ')[0]} (${mdy(w.day).slice(0, 5)})`).join(', ')}</p>}
         </div>
