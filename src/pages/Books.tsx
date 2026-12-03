@@ -12,6 +12,7 @@ import DocUpload from '../components/DocUpload'
 import LoginCreds from '../components/LoginCreds'
 import { getLogins, loginsFor } from '../lib/logins'
 import RenewalAlert from './RenewalAlert'
+import PolicyRenewal from '../components/PolicyRenewal'
 import ClientPortalPanel from './client/ClientPortalPanel'
 
 export function RenewPill({ days }: { days: number | null }) {
@@ -170,7 +171,7 @@ export default function Books() {
   )
 }
 
-const HIDE = new Set(['soldBy', 'soldDate', 'azPolicyId', 'soldByMatch', 'paymentDue', 'paymentPlan', 'paymentMethod', 'id', 'insured', 'policyNumber', 'policyNumberFormatted', 'annualPremium', 'inception', 'renewal', 'productType', 'carrier',
+const HIDE = new Set(['renewals', 'soldBy', 'soldDate', 'azPolicyId', 'soldByMatch', 'paymentDue', 'paymentPlan', 'paymentMethod', 'id', 'insured', 'policyNumber', 'policyNumberFormatted', 'annualPremium', 'inception', 'renewal', 'productType', 'carrier',
   'effective', 'expiration', 'kind', 'coverageType', 'premium', 'termFrom', 'termTo', 'policy', 'start', 'named', 'address', 'locationId', 'locationName', 'locationAddress', 'status'])
 
 function label(k: string) { return k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()) }
@@ -285,6 +286,7 @@ export function AccountDrawer({ account, policies, docs, onClose, onChange }: { 
               </div>
               <KV rows={[['Insured', p.insured], ...(p.book === 'fair_plan' ? [['Sold by', (() => { const s = soldBy(p); return s ? <>{s.name} <span className="sub">· {s.from === 'AgencyZoom' ? `AgencyZoom${p.data?.soldDate ? `, sold ${mdy(p.data.soldDate)}` : ''}` : 'FAIR Plan record (no producer in AgencyZoom)'}</span></> : 'Not found in AgencyZoom' })()]] as [string, ReactNode][] : []), ['Location', p.location], ...(p.data?.paymentDue ? [['Next payment due', <>{mdy(p.data.paymentDue)} <RenewPill days={daysUntil(p.data.paymentDue, today)} /></>], ['Payment plan', [p.data.paymentPlan, p.data.paymentMethod].filter(Boolean).join(' · ')]] as [string, ReactNode][] : []), ['Effective', p.effective ? mdy(p.effective) : ''],
                 ['Expiration', p.expiration ? <>{mdy(p.expiration)} <RenewPill days={daysUntil(p.expiration, today)} /></> : '']]} />
+              <PolicyRenewal policy={p} onChange={onChange} />
               {extra.length > 0 && (
                 <details><summary className="linkbtn">More detail ({extra.length})</summary>
                   <KV rows={extra.map(([k, v]) => [label(k), <span style={{ whiteSpace: 'pre-wrap' }}>{show(v)}</span>])} />

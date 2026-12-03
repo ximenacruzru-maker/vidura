@@ -3247,3 +3247,22 @@ html[data-theme] .nav button.nav-fold::after { content: none !important; }
 .fbx-apps .fld { width: 70px; text-align: center; }
 .fbx-apps small { grid-column: 1 / -1; }
 .fbx-rules small b { display: inline; }
+
+/* Books: renewals and notes on a policy */
+.prn { margin-top: 8px; display: grid; gap: 6px; }
+.prn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.prn-b { padding: 5px 10px; font-size: 13px; }
+.prn-done { margin: 0; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; background: var(--good-bg, rgba(57,229,140,.12)); color: var(--good, #1a7f4b); }
+.prn-msg { margin: 0; font-size: 13px; font-weight: 600; }
+.prn-ai { grid-column: 1 / -1; margin: 0; font-size: 13px; font-weight: 700; color: var(--blue); }
+.prn-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; padding: 10px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); }
+.prn-form label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 700; }
+.prn-form .row-actions, .prn-form > .sub { grid-column: 1 / -1; margin: 0; }
+.prn-notes { padding: 10px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); display: grid; gap: 8px; }
+.prn-add { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
+.prn-notes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.prn-notes li { padding: 8px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); }
+.prn-notes li p { margin: 0 0 2px; white-space: pre-wrap; font-size: 14px; }
+.prn-notes li small { color: var(--muted); }
+@media (max-width: 560px) { .prn-add { grid-template-columns: 1fr; } }
+.prn-add textarea { font: inherit; resize: vertical; }
