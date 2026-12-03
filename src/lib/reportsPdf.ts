@@ -12,7 +12,7 @@ import { getVendors, perMonth, KIND_LABEL } from './vendors'
 import { getFiles, getMarks, getPeople, riskGaps } from './compliance'
 import { loadPayday, loadSdrPeriods, type PayLine, type Staff } from './payrollCalc'
 import { supabase } from './supabase'
-import { atRisk, commercialQuotes } from './opportunities'
+import { atRisk, highConfidencePipe, highConfidenceQuotes } from './opportunities'
 
 export interface PdfPeriod { label: string; from: string; to: string; folioKey?: string }
 export type Section = 'summary' | 'producers' | 'lines' | 'carriers' | 'leadSources' | 'sdr' | 'opportunities' | 'payroll' | 'commissions' | 'sdrBonus' | 'vendors' | 'leadSpend' | 'payrollFiles' | 'people' | 'compliance'
@@ -172,12 +172,12 @@ export async function buildReportsPdf(o: { D: PerfData; period: PdfPeriod; secti
   }
   if (want.has('opportunities')) {
     o.onProgress('Checking the book for accounts at risk…')
-    h2('Top 10 opportunities (as of today)', 'Commercial accounts at risk of being lost come first (service work); the biggest open commercial quotes in the AgencyZoom pipeline make up the ten (producer work).')
+    h2('Top 10 opportunities (as of today)', 'Commercial accounts at risk of being lost come first (service work); the biggest open quotes tagged High Confidence in AgencyZoom and quoted in the period, personal and commercial, make up the ten (producer work). Low Confidence leads are left out.')
     const [a, p] = await Promise.all([getAccounts(), getBookPolicies()])
     const risks = atRisk(a, p, today).filter((r) => /commercial/.test(r.account.book))
-    const q = commercialQuotes(D, today)
+    const q = highConfidenceQuotes(D, await highConfidencePipe(), period.from, period.to)
     const rows = [...risks.slice(0, 10).map((r) => ['At risk · service', r.account.name, `${r.policy.product || ''} — ${r.issue}`, r.premium ? m0(r.premium) : '—', r.account.producer || 'Service']),
-      ...q.top.map((l: Json) => ['Quote · producer', l.name, l.lines || '', m0(l.quotedPremium), l.producer || ''])].slice(0, 10)
+      ...q.top.map((l) => ['High confidence · producer', l.name, l.lines || '', m0(l.quotedPremium), l.producer || ''])].slice(0, 10)
     table([{ h: 'Type', w: 1.4 }, { h: 'Client', w: 2 }, { h: 'What', w: 3.8 }, { h: 'Premium', w: 1, r: true }, { h: 'Who works it', w: 1.4 }], rows)
   }
 

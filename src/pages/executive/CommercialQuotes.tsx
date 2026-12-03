@@ -1,10 +1,11 @@
 // Executive Dashboard (owner): the Top 10 opportunities — accounts at risk of being lost first (service work), then the
-// biggest open commercial quotes in the AgencyZoom quoted pipeline (producer work) to make ten.
-import { useMemo } from 'react'
+// biggest open quotes tagged High Confidence in the AgencyZoom pipeline that were quoted this folio, personal and
+// commercial (producer work), to make ten. Low / No Confidence and untagged leads are retired from the list.
 import { useNavigate } from 'react-router-dom'
 import { bookTab, getAccounts, getBookPolicies } from '../../lib/books'
-import { WINDOW_DAYS, ago, atRisk, commercialQuotes, us } from '../../lib/opportunities'
+import { ago, atRisk, highConfidencePipe, highConfidenceQuotes, us } from '../../lib/opportunities'
 import { useAsync } from '../../lib/useAsync'
+import { useFolio } from '../../components/FolioPicker'
 import type { PerfData } from '../../lib/perf/data'
 import { money0 } from '../../lib/perf/executive'
 import { todayPacific } from '../../lib/format'
@@ -15,7 +16,11 @@ import { todayPacific } from '../../lib/format'
 export default function TopOpportunities({ D }: { D: PerfData }) {
   const go = useNavigate()
   const asOf = todayPacific()
-  const q = useMemo(() => commercialQuotes(D, asOf), [D, asOf])
+  // the quotes are this folio's: High Confidence leads quoted between the folio's first and last day
+  const { folios } = useFolio()
+  const folio = folios.find((f) => f.in_progress) || folios.find((f) => f.start_date <= asOf && f.end_date >= asOf)
+  const pipe = useAsync(() => highConfidencePipe(), [])
+  const q = highConfidenceQuotes(D, pipe.data || [], folio?.start_date, folio?.end_date)
   const book = useAsync(async () => { const [a, p] = await Promise.all([getAccounts(), getBookPolicies()]); return atRisk(a, p, asOf) }, [asOf])
   // commercial accounts lead the ten; personal-lines saves are counted below it (they're the service team's list too)
   const all = book.data || []
@@ -26,10 +31,10 @@ export default function TopOpportunities({ D }: { D: PerfData }) {
     <div className="panel">
       <div className="panel-h"><div>
         <div className="panel-t">Top 10 opportunities</div>
-        <div className="panel-s">{book.data ? <>{nRisk ? <><b>{nRisk} at-risk commercial polic{nRisk === 1 ? 'y' : 'ies'} to save</b> (service){risks.length > nRisk ? ` of ${risks.length}` : ''}, then </> : 'No accounts at risk — '}the biggest open commercial quotes from the AgencyZoom pipeline (producers) · {q.count} open quotes, {money0(q.total)} quoted since {us(q.from)}</> : 'Checking the book for accounts at risk…'}</div>
+        <div className="panel-s">{book.data ? <>{nRisk ? <><b>{nRisk} at-risk commercial polic{nRisk === 1 ? 'y' : 'ies'} to save</b> (service){risks.length > nRisk ? ` of ${risks.length}` : ''}, then </> : 'No accounts at risk — '}the biggest open quotes tagged High Confidence in AgencyZoom, personal and commercial (producers) · {q.count} High Confidence quote{q.count === 1 ? '' : 's'} this folio{folio ? ` (${us(folio.start_date)} – ${us(folio.end_date)})` : ''}, {money0(q.total)} quoted · Low Confidence leads are left out</> : 'Checking the book for accounts at risk…'}</div>
       </div></div>
       <div className="panel-b" style={{ overflowX: 'auto' }}>
-        {!top.length ? <div className="empty">Nothing at risk and no open commercial quotes from the last {WINDOW_DAYS} days.</div> : (
+        {!top.length ? <div className="empty">Nothing at risk and no open quotes tagged High Confidence in AgencyZoom this folio.</div> : (
           <table className="dect"><thead><tr><th>#</th><th>Type</th><th>Client</th><th>What</th><th className="tr">Premium</th><th>Who works it</th><th>Since</th></tr></thead>
             <tbody>{top.map((x, i) => x.kind === 'risk' ? (
               <tr key={'r' + x.r.policy.id} className="opp-risk">
@@ -44,9 +49,9 @@ export default function TopOpportunities({ D }: { D: PerfData }) {
             ) : (() => { const l = x.l, d = ago(l.quoteDay, asOf); return (
               <tr key={'q' + String(l.leadId || l.name)}>
                 <td className="mono">{i + 1}</td>
-                <td><span className="opp-tag opp-tag-quote">Quote · producer</span></td>
+                <td><span className="opp-tag opp-tag-quote">High confidence · producer</span></td>
                 <td style={{ fontWeight: 700 }}>{l.url ? <a href={l.url} target="_blank" rel="noopener" style={{ color: 'inherit' }}>{l.name}</a> : l.name}</td>
-                <td>{l.lines || '—'}{l.carriers ? <div style={{ color: 'var(--muted)', fontSize: 12 }}>{l.carriers}{l.leadSource ? ` · ${l.leadSource}` : ''}</div> : null}</td>
+                <td>{l.lines || l.stage || '—'}{l.carriers ? <div style={{ color: 'var(--muted)', fontSize: 12 }}>{l.carriers}{l.leadSource ? ` · ${l.leadSource}` : ''}</div> : null}</td>
                 <td className="tr mono" style={{ fontWeight: 700 }}>{money0(l.quotedPremium)}</td>
                 <td>{l.producer || '—'}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>{us(l.quoteDay)} <span style={{ color: d > 30 ? '#B7791F' : 'var(--muted)', fontSize: 11 }}>· {d}d ago</span></td>

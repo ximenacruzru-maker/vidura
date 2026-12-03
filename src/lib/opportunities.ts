@@ -1,33 +1,34 @@
-// The owner's opportunities: open commercial quotes in the AgencyZoom quoted pipeline, and accounts at risk of being
-// lost (the same red alerts a client sees on their portal). Used by the Executive Dashboard and the report PDFs.
+// The owner's opportunities: the open quotes tagged High Confidence in the AgencyZoom pipeline (personal and commercial
+// lines; Low / No Confidence and untagged leads are retired from the list), and accounts at risk of being lost (the same
+// red alerts a client sees on their portal). Used by the Executive Dashboard and the report PDFs.
 import type { Json, PerfData } from './perf/data'
 import type { Account, BookPolicy } from './books'
 import { todayPacific } from './format'
+import { supabase } from './supabase'
 
-/** A commercial line on the lead or on any of its quotes (BOP, GL, property, workers' comp, commercial auto…). */
-const COMMERCIAL = /commercial|\bbop\b|business ?owners|\bgl\b|general liab|workers|work ?comp|\bwc\b|garage|contractor|liquor|cyber|\bepli\b|inland marine|surety|bond/i
-export const WINDOW_DAYS = 90
 export const ago = (iso: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(iso)) / 86400000))
 export const us = (iso: string) => iso.slice(5, 7) + '/' + iso.slice(8, 10) + '/' + iso.slice(0, 4)
 
-export function commercialQuotes(D: PerfData, asOf = todayPacific()) {
+/* ---------- High Confidence quotes: open leads in the AgencyZoom pipeline (az_pipeline, refreshed hourly) tagged
+   "High Confidence", personal and commercial lines, biggest quoted premium first ---------- */
+export interface PipeLead { lead_id: string; name: string; producer: string; quoted_premium: number | string; quote_day: string | null; entered_stage: string | null; stage: string | null; url: string | null }
+export async function highConfidencePipe(): Promise<PipeLead[]> {
+  const { data, error } = await supabase.from('az_pipeline').select('lead_id, name, producer, quoted_premium, quote_day, entered_stage, stage, url').eq('confidence', 'high')
+  if (error) return []
+  return (data || []) as PipeLead[]
+}
+/** the High Confidence quotes, biggest first; with a folio (from–to), only the ones quoted in it */
+export function highConfidenceQuotes(D: PerfData, pipe: PipeLead[], from?: string, to?: string) {
+  // the lead's lines and carriers, from its quotes on the sales ledger (when it has them)
+  const byLead = new Map<string, Json>()
   const byDay: Record<string, Json> = D.WB_EXTRA?.quotes?.byDay || {}
-  const from = new Date(Date.parse(asOf) - WINDOW_DAYS * 86400000).toISOString().slice(0, 10)
-  const seen = new Set<string>()
-  const open: Json[] = []
-  Object.keys(byDay).sort().reverse().forEach((day) => (byDay[day].leads || []).forEach((l: Json) => {
-    const key = String(l.leadId || l.name)
-    if (seen.has(key)) return
-    seen.add(key)
-    const quotes: Json[] = l.quotes || []
-    const lines = [l.lines || '', ...quotes.map((q) => q.product || '')].join(' ')
-    if (!COMMERCIAL.test(lines) || quotes.some((q) => q.sold === true) || !l.quotedPremium) return
-    if ((l.quoteDay || day) < from) return
-    open.push({ ...l, quoteDay: l.quoteDay || day, carriers: [...new Set(quotes.map((q) => q.carrier).filter(Boolean))].join(', ') })
-  }))
-  open.sort((a, b) => b.quotedPremium - a.quotedPremium)
-  const total = open.reduce((t, l) => t + l.quotedPremium, 0)
-  return { top: open.slice(0, 10), count: open.length, total, from }
+  Object.keys(byDay).sort().forEach((day) => (byDay[day].leads || []).forEach((l: Json) => byLead.set(String(l.leadId || ''), l)))
+  const open = pipe.filter((p) => Number(p.quoted_premium) > 0).map((p) => {
+    const l = byLead.get(String(p.lead_id)) || {}, quotes: Json[] = l.quotes || []
+    return { leadId: p.lead_id, name: p.name, producer: p.producer, quotedPremium: Number(p.quoted_premium) || 0, quoteDay: p.quote_day || p.entered_stage || todayPacific(),
+      url: p.url, stage: p.stage, lines: l.lines || [...new Set(quotes.map((q) => q.product).filter(Boolean))].join(', '), carriers: [...new Set(quotes.map((q) => q.carrier).filter(Boolean))].join(', '), leadSource: l.leadSource || '' }
+  }).filter((l) => (!from || l.quoteDay >= from) && (!to || l.quoteDay <= to)).sort((a, b) => b.quotedPremium - a.quotedPremium)
+  return { top: open.slice(0, 10), count: open.length, total: open.reduce((t, l) => t + l.quotedPremium, 0) }
 }
 
 /* ---------- at-risk accounts: the same red alerts a client sees on their portal, across the whole book ---------- */
