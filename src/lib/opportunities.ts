@@ -17,7 +17,8 @@ export async function highConfidencePipe(): Promise<PipeLead[]> {
   if (error) return []
   return (data || []) as PipeLead[]
 }
-export function highConfidenceQuotes(D: PerfData, pipe: PipeLead[]) {
+/** the High Confidence quotes, biggest first; with a folio (from–to), only the ones quoted in it */
+export function highConfidenceQuotes(D: PerfData, pipe: PipeLead[], from?: string, to?: string) {
   // the lead's lines and carriers, from its quotes on the sales ledger (when it has them)
   const byLead = new Map<string, Json>()
   const byDay: Record<string, Json> = D.WB_EXTRA?.quotes?.byDay || {}
@@ -26,7 +27,7 @@ export function highConfidenceQuotes(D: PerfData, pipe: PipeLead[]) {
     const l = byLead.get(String(p.lead_id)) || {}, quotes: Json[] = l.quotes || []
     return { leadId: p.lead_id, name: p.name, producer: p.producer, quotedPremium: Number(p.quoted_premium) || 0, quoteDay: p.quote_day || p.entered_stage || todayPacific(),
       url: p.url, stage: p.stage, lines: l.lines || [...new Set(quotes.map((q) => q.product).filter(Boolean))].join(', '), carriers: [...new Set(quotes.map((q) => q.carrier).filter(Boolean))].join(', '), leadSource: l.leadSource || '' }
-  }).sort((a, b) => b.quotedPremium - a.quotedPremium)
+  }).filter((l) => (!from || l.quoteDay >= from) && (!to || l.quoteDay <= to)).sort((a, b) => b.quotedPremium - a.quotedPremium)
   return { top: open.slice(0, 10), count: open.length, total: open.reduce((t, l) => t + l.quotedPremium, 0) }
 }
 
