@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth'
-import { Empty, ErrorBox, Loading, PageHead, Panel, Tabs, Tile, Tiles } from '../components/ui'
+import { Empty, ErrorBox, Loading, PageHead, Panel, Tile, Tiles } from '../components/ui'
 import { daysUntil, getDocs, openDoc } from '../lib/books'
 import { can } from '../lib/access'
 import { addDays, mdy, money2, todayPacific } from '../lib/format'
@@ -8,6 +8,8 @@ import { downloadSheet } from '../lib/excelExport'
 import { supabase } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { AgencyLegal, EmployeeFiles } from './hr/Compliance'
+import { getFiles, getMarks, getPeople, riskGaps } from '../lib/compliance'
+import { getVendors } from '../lib/vendors'
 import Vendors from './hr/Vendors'
 import { useSearchParams } from 'react-router-dom'
 import { RenewPill } from './Books'
@@ -25,22 +27,69 @@ export default function Licensing() {
   const { me } = useAuth()
   const admin = can(me, 'hr')
   type T = 'licenses' | 'time' | 'staff' | 'files' | 'legal' | 'vendors'
-  const tabs = [{ key: 'licenses' as T, label: 'Licenses' }, ...(admin ? [{ key: 'time' as T, label: 'Timesheets' }, { key: 'staff' as T, label: 'Staff & pay rates' }, { key: 'files' as T, label: 'Employee files' }, { key: 'legal' as T, label: 'Agency legal & tax' }, { key: 'vendors' as T, label: 'Vendors & subscriptions' }] : [])]
-  const [params] = useSearchParams()
+  const tabs = [{ key: 'licenses' as T, label: 'Licenses' }, ...(admin ? [{ key: 'files' as T, label: 'Employee files' }, { key: 'legal' as T, label: 'Agency legal & tax' }, { key: 'time' as T, label: 'Timesheets' }, { key: 'staff' as T, label: 'Staff & pay rates' }, { key: 'vendors' as T, label: 'Vendors & subscriptions' }] : [])]
+  const [params, setParams] = useSearchParams()
   const asked = params.get('tab') as T | null
-  const [tab, setTab] = useState<T>(asked && tabs.some((t) => t.key === asked) ? asked : 'licenses')
+  // HR opens on a board with a box per section (like the Daily Huddle); a box opens its section below. Staff without HR
+  // access only have Licenses, so they go straight to it.
+  const [tab, setTab] = useState<T | null>(asked && tabs.some((t) => t.key === asked) ? asked : admin ? null : 'licenses')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (asked && tabs.some((t) => t.key === asked)) setTab(asked) }, [asked])
+  const below = useRef<HTMLDivElement>(null)
+  const open = (k: T) => { setTab(k); setParams((p) => { p.set('tab', k); return p }, { replace: true }); setTimeout(() => below.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 30) }
+  const counts = useAsync(async () => {
+    if (!admin) return null
+    const today = todayPacific()
+    const [lic, files, marks, people, staff, vendors] = await Promise.all([
+      supabase.from('licenses').select('expires').then((r) => (r.data || []) as { expires: string | null }[]),
+      getFiles(), getMarks(), getPeople(),
+      supabase.from('hr_staff').select('active').then((r) => (r.data || []) as { active: boolean }[]),
+      getVendors().catch(() => []),
+    ])
+    const gaps = riskGaps(files, people, today, marks)
+    const lapsed = lic.filter((l) => { const d = daysUntil(l.expires, today); return d != null && d < 0 }).length
+    const soon = lic.filter((l) => { const d = daysUntil(l.expires, today); return d != null && d >= 0 && d <= 60 }).length
+    return { lic: lic.length, lapsed, soon, person: gaps.filter((g) => g.who !== 'Agency').length, agency: gaps.filter((g) => g.who === 'Agency').length,
+      files: files.length, staff: staff.filter((x) => x.active).length, vendors: (vendors as unknown[]).length }
+  }, [admin])
+  const c = counts.data
+  const BOX: Record<T, { icon: string; n: string; note: string; warn?: boolean }> = {
+    licenses: { icon: '🪪', n: c ? String(c.lic) : '…', note: c ? (c.lapsed ? `${c.lapsed} expired · renew now` : c.soon ? `${c.soon} expiring in 60 days` : 'all current') : 'Producer licenses and CE', warn: !!c?.lapsed },
+    files: { icon: '🗂️', n: c ? String(c.person) : '…', note: c ? (c.person ? 'gaps in employee files' : 'every file complete') : 'W-4s, I-9s, agreements', warn: !!c?.person },
+    legal: { icon: '⚖️', n: c ? String(c.agency) : '…', note: c ? (c.agency ? 'agency records missing or expiring' : 'all on file') : 'Business, licensing and tax', warn: !!c?.agency },
+    time: { icon: '⏱️', n: '', note: 'Clock-ins and weekly hours' },
+    staff: { icon: '👥', n: c ? String(c.staff) : '…', note: 'active staff · pay rates' },
+    vendors: { icon: '🧾', n: c ? String(c.vendors) : '…', note: 'vendors & subscriptions' },
+  }
+  const label = tabs.find((t) => t.key === tab)?.label
   return (
     <>
-      <PageHead kicker="Team Development" title={admin ? 'HR / Licensing' : 'Licensing'} sub={admin ? 'Licenses for everyone. Timesheets, pay rates, employee files and the agency’s legal & tax records are visible to HR only.' : undefined} />
-      <Tabs tabs={tabs} value={tab} onChange={setTab} />
-      {tab === 'licenses' && <Licenses admin={admin} />}
-      {tab === 'time' && admin && <Timesheets />}
-      {tab === 'staff' && admin && <StaffRates />}
-      {tab === 'files' && admin && <EmployeeFiles />}
-      {tab === 'legal' && admin && <AgencyLegal />}
-      {tab === 'vendors' && admin && <Vendors />}
+      {admin ? (
+        <div className="ts hd rs">
+          <div className="ts-head"><div>
+            <p className="hd-kick">Team Development</p>
+            <p className="hd-title">HR / Licensing</p>
+            <p className="ts-date">Licenses for everyone. Timesheets, pay rates, employee files and the agency’s legal &amp; tax records are visible to HR only. Click a box to open it.</p>
+          </div></div>
+          <div className="ts-kpis rs-kpis hr-kpis">{tabs.map((t) => (
+            <button key={t.key} type="button" className={'ts-k rs-k' + (tab === t.key ? ' hero on' : '') + (BOX[t.key].warn ? ' warn' : '')} aria-pressed={tab === t.key} onClick={() => open(t.key)}>
+              <span><i aria-hidden="true">{BOX[t.key].icon}</i> {t.label}</span>
+              {BOX[t.key].n ? <b>{BOX[t.key].n}</b> : <b className="rs-dash">›</b>}
+              <em>{BOX[t.key].note}</em>
+              <u className="rs-go">{tab === t.key ? 'Open below ↓' : 'Open ›'}</u>
+            </button>
+          ))}</div>
+        </div>
+      ) : <PageHead kicker="Team Development" title="Licensing" />}
+      <div ref={below} className="rs-below">
+        {admin && tab && <div className="rs-h"><h2>{BOX[tab].icon} {label}</h2><button type="button" className="btn-ghost" onClick={() => { setTab(null); setParams((p) => { p.delete('tab'); return p }, { replace: true }); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }}>↑ Back to HR</button></div>}
+        {tab === 'licenses' && <Licenses admin={admin} />}
+        {tab === 'time' && admin && <Timesheets />}
+        {tab === 'staff' && admin && <StaffRates />}
+        {tab === 'files' && admin && <EmployeeFiles />}
+        {tab === 'legal' && admin && <AgencyLegal />}
+        {tab === 'vendors' && admin && <Vendors />}
+      </div>
     </>
   )
 }

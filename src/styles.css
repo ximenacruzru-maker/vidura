@@ -3266,3 +3266,8 @@ html[data-theme] .nav button.nav-fold::after { content: none !important; }
 .prn-notes li small { color: var(--muted); }
 @media (max-width: 560px) { .prn-add { grid-template-columns: 1fr; } }
 .prn-add textarea { font: inherit; resize: vertical; }
+.rs-k.warn b { color: #ffd76a; } .rs-dash { opacity: .6; }
+/* HR board: six boxes as an even 3 × 2 (2 × 3 on tablets, one column on phones) */
+.ts.hd .hr-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .ts.hd .hr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ts.hd .hr-kpis { grid-template-columns: 1fr; } }
