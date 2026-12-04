@@ -1,6 +1,6 @@
-// Renewals on a policy in Books: mark it renewed (moves its term forward and keeps a history), upload the renewal as
-// proof (filed with the client's documents, and in their portal), have Claude read the renewal (dates, premium,
-// policy number) to fill the update in, and notes on the policy. Updating a policy is for owners and admins (the
+// Renewals on a policy in Books: upload the renewal as proof (required), then mark it renewed (moves its term forward
+// and keeps a history). The renewal is filed with the client's documents (and in their portal), and Claude reads it
+// (dates, premium, policy number) to fill the update in; and notes on the policy. Updating a policy is for owners and admins (the
 // database allows only them); notes are for everyone on staff.
 import { supabase } from './supabase'
 import type { BookPolicy } from './books'
@@ -66,6 +66,7 @@ export async function readRenewal(file: File, p: BookPolicy): Promise<RenewalFie
 
 /** Marks the policy renewed: the new term (and premium, when given), status Active, and a line in its renewal history. */
 export async function applyRenewal(p: BookPolicy, f: { effective: string; expiration: string; premium: number | null; policy_number?: string | null }, by: string, docId: string | null, source: 'manual' | 'ai') {
+  if (!docId) throw new Error('Upload the renewal first: a policy can only be marked renewed with the renewal on file.')
   const rec: RenewalRecord = { on: new Date().toISOString(), by, from_exp: p.expiration, to_exp: f.expiration, premium_before: p.premium, premium_after: f.premium ?? p.premium, doc_id: docId, source }
   const data: Record<string, any> = { ...(p.data || {}), renewals: [...((p.data?.renewals || []) as RenewalRecord[]), rec] }
   // the imported record keeps its own copy of the term and premium (the dashboards read it): move those along too
