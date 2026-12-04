@@ -225,7 +225,7 @@ button, select, input { font: inherit; }
 .page { flex: 1 1 auto; overflow-y: auto; padding: 8px 34px 48px; }
 .page > * { max-width: 1400px; }
 .topbar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 34px; min-height: 72px; background: var(--topbar); backdrop-filter: blur(8px); z-index: 20; }
-.gsearch { position: relative; flex: 0 1 430px; min-width: 200px; }
+.gsearch { position: relative; flex: 0 1 430px; min-width: 150px; }
 .gsearch-ico { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--blue); display: flex; pointer-events: none; }
 .gsearch-ico svg { width: 18px; height: 18px; }
 .gq { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 13px; background: var(--card); color: var(--ink); padding: 0 34px 0 44px; font: inherit; font-size: 14px; box-shadow: 0 3px 14px rgba(22,79,236,.05); }
