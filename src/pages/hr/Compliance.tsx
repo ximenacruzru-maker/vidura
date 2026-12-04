@@ -72,7 +72,8 @@ export function EmployeeFiles() {
   const today = todayPacific()
   const people = data.people.filter((p) => former || p.active)
   const cols = TYPES.filter((t) => t.scope === 'person' && t.required !== false)
-  const gaps = riskGaps(data.files, data.people, today, data.marks)
+  // the agency's own records have their own section (Agency legal & tax): here, only the employees'
+  const gaps = riskGaps(data.files, data.people, today, data.marks).filter((g) => g.who !== 'Agency')
   const complete = data.people.filter((p) => p.active && !gaps.some((g) => g.who === p.name && g.status.state !== 'soon')).length
   const fix = (g: { who: string; type: DocType }) => { setPreset({ scope: 'person', doc_type: g.type.key, staff_name: g.who }); setTimeout(() => up.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30) }
   const person = who ? data.people.find((p) => p.name === who) : null
@@ -167,7 +168,7 @@ function AuditBar({ files, agency }: { files: CFile[]; agency: string }) {
 function Gaps({ gaps, onFix, onMark }: { gaps: Gap[]; onFix: (g: Gap) => void; onMark: (g: Gap, m: Mark['mark']) => Promise<void> }) {
   const [all, setAll] = useState(false)
   if (!gaps.length) return <Panel title="Risk gaps"><div className="cf-clear">✓ No open risk gaps. Every required record is on file and current.</div></Panel>
-  const shown = all ? gaps : gaps.slice(0, 12)
+  const shown = all ? gaps : gaps.slice(0, 6)
   return (
     <Panel title={`Risk gaps to close (${gaps.length})`} sub="Required records that are missing, expired or about to expire — most serious first. Upload it, or mark it if your accountant keeps it or it doesn’t apply.">
       <div className="cf-gaps">{shown.map((g, i) => (
@@ -181,7 +182,7 @@ function Gaps({ gaps, onFix, onMark }: { gaps: Gap[]; onFix: (g: Gap) => void; o
           </div>
         </div>
       ))}</div>
-      {gaps.length > 12 && <button className="linkbtn" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${gaps.length}`}</button>}
+      {gaps.length > 6 && <button className="linkbtn" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${gaps.length}`}</button>}
     </Panel>
   )
 }
