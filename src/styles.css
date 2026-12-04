@@ -3271,3 +3271,27 @@ html[data-theme] .nav button.nav-fold::after { content: none !important; }
 .ts.hd .hr-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .ts.hd .hr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .ts.hd .hr-kpis { grid-template-columns: 1fr; } }
+/* Work & Tickets: images on an item (in its notes thread) */
+.wq-imgs { display: flex; flex-wrap: wrap; gap: 10px; }
+.wq-img { margin: 0; width: 148px; display: grid; gap: 4px; }
+.wq-img > button { display: grid; place-items: center; width: 148px; height: 104px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: zoom-in; }
+.wq-img img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.wq-img figcaption { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); }
+.wq-img figcaption b { color: var(--ink, inherit); }
+.wq-img figcaption .linkbtn { margin-left: auto; font-size: 15px; line-height: 1; }
+.wq-img-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wq-img-add label { cursor: pointer; }
+.wq-img-add label.disabled { opacity: .55; pointer-events: none; }
+.wq-lb { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .72); }
+.wq-lb-in { display: grid; gap: 8px; max-width: min(1100px, 100%); max-height: 100%; padding: 12px; border-radius: 14px; background: var(--card); overflow: auto; }
+.wq-lb-h { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wq-lb-h .btn-ghost { margin-left: auto; }
+.wq-lb-in img { max-width: 100%; max-height: calc(100vh - 120px); object-fit: contain; border-radius: 8px; }
+.wq-img { position: relative; }
+.wq-ver { position: absolute; top: 6px; left: 6px; padding: 2px 7px; border-radius: 999px; background: #16a34a; color: #fff; font-size: 11px; font-weight: 800; pointer-events: none; }
+.wq-lb { z-index: 5000; }
+.wq-lb-in { grid-template-rows: auto auto minmax(0, 1fr); }
+.wq-lb-v { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft); font-size: 14px; }
+.wq-lb-v.on { border-color: #16a34a; background: rgba(22, 163, 74, .14); }
+.wq-lb-v .btn-primary, .wq-lb-v .linkbtn { margin-left: auto; }
+.wq-lb-in img { max-height: calc(100vh - 190px); justify-self: center; }
