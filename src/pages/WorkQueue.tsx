@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useAuth } from '../auth'
 import { Empty, ErrorBox, Loading, MoreMenu, PageHead, Panel, Search, Tabs } from '../components/ui'
 import { daysUntil } from '../lib/books'
@@ -23,6 +24,13 @@ export async function getWorkNotes() {
   return error ? [] : (data as WorkNote[])
 }
 const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+/** an image on a work item (a screenshot as proof), filed under <agency>/work/<item>/ in the documents bucket */
+export interface WorkFile { id: number; item_id: number; storage_path: string; file_name: string | null; mime: string | null; author: string | null; created_by: string | null; created_at: string; verified_by?: string | null; verified_at?: string | null }
+export async function getWorkFiles() {
+  const { data, error } = await supabase.from('work_item_files').select('id, item_id, storage_path, file_name, mime, author, created_by, created_at, verified_by, verified_at').order('created_at').limit(5000)
+  return error ? [] : (data as WorkFile[])
+}
 
 export async function getWork() {
   const { data, error } = await supabase.from('work_items').select('*').order('due', { ascending: true, nullsFirst: false }).limit(2000)
@@ -59,6 +67,8 @@ export default function WorkQueue() {
   const { data: notes } = useAsync(getWorkNotes, [reload, noteTick])
   const [opened, setOpened] = useState<number | null>(null)
   const notesOf = (id: number) => (notes || []).filter((n) => n.item_id === id)
+  const { data: files } = useAsync(getWorkFiles, [reload, noteTick])
+  const filesOf = (id: number) => (files || []).filter((f) => f.item_id === id)
   const { data: people } = useAsync(async () => {
     const { data } = await supabase.from('staff_directory').select('display_name')
     return ((data || []) as { display_name: string }[]).map((x) => x.display_name.split(' ')[0]).filter(Boolean)
@@ -163,7 +173,7 @@ export default function WorkQueue() {
               <tbody>
                 {rows.map((w) => {
                   const d = daysUntil(w.due, today)
-                  const ns = notesOf(w.id), last = ns[ns.length - 1]
+                  const ns = notesOf(w.id), last = ns[ns.length - 1], fs = filesOf(w.id)
                   return (
                     <Fragment key={w.id}>
                     <tr className={isDone(w) ? 'wq-done' : undefined}>
@@ -175,11 +185,11 @@ export default function WorkQueue() {
                       <td>{w.owner}{!manager && w.created_by === session?.user.id && !(w.owner || '').toLowerCase().startsWith(first) && <div className="sub">assigned by you</div>}</td>
                       <td><select value={STATUSES.includes(w.status) ? w.status : ''} onChange={(e) => patch(w.id, { status: e.target.value })}>{!STATUSES.includes(w.status) && <option value="">{w.status}</option>}{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
                       <td className="r" style={{ whiteSpace: 'nowrap' }}>
-                        <button className={'linkbtn wq-nbtn' + (opened === w.id ? ' on' : '')} onClick={() => setOpened(opened === w.id ? null : w.id)} aria-expanded={opened === w.id}>💬{ns.length ? ` ${ns.length}` : ' Notes'}</button>
+                        <button className={'linkbtn wq-nbtn' + (opened === w.id ? ' on' : '')} onClick={() => setOpened(opened === w.id ? null : w.id)} aria-expanded={opened === w.id}>💬{ns.length ? ` ${ns.length}` : ' Notes'}{fs.length ? ` · 🖼 ${fs.length}${fs.every((f) => f.verified_at) ? ' ✓' : ''}` : ''}</button>
                         <MoreMenu title={`More for ${w.name}`} items={[{ label: 'Edit', onClick: () => setDraft(w) }, admin && !isDone(w) && { label: 'Delete', danger: true, onClick: () => remove(w.id) }]} />
                       </td>
                     </tr>
-                    {opened === w.id && <tr className="wq-notes-row"><td colSpan={6}><NotesThread item={w} notes={ns} me={session?.user.id} admin={admin} onChange={() => setNoteTick((n) => n + 1)} /></td></tr>}
+                    {opened === w.id && <tr className="wq-notes-row"><td colSpan={6}><NotesThread item={w} notes={ns} files={fs} agency={me?.agency_id} me={session?.user.id} admin={admin} onChange={() => setNoteTick((n) => n + 1)} /></td></tr>}
                     </Fragment>
                   )
                 })}
@@ -193,9 +203,54 @@ export default function WorkQueue() {
 }
 
 /** The notes on one item: who wrote what and when, and a box to add one. */
-function NotesThread({ item, notes, me, admin, onChange }: { item: WorkItem; notes: WorkNote[]; me?: string; admin: boolean; onChange: () => void }) {
+function NotesThread({ item, notes, files, agency, me, admin, onChange }: { item: WorkItem; notes: WorkNote[]; files: WorkFile[]; agency?: string; me?: string; admin: boolean; onChange: () => void }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [up, setUp] = useState('')
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  const [big, setBig] = useState<WorkFile | null>(null)
+  const paths = files.map((f) => f.storage_path).join('|')
+  useEffect(() => {
+    if (!files.length) return
+    supabase.storage.from('documents').createSignedUrls(files.map((f) => f.storage_path), 3600).then(({ data }) => {
+      const m: Record<string, string> = {}
+      for (const d of data || []) if (d.path && d.signedUrl) m[d.path] = d.signedUrl
+      setUrls(m)
+    })
+  }, [paths]) // eslint-disable-line react-hooks/exhaustive-deps
+  /** file images (chosen or pasted) on this item; screenshots only, up to 10 MB each */
+  const addImages = async (list: File[]) => {
+    const imgs = list.filter((f) => f.type.startsWith('image/'))
+    if (!imgs.length || !agency) { if (list.length) alert('Only images can be added here (PNG, JPG, GIF, WebP, HEIC).'); return }
+    const out: string[] = []
+    for (const [i, f] of imgs.entries()) {
+      if (f.size > 10 * 1024 * 1024) { out.push(`${f.name || 'image'}: over 10 MB`); continue }
+      setUp(`Adding image ${i + 1} of ${imgs.length}…`)
+      const ext = ((f.name || '').match(/\.([a-z0-9]+)$/i)?.[1] || f.type.split('/')[1] || 'png').toLowerCase().replace(/[^a-z0-9]/g, '')
+      const path = `${agency}/work/${item.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+      const s1 = await supabase.storage.from('documents').upload(path, f, { contentType: f.type, upsert: false })
+      if (s1.error) { out.push(`${f.name || 'image'}: ${s1.error.message}`); continue }
+      const s2 = await supabase.from('work_item_files').insert({ item_id: item.id, storage_path: path, file_name: f.name || 'screenshot.' + ext, mime: f.type, size_bytes: f.size })
+      if (s2.error) { out.push(`${f.name || 'image'}: ${s2.error.message}`); await supabase.storage.from('documents').remove([path]) }
+    }
+    setUp('')
+    if (out.length) alert('Not added:\n' + out.join('\n'))
+    onChange()
+  }
+  /** the owner or an admin checks the screenshot against the work and marks it verified (or takes it back) */
+  const verify = async (f: WorkFile, on: boolean) => {
+    const { data, error } = await supabase.rpc('verify_work_file', { p_id: f.id, p_on: on })
+    if (error) { alert(error.message); return }
+    setBig({ ...f, ...(data as Partial<WorkFile>) }); onChange()
+  }
+  const delFile = async (f: WorkFile) => {
+    if (!confirm('Remove this image?')) return
+    // the file goes first: once its row is gone, storage no longer lets anyone delete it
+    const s1 = await supabase.storage.from('documents').remove([f.storage_path])
+    if (s1.error) { alert(s1.error.message); return }
+    const { error } = await supabase.from('work_item_files').delete().eq('id', f.id)
+    if (error) alert(error.message); else { setBig(null); onChange() }
+  }
   const add = async () => {
     if (!text.trim()) return
     setBusy(true)
@@ -217,8 +272,44 @@ function NotesThread({ item, notes, me, admin, onChange }: { item: WorkItem; not
           <div className="wq-note-b">{n.body}</div>
         </div>
       )) : <div className="sub">No notes yet. Write what you did, what you’re waiting on, or the next step.</div>}
+      {!!files.length && (
+        <div className="wq-imgs" aria-label="Images">
+          {files.map((f) => (
+            <figure key={f.id} className="wq-img">
+              <button type="button" onClick={() => setBig(f)} aria-label={`Open ${f.file_name || 'image'}`}>{urls[f.storage_path] ? <img src={urls[f.storage_path]} alt={f.file_name || 'Screenshot'} loading="lazy" /> : <span className="sub">Loading…</span>}</button>
+              {f.verified_at && <span className="wq-ver" title={`Verified by ${f.verified_by || 'admin'} ${when(f.verified_at)}`}>✓ Verified</span>}
+              <figcaption><b>{(f.author || 'Someone').split(' ')[0]}</b> {when(f.created_at)}
+                {(admin || f.created_by === me) && <button type="button" className="linkbtn" onClick={() => delFile(f)} aria-label="Remove image">×</button>}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+      {big && createPortal(
+        <div className="wq-lb" role="dialog" aria-modal="true" aria-label={big.file_name || 'Image'} onClick={() => setBig(null)}>
+          <div className="wq-lb-in" onClick={(e) => e.stopPropagation()}>
+            <div className="wq-lb-h"><b>{big.file_name || 'Image'}</b><span className="sub">{big.author || 'Someone'} · {when(big.created_at)}</span>
+              {urls[big.storage_path] && <a className="linkbtn" href={urls[big.storage_path]} target="_blank" rel="noreferrer">Open full size</a>}
+              <button type="button" className="btn-ghost" onClick={() => setBig(null)}>Close</button></div>
+            <div className={'wq-lb-v' + (big.verified_at ? ' on' : '')}>
+              {big.verified_at ? <span>✓ Verified by <b>{big.verified_by || 'admin'}</b> {when(big.verified_at)}</span> : <span>Not verified yet{admin ? ': check the screenshot against the work, then verify.' : '.'}</span>}
+              {admin && (big.verified_at
+                ? <button type="button" className="linkbtn" onClick={() => verify(big, false)}>Undo</button>
+                : <button type="button" className="btn-primary" onClick={() => verify(big, true)}>✓ Verify</button>)}
+            </div>
+            {urls[big.storage_path] && <img src={urls[big.storage_path]} alt={big.file_name || 'Screenshot'} />}
+          </div>
+        </div>,
+        document.body,
+      )}
+      <div className="wq-img-add">
+        <label className={'btn-ghost' + (up ? ' disabled' : '')}>🖼 Add image
+          <input type="file" accept="image/*" multiple hidden disabled={!!up} onChange={(e) => { const l = Array.from(e.target.files || []); e.target.value = ''; void addImages(l) }} />
+        </label>
+        <span className="sub">{up || 'Screenshots as proof: choose a file, or paste one into the note box.'}</span>
+      </div>
       <div className="wq-note-add">
         <textarea className="fld" rows={2} value={text} placeholder="Add a note: what you did, who you spoke to, what’s next" onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => { const imgs = Array.from(e.clipboardData?.files || []).filter((f) => f.type.startsWith('image/')); if (imgs.length) { e.preventDefault(); void addImages(imgs) } }}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) add() }} aria-label={`Add a note to ${item.name}`} />
         <button type="button" className="btn-primary" onClick={add} disabled={busy || !text.trim()}>{busy ? 'Saving…' : 'Add note'}</button>
       </div>
