@@ -6,7 +6,7 @@ import ChangePassword from './ChangePassword'
 import { useEffect } from 'react'
 import { can, ROLE_LABEL, roleDefaults, SECTIONS } from '../lib/access'
 import type { Role, StaffAccount } from '../lib/data'
-import { timeAgo } from '../lib/format'
+import { COPYRIGHT, timeAgo } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 
@@ -188,6 +188,7 @@ export default function Settings() {
         {tab === 'access' && admin && <TeamAccess />}
         {tab === 'password' && !viewing && <ChangePassword embedded />}
       </div>
+      <p className="copy-note set-copy">{COPYRIGHT}</p>
     </>
   )
 }

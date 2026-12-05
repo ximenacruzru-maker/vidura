@@ -284,7 +284,7 @@ async function commission(q: string, all: boolean): Promise<Answer> {
 }
 
 /* ---------- the button and panel ---------- */
-export default function DeclaraAI() {
+export default function DeclaraAI({ trigger = true }: { trigger?: boolean }) {
   const { me } = useAuth()
   const go = useNavigate()
   const [open, setOpen] = useState(false)
@@ -296,7 +296,9 @@ export default function DeclaraAI() {
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs, busy])
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k)
+    const o = () => setOpen(true) // opened from the top bar's AI menu
+    document.addEventListener('keydown', k); window.addEventListener('declara:ai', o)
+    return () => { document.removeEventListener('keydown', k); window.removeEventListener('declara:ai', o) }
   }, [])
 
   const ask = async (text: string) => {
@@ -310,10 +312,10 @@ export default function DeclaraAI() {
 
   return (
     <>
-      <button className="hd-kai" onClick={() => setOpen(true)} aria-label="Open Declara AI">
+      {trigger && <button className="hd-kai" onClick={() => setOpen(true)} aria-label="Open Declara AI">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5zM5 15.5l.9 2.6 2.6.9-2.6.9L5 22.5l-.9-2.6-2.6-.9 2.6-.9.9-2.6z" /></svg>
         <span>Declara AI</span>
-      </button>
+      </button>}
       {open && createPortal(
         <div className="drawer-bg" onClick={() => setOpen(false)}>
           <aside className="drawer ai-drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Declara AI">

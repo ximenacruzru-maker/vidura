@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { can, commissionsOnly, producerPath, ROLE_LABEL, seesNumbers } from '../lib/access'
 import { agencyName } from '../lib/data'
-import { COPYRIGHT } from '../lib/format'
 import { bookLabel, getAccounts, getBookPolicies, type Account, type BookPolicy } from '../lib/books'
 import { money0 } from '../lib/format'
 import logo from '../assets/logo.jpg'
@@ -170,7 +169,6 @@ export default function Layout({ children }: { children: ReactNode }) {
         </nav>
         <div className="side-foot">
           <button className="logout" onClick={signOut} title="Sign out"><Icon name="logout" width={1.5} /><span>Sign Out</span></button>
-          <div className="copy-note side-copy">{COPYRIGHT}</div>
         </div>
       </aside>
 
@@ -181,8 +179,9 @@ export default function Layout({ children }: { children: ReactNode }) {
           {c('books') ? <GlobalSearch /> : <div className="gsearch-none" />}
           <div className="hd-right">
           {c('performance') && <SyncControl />}
-          {!only && <DeclaraAI />}
-          {c('performance') && <ForesightAI />}
+          {!only && <DeclaraAI trigger={false} />}
+          {c('performance') && <ForesightAI trigger={false} />}
+          {(!only || c('performance')) && <AskAI declara={!only} foresight={!!c('performance')} />}
           <ViewAsSwitcher />
           <ArcadeHud />
           <div className="hd-user">
@@ -203,9 +202,51 @@ export default function Layout({ children }: { children: ReactNode }) {
         {/* The original performance screens stay loaded once opened, so switching back is instant. */}
         {c('performance') && (legacy || visited) && <LegacyHost path={pathname} />}
         {!legacy && <main className="page">{children}</main>}
-        <img className="snowpal" src={snowman} alt="" aria-hidden="true" />
+        <Mascot />
       </div>
     </div>
+  )
+}
+
+/* ---------- one "Ask AI" button for both assistants (Declara AI for clients and policies, Foresight AI for forecasts) ---------- */
+const SPARK = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5zM5 15.5l.9 2.6 2.6.9-2.6.9L5 22.5l-.9-2.6-2.6-.9 2.6-.9.9-2.6z" /></svg>
+function AskAI({ declara, foresight }: { declara: boolean; foresight: boolean }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const off = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc) }
+  }, [open])
+  const fire = (ev: string) => { setOpen(false); window.dispatchEvent(new Event(ev)) }
+  // only one assistant for this person: the button opens it straight away
+  if (!(declara && foresight)) return <button className="hd-kai" onClick={() => fire(declara ? 'declara:ai' : 'declara:foresight')} aria-label={declara ? 'Open Declara AI' : 'Open Foresight AI'}>{SPARK}<span>{declara ? 'Declara AI' : 'Foresight AI'}</span></button>
+  return (
+    <div className="hd-ai" ref={box}>
+      <button className="hd-kai" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Ask AI">{SPARK}<span>Ask AI</span><Icon name="chev" width={2} /></button>
+      {open && (
+        <div className="hd-ai-menu" role="menu">
+          <button role="menuitem" onClick={() => fire('declara:ai')}><b>Declara AI</b><span>Clients, policies, renewals and who sold what</span></button>
+          <button role="menuitem" onClick={() => fire('declara:foresight')}><b>Foresight AI</b><span>Forecasts, pace to goal and what-ifs</span></button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ---------- the theme's mascot in the corner: click it to tuck it away for the day, so it never sits on top of anything ---------- */
+const MASCOT_KEY = 'declara_mascot_hidden'
+function Mascot() {
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(MASCOT_KEY) === day } catch { return false } })
+  if (hidden) return null
+  return (
+    <button type="button" className="snowpal" title="Hide for today" aria-label="Hide the mascot for today"
+      onClick={() => { try { localStorage.setItem(MASCOT_KEY, day) } catch { /* private mode */ } setHidden(true) }}>
+      <img src={snowman} alt="" />
+    </button>
   )
 }
 

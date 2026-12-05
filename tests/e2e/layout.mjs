@@ -44,10 +44,10 @@ for (const [size, opts] of SIZES) {
         const scan = (doc, off = 0) => doc.querySelectorAll('body *').forEach((el) => {
           const s = doc.defaultView.getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden' || el.closest('.dr, .side')) return
           const rc = el.getBoundingClientRect(); if (!rc.width || rc.right + off <= vw + 2) return
-          // Only an intentional sideways scroller excuses it (tables inside .tbl-wrap / panel bodies). The page's own
+          // Only an intentional sideways scroller excuses it (tables inside .tbl-wrap / panel bodies, tab rows, the dashboard filter row on phones). The page's own
           // scroll container clips overflow instead of widening the page, so being clipped by it still counts.
           for (let p = el.parentElement; p && p !== doc.body; p = p.parentElement) {
-            if (p.matches('.tbl-wrap, .panel-b, .htw, .tabs, table, details') && /(auto|scroll)/.test(doc.defaultView.getComputedStyle(p).overflowX)) return
+            if (p.matches('.tbl-wrap, .panel-b, .htw, .tabs, .fbar, table, details') && /(auto|scroll)/.test(doc.defaultView.getComputedStyle(p).overflowX)) return
           }
           wide.push((typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : el.tagName.toLowerCase()) + ' → ' + Math.round(rc.right + off) + 'px')
         })
