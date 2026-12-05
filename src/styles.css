@@ -98,6 +98,8 @@ button, select, input { font: inherit; }
 .pill-good { background: var(--good-bg); color: var(--good); }
 .pill-muted { background: var(--track); color: var(--muted); }
 
+/* the donut's centre number: light on the dark dashboard cards in every theme (a theme can still set its own below) */
+html:is([data-theme="declara"], [data-theme="dark"]) { --donut-ink: var(--ax-ink); --donut-sub: var(--ax-acc2); }
 .donut-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 180px; }
 .legend li { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; border-bottom: 1px solid var(--line2); }
@@ -2781,26 +2783,26 @@ button.ts-k:hover { filter: brightness(1.15); }
 @media (max-width: 1100px) { .ahud-xp { width: 44px; } }
 @media (max-width: 760px) { .ahud { padding: 5px 7px; gap: 5px; } .ahud-xp, .ahud-c + .ahud-c { display: none; } .atoast { top: 70px; } }
 /* the menu as world select: each section is a world, a blinking cursor on the item you're on */
-html[data-theme]:not([data-theme="christmas"]):not([data-theme="astra"]):not([data-theme="halloween"]) .nav-h::before { display: inline-block; margin-right: 6px; padding: 2px 4px; border-radius: 3px; font-size: 7.5px; color: var(--ax-bg00); background: var(--ax-gold); }
-html[data-theme]:not([data-theme="christmas"]):not([data-theme="astra"]):not([data-theme="halloween"]) .nav-h[data-sec="Workspace"]::before { content: '1-1'; }
-html[data-theme]:not([data-theme="christmas"]):not([data-theme="astra"]):not([data-theme="halloween"]) .nav-h[data-sec="Performance"]::before { content: '1-2'; }
-html[data-theme]:not([data-theme="christmas"]):not([data-theme="astra"]):not([data-theme="halloween"]) .nav-h[data-sec="Agency Management"]::before { content: '1-3'; }
-html[data-theme]:not([data-theme="christmas"]):not([data-theme="astra"]):not([data-theme="halloween"]) .nav-h[data-sec="Team Development"]::before { content: '1-4'; }
+html[data-theme="arcade"] .nav-h::before { display: inline-block; margin-right: 6px; padding: 2px 4px; border-radius: 3px; font-size: 7.5px; color: var(--ax-bg00); background: var(--ax-gold); }
+html[data-theme="arcade"] .nav-h[data-sec="Workspace"]::before { content: '1-1'; }
+html[data-theme="arcade"] .nav-h[data-sec="Performance"]::before { content: '1-2'; }
+html[data-theme="arcade"] .nav-h[data-sec="Agency Management"]::before { content: '1-3'; }
+html[data-theme="arcade"] .nav-h[data-sec="Team Development"]::before { content: '1-4'; }
 html[data-theme] .nav button { position: relative; }
-html[data-theme] .nav button.active::after, html[data-theme] .nav button:hover::after { content: '◀'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--ax-gold); animation: ts-blink 1s steps(1) infinite; }
+html[data-theme="arcade"] .nav button.active::after, html[data-theme="arcade"] .nav button:hover::after { content: '◀'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--ax-gold); animation: ts-blink 1s steps(1) infinite; }
 /* stage names over each page title */
-html[data-theme] .page-head .kicker::before { content: '▶ STAGE · '; color: var(--ax-gold); }
+html[data-theme="arcade"] .page-head .kicker::before { content: '▶ STAGE · '; color: var(--ax-gold); }
 /* things you can press feel like arcade buttons */
 html[data-theme] .btn-ghost:active:not(:disabled), html[data-theme] .hgx-btn:active { transform: translateY(2px); }
 html[data-theme] .tile, html[data-theme] .ts-k, html[data-theme] .xd .sc { transition: transform .15s steps(3), box-shadow .15s; }
 html[data-theme] .tile:hover, html[data-theme] .ts-k:hover, html[data-theme] .xd .sc:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--ax-acc), 0 0 22px color-mix(in srgb, var(--ax-acc) 45%, transparent); }
 /* NOW LOADING and GAME OVER */
-html[data-theme] .loading { font: var(--pxw, 400) 12px/1.6 var(--px); color: var(--ax-acc2); letter-spacing: .04em; }
-html[data-theme] .loading::before { content: 'NOW LOADING · '; color: var(--ax-gold); }
-html[data-theme] .loading::after { content: ''; display: block; width: 160px; height: 10px; margin-top: 10px; background: repeating-linear-gradient(90deg, #39ff88 0 10px, transparent 10px 14px) 0 0 / 28px 10px, var(--ax-bg3); animation: aload 1s steps(4) infinite; }
+html[data-theme="arcade"] .loading { font: var(--pxw, 400) 12px/1.6 var(--px); color: var(--ax-acc2); letter-spacing: .04em; }
+html[data-theme="arcade"] .loading::before { content: 'NOW LOADING · '; color: var(--ax-gold); }
+html[data-theme="arcade"] .loading::after { content: ''; display: block; width: 160px; height: 10px; margin-top: 10px; background: repeating-linear-gradient(90deg, #39ff88 0 10px, transparent 10px 14px) 0 0 / 28px 10px, var(--ax-bg3); animation: aload 1s steps(4) infinite; }
 @keyframes aload { from { background-position: 0 0, 0 0; } to { background-position: 28px 0, 0 0; } }
 html[data-theme] .error-box { border: 2px solid #ff5c7a; box-shadow: 0 0 18px rgba(255,92,122,.3); }
-html[data-theme] .error-box::before { content: 'GAME OVER · '; font: var(--pxw, 400) 11px var(--px); color: #ff5c7a; }
+html[data-theme="arcade"] .error-box::before { content: 'GAME OVER · '; font: var(--pxw, 400) 11px var(--px); color: #ff5c7a; }
 /* a slow twinkle of stars behind everything (never in the way of a click) */
 html:is([data-theme="arcade"], [data-theme="dark"]) body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(1.5px 1.5px at 8% 18%, #fff 60%, transparent 61%), radial-gradient(1px 1px at 22% 72%, var(--ax-acc2) 60%, transparent 61%), radial-gradient(1.5px 1.5px at 41% 33%, var(--ax-gold) 60%, transparent 61%),
@@ -3295,3 +3297,79 @@ html[data-theme] .nav button.nav-fold::after { content: none !important; }
 .wq-lb-v.on { border-color: #16a34a; background: rgba(22, 163, 74, .14); }
 .wq-lb-v .btn-primary, .wq-lb-v .linkbtn { margin-left: auto; }
 .wq-lb-in img { max-height: calc(100vh - 190px); justify-self: center; }
+
+/* ===================== Premium pass: calmer top bar, a mascot that steps aside, honest sync status ===================== */
+/* one "Ask AI" menu instead of two big buttons */
+.hd-ai { position: relative; }
+.hd-ai .hd-kai > svg:last-child { width: 12px; height: 12px; opacity: .7; }
+.hd-ai-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 280px; padding: 6px; display: grid; gap: 2px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 44px rgba(10, 20, 60, .22); }
+.hd-ai-menu button { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.hd-ai-menu button:hover, .hd-ai-menu button:focus-visible { background: var(--tint); outline: none; }
+.hd-ai-menu b { font-size: 14px; }
+.hd-ai-menu span { font-size: 12.5px; color: var(--muted); }
+/* sync: one pill (Refresh lives inside it); amber when the numbers are getting old, red when they're over a week old */
+.tsync-pill > svg { width: 14px; height: 14px; opacity: .55; flex: none; }
+.tsync-pill .sync-dot[data-stale="true"] { background: #f5a524; box-shadow: 0 0 0 3px rgba(245, 165, 36, .2); }
+.tsync-pill .sync-dot[data-bad="true"] { box-shadow: 0 0 0 3px rgba(255, 90, 95, .2); }
+.tsync-pill .sync-dot[data-ok="true"] { box-shadow: 0 0 0 3px rgba(29, 182, 122, .18); }
+.tsync-pill.stale { border-color: #f5a524; }
+.tsync-pill.old { border-color: #ff9a9d; }
+.sync-dot.spin { animation: syncspin 1s ease-in-out infinite; }
+@keyframes syncspin { 50% { opacity: .3; transform: scale(.7); } }
+.tsync-warn { font-size: 12px; line-height: 1.35; color: #8a5a00; background: #fff4dc; border-radius: 8px; padding: 6px 8px; }
+.tsync-now { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0; }
+.tsync-now svg { width: 14px; height: 14px; }
+/* the mascot: smaller, clickable to hide for the day, and pages leave room at the bottom so nothing ends up under it */
+html[data-theme] .snowpal { width: 60px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; opacity: .95; transition: opacity .2s, transform .2s; }
+html[data-theme] .snowpal img { display: block; width: 100%; height: auto; }
+html[data-theme] .snowpal:hover { opacity: .6; }
+html[data-theme] .snowpal:focus-visible { outline: 2px solid var(--ax-gold); outline-offset: 4px; border-radius: 8px; }
+@media (min-width: 901px) { html[data-theme] .page { padding-bottom: 104px; } }
+/* PLAYER 1 READY & co: a compact card in the top-right corner, never over the page title */
+.atoast { left: auto; right: 24px; top: 80px; transform: none; justify-items: start; text-align: left; padding: 12px 16px; max-width: min(92vw, 360px); animation: atoast-in2 .35s ease-out both; }
+.atoast b { font-size: clamp(12px, 1vw, 15px); }
+.atoast span { font-size: 13px; }
+@keyframes atoast-in2 { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 760px) { .atoast { right: 12px; left: 12px; max-width: none; top: 128px; } }
+.set-copy { margin-top: 28px; }
+/* phones: tab rows scroll sideways instead of wrapping onto several lines */
+@media (max-width: 760px) {
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-right: -14px; padding-right: 14px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; white-space: nowrap; }
+}
+/* Books: policy lines as short chips, documents as a small clip count */
+.line-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.line-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--tint); color: var(--ink); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.doc-chip { display: inline-block; padding: 2px 7px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+
+/* dark dashboards (every theme but Talavera and Bubble Gum): the text that was dark-on-dark becomes readable */
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .dect thead th { background: var(--ax-bg3); color: var(--ax-acc2); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .dect td { color: var(--ax-ink2); border-bottom-color: var(--ax-line); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .dect td.tr { color: var(--ax-ink); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .dect tr.miss td { background: color-mix(in srgb, var(--ax-gold) 10%, transparent); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .opp-risk td > div { color: #ff8a80 !important; }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .gg-t { fill: var(--ax-ink); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .dbar-l { color: var(--ax-muted); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .segt-b.on { color: var(--ax-bg00); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .sc-dv.flat { color: var(--ax-gold); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .panel-s { color: var(--ax-muted); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .hd-kai { color: var(--ax-ink); border-color: var(--ax-line2); background: var(--ax-bg3); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd :is(.psrc, .sc-goal, .sc-gt, .sccard-s, .mc-def) { color: var(--ax-muted); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .donut em { color: var(--ax-muted); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd :is(.ch-ax, .rc-ax) { fill: var(--ax-muted); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .rc-val { fill: var(--ax-ink); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd :is(.rc-open, .mc-ls-go) { color: var(--ax-accl); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .sc-dv.up { color: #3ddc84; }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd :is(.sc-dv.down, .exc-critical) { color: #ff7a70; }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd .exc-serious { color: #ffb454; }
+html[data-theme="arcade"] .tabs button.on { background: var(--ax-acc); border-color: var(--ax-acc); }
+html:is([data-theme="arcade"], [data-theme="declara"], [data-theme="dark"], [data-theme="christmas"], [data-theme="astra"], [data-theme="halloween"]) .xd { --good: #3ddc84; }
+html[data-theme="astra"] .xd .fb-u { color: var(--ax-muted); }
+/* finish: crisper type, numbers that line up in every table, one consistent keyboard focus ring, softer scrollbars */
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+.tbl td, .tbl th, .dect td, .tile b, .ts-k b { font-variant-numeric: tabular-nums; }
+:where(button, a, select, input, textarea, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.tbl tr.clickable td { transition: background-color .12s ease; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }

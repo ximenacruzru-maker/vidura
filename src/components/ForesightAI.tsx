@@ -194,7 +194,7 @@ function answer(qRaw: string, D: ForesightData): Answer {
   return { body: <>I answer Declara Foresight questions from the agency's sold policies and recorded lead spend: which day you sell the most, the top producer, what each lead source returns, where to shift lead spend, and what a spend change would do (e.g. "what if we spent 20% more on EverQuote?"). Figures are year to date unless you name a period — "this month", "last 90 days", or a range like "from Aug 1 to Sep 5".</> }
 }
 
-export default function ForesightAI() {
+export default function ForesightAI({ trigger = true }: { trigger?: boolean }) {
   const go = useNavigate()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -203,12 +203,14 @@ export default function ForesightAI() {
   const data = useRef<Promise<ForesightData> | null>(null)
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs, busy])
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k)
-  }, [])
   // fresh data each time it opens, so spend recorded a moment ago counts
   const show = () => { data.current = loadForesight(); data.current.catch(() => {}); setOpen(true) }
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    const o = () => show() // opened from the top bar's AI menu
+    document.addEventListener('keydown', k); window.addEventListener('declara:foresight', o)
+    return () => { document.removeEventListener('keydown', k); window.removeEventListener('declara:foresight', o) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const ask = async (text: string) => {
     const t = text.trim(); if (!t || busy) return
@@ -220,10 +222,10 @@ export default function ForesightAI() {
 
   return (
     <>
-      <button className="hd-kai hd-foresight" onClick={show} aria-label="Open Foresight AI">
+      {trigger && <button className="hd-kai hd-foresight" onClick={show} aria-label="Open Foresight AI">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 20h18M6 17V11M11 17V7M16 17v-4" /><path d="M16.5 3.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="currentColor" stroke="none" /></svg>
         <span>Foresight AI</span>
-      </button>
+      </button>}
       {open && createPortal(
         <div className="drawer-bg" onClick={() => setOpen(false)}>
           <aside className="drawer ai-drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Foresight AI">

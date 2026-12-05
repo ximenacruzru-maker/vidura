@@ -29,6 +29,18 @@ export const soldBy = (p: BookPolicy): { name: string; from: 'AgencyZoom' | 'FAI
   p.data?.soldBy ? { name: String(p.data.soldBy), from: 'AgencyZoom' } : p.data?.broker ? { name: String(p.data.broker), from: 'FAIR Plan record' } : null
 
 const NO_PRODUCER = '__none__'
+/** a policy line as a short chip (the full name shows on hover): WORKERS COMPENSATION → Workers comp */
+const SHORT: [RegExp, string][] = [[/workers?\s*comp/i, 'Workers comp'], [/businessowner|\bbop\b/i, 'BOP'], [/commercial\s*auto|business\s*auto/i, 'Comm. auto'], [/umbrella/i, 'Umbrella'],
+  [/general\s*liab|\bgl\b/i, 'Gen. liability'], [/artisan/i, 'Artisan'], [/commercial\s*property/i, 'Comm. property'], [/homeowner|\bho\b/i, 'Home'], [/dwelling|\bdf\b|fire/i, 'Dwelling'],
+  [/condo/i, 'Condo'], [/rent/i, 'Renters'], [/motorcycle/i, 'Motorcycle'], [/auto/i, 'Auto'], [/life/i, 'Life'], [/flood/i, 'Flood'], [/earthquake/i, 'Earthquake'], [/bond/i, 'Bond'], [/professional|e&o/i, 'Professional']]
+const shortLine = (l: string) => { const hit = SHORT.find(([re]) => re.test(l)); return hit ? hit[1] : l.charAt(0).toUpperCase() + l.slice(1).toLowerCase() }
+function LineChips({ lines }: { lines: string }) {
+  const all = lines.split(', ').filter(Boolean)
+  const seen = new Set<string>()
+  const chips = all.map((l) => ({ l, s: shortLine(l) })).filter((c) => (seen.has(c.s) ? false : (seen.add(c.s), true)))
+  if (!chips.length) return <span className="sub">—</span>
+  return <span className="line-chips" title={all.join(', ')}>{chips.map((c) => <span key={c.s} className="line-chip">{c.s}</span>)}</span>
+}
 /** Lost business: a client who canceled (book_accounts.data.lost = { on, reason, by }). Their account leaves the active
  *  books and renewal alerts and is listed under the Lost business tab; their policies are marked Cancelled. */
 type Lost = { on: string; reason?: string | null; by?: string | null }
@@ -152,12 +164,12 @@ export default function Books() {
                     <td><div className="strong">{r.a.name}</div>{r.a.dba && r.a.dba !== r.a.name && <div className="sub">{r.a.dba}</div>}</td>
                     {lostView && <td className="sub">{bookLabel(r.a.book)}</td>}
                     {fair && <td>{r.sold.length ? r.sold.map((x) => <div key={x.name} className={x.from === 'AgencyZoom' ? '' : 'sub'} title={x.from}>{x.name}{x.from === 'AgencyZoom' ? '' : ' · FAIR Plan record'}</div>) : <span className="sub">—</span>}</td>}
-                    <td className="sub">{r.lines}</td>
+                    <td><LineChips lines={r.lines} /></td>
                     <td className="r">{r.pols.length}</td>
                     <td className="r mono">{money0(r.premium)}</td>
                     {lostView ? <><td>{lostOf(r.a)?.on ? mdy(lostOf(r.a)!.on) : '—'}</td><td className="sub">{lostOf(r.a)?.reason || '—'}</td></>
                       : <td>{r.next ? <>{mdy(r.next)} <RenewPill days={daysUntil(r.next, today)} /></> : <span className="sub">—</span>}</td>}
-                    <td className="r">{r.docs || ''}</td>
+                    <td className="r">{r.docs ? <span className="doc-chip" title={`${r.docs} document${r.docs === 1 ? '' : 's'} on file`}>📎 {r.docs}</span> : ''}</td>
                   </tr>
                 ))}
               </tbody>

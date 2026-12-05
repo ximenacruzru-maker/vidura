@@ -776,3 +776,13 @@
 .xd .rc-key .k-band::before {height:8px;border:0;background:var(--mid,#4d60ff);opacity:.25;border-radius:2px}
 .xd[data-mode="dark"] .rc-band {fill:#8ea2ff;opacity:.16}
 .xd[data-mode="dark"] .rc-hl {fill:#9fb0e8}
+/* phones: the filters are one swipeable row of compact pills, so the numbers show without scrolling past them */
+@container xd (max-width: 560px) {
+  .xd .fbar {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;margin-bottom:14px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+  .xd .fbar::-webkit-scrollbar {display:none}
+  .xd .fb-g {flex:none;padding:0 6px 0 12px}
+  .xd .fb-g .fl {display:none}
+  .xd .fbar select.f {padding:9px 2px;max-width:190px}
+  .xd .fb-u {display:none}
+  .xd .fb-goals, .xd .mc-btn {flex:none;white-space:nowrap}
+}
