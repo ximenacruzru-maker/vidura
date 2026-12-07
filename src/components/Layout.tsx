@@ -74,7 +74,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     { h: 'Team', sec: 'Team Development', fold: true },
     // Team Space: the big-screen board of the day (owner, admins, whoever runs the work queue) with Team Chat as its other tab
     { to: '/team', label: 'Team Space', icon: 'proteges', show: c('chat') || c('work_manager'), also: ['/chat'] },
-    { to: '/training', label: 'Training', icon: 'training', show: c('training') && !path },
+    { to: '/training', label: trainee ? 'Onboarding' : 'Training', icon: 'training', show: c('training') && !path },
     { to: '/hr', label: c('hr') ? 'HR / Licensing' : 'Licensing', icon: 'licensing', show: !trainee },
     // now-and-then pages, and the game, in the "More" group at the bottom
     { to: '/tycoon', label: 'Agency Tycoon 🎮', icon: 'game', show: !trainee && !only, more: true },
