@@ -88,6 +88,25 @@ export const ONBOARDING: OnboardingStep[] = [
   },
 ]
 
+/** The Insurance Sales Lab (the agency's licensed sales method), worked through on playbook days 3–5. Shown as its own step
+ *  before the sandbox; like the playbook it isn't one of the steps that gate the move to the full app. */
+export const SALES_LAB_STEP: OnboardingStep = {
+  key: 'sales_lab',
+  title: 'Complete the Insurance Sales Lab',
+  description: 'An online course that teaches you how to sell insurance, and our six-step sale: a coverage-first conversation, not a price quote. Work through it on playbook days 3–5, practice every part out loud, and finish with two scored mock calls before you observe live transfers.',
+  steps: [
+    'Open the Insurance Sales Lab below and sign in (ask your coach for your course login if you don’t have one).',
+    'Opening: context and trust, the motivation for shopping, and verifying contact details. Practice your first 30 seconds and the opening objections.',
+    'Discovery: value-first questions, multiline needs (auto, home, renters) and life protection questions, referring to a licensed producer when needed.',
+    'Presenting: compare coverage without leaning on price, then present the cost and recap the value.',
+    'Closing: ask for the sale and handle decision objections, then the wrap-up / onboarding appointment, referral ask and follow-up.',
+    'Pass the six-step method knowledge check with your coach.',
+    'Complete two full mock calls scored by your coach, with clean CRM notes.',
+  ],
+  links: [{ label: 'Insurance Sales Lab (course)', url: 'https://app.insurancesaleslab.com/' }],
+  doneLabel: 'I’ve finished the Insurance Sales Lab modules, passed the knowledge check and completed two scored mock calls',
+}
+
 /** Practice quoting in Farmers' sandbox before Farmers University. Shown as its own step after the playbook; like the
  *  playbook it isn't one of the steps that gate the move to the full app (those must match promote_new_hires()). */
 export const SANDBOX_STEP: OnboardingStep = {
@@ -97,13 +116,14 @@ export const SANDBOX_STEP: OnboardingStep = {
   steps: [
     'Open the Farmers sign-in below and sign in with your Farmers login.',
     'On your Farmers dashboard, open the sandbox (practice) quoting app.',
-    'Auto: build 3 practice quotes, a basic household first, then multiple drivers and vehicles. Explain the BI/PD limits, deductibles and UM/UIM you chose.',
+    'First exercise: quote your own vehicle. You already know the car, the drivers and your current coverage, so you can check every answer and compare the result with what you pay today.',
+    'Auto: then build 3 practice quotes, a basic household first, then multiple drivers and vehicles. Explain the BI/PD limits, deductibles and UM/UIM you chose.',
     'Home: build 2 practice quotes and compare Coverage A, deductibles and endorsements.',
     'Use only the sandbox’s practice data. Real client information never goes into practice quotes.',
     'Walk your coach through your practice quotes and notes.',
   ],
   links: [{ label: 'Farmers sign-in (sandbox)', url: 'https://farmers.okta.com/' }],
-  doneLabel: 'I’ve practiced my auto and home quotes in the sandbox and reviewed them with my coach',
+  doneLabel: 'I’ve quoted my own vehicle and practiced my auto and home quotes in the sandbox, and reviewed them with my coach',
 }
 
 /** Every step that has to be done before a new hire moves to the full app (must match promote_new_hires()). */
