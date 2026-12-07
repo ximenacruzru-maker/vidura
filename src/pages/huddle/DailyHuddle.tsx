@@ -17,6 +17,7 @@ import { ClientSuccessView, loadClientSuccess } from '../../components/ClientSuc
 import { Donut, HBars, SERIES } from '../../components/BoardCharts'
 import { effectiveGoals, samePerson } from '../../lib/goals'
 import GoalRace from '../../components/GoalRace'
+import HuddleVideo from '../../components/HuddleVideo'
 
 /** Daily Huddle Report: one page with the previous workday's performance for the 10:00 huddle — what was written and
  *  quoted, phone activity from Ricochet, by producer, the policies and quotes themselves, SDR transfers and client
@@ -35,9 +36,10 @@ const datesFrom = (from: string, to: string) => { const out: string[] = []; for 
 export default function DailyHuddle() {
   const synced = useSyncStamp() // reload when an AgencyZoom sync finishes
   const { data, error } = useAsync(loadPerfData, [synced])
-  if (error) return <ErrorBox error={error} />
-  if (!data) return <Loading what="Loading the huddle report" />
-  return <Huddle D={data} />
+  return <>
+    {error ? <ErrorBox error={error} /> : !data ? <Loading what="Loading the huddle report" /> : <Huddle D={data} />}
+    <HuddleVideo />
+  </>
 }
 
 function Huddle({ D }: { D: PerfData }) {
