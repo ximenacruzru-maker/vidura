@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { can, commissionsOnly, producerPath, ROLE_LABEL, seesNumbers } from '../lib/access'
+import { can, commissionsOnly, producerPath, ROLE_LABEL, seesDashboard, seesNumbers } from '../lib/access'
 import { agencyName } from '../lib/data'
 import { bookLabel, getAccounts, getBookPolicies, type Account, type BookPolicy } from '../lib/books'
 import { money0 } from '../lib/format'
@@ -62,7 +62,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     { to: '/my-commissions', label: 'My Commissions', icon: 'sales', show: me?.role === 'sdr' || me?.role === 'va' },
     { h: 'Sales', sec: 'Performance', fold: true },
     // everyone on staff sees the dashboard; Reports (commissions, pay) stays with the owner and admins
-    { to: c('performance') ? '/' : '/dashboard', label: 'Executive Dashboard', icon: 'executive', show: seesNumbers(me), also: ['/legacy-dashboard', '/dashboard'] },
+    { to: c('performance') ? '/' : '/dashboard', label: 'Executive Dashboard', icon: 'executive', show: seesDashboard(me), also: ['/legacy-dashboard', '/dashboard'] },
     { to: '/reports', label: 'Reports', icon: 'reports', show: c('performance'), also: ['/commissions', '/sdr', '/year-end', '/legacy-reports', '/legacy-commissions', '/commission-setup', '/legacy-sdr'] },
     { to: '/retention', label: 'Retention', icon: 'renew', show: c('retention') },
     { h: 'Agency', sec: 'Agency Management', fold: true },
