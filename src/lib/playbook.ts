@@ -24,3 +24,12 @@ export async function getPlaybook(): Promise<Playbook | null> {
   const p = (data?.data || null) as Playbook | null
   return p && Array.isArray(p.days) && p.days.length ? p : null
 }
+
+/** The agency's practice logins for the carrier sandbox (reference_data "onboarding_sandbox"), shown on the sandbox step. */
+export interface SandboxLogins { note?: string; logins: { user: string; password: string }[] }
+export async function getSandbox(): Promise<SandboxLogins | null> {
+  const { data, error } = await supabase.from('reference_data').select('data').eq('key', 'onboarding_sandbox').maybeSingle()
+  if (error) return null
+  const s = (data?.data || null) as SandboxLogins | null
+  return s && Array.isArray(s.logins) && s.logins.length ? s : null
+}

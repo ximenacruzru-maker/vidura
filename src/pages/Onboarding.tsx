@@ -4,7 +4,7 @@ import { Empty, ErrorBox, Loading, Panel, Tile, Tiles } from '../components/ui'
 import { agencyName, isAdmin } from '../lib/data'
 import { issuedAt, mdy, todayPacific } from '../lib/format'
 import { askHandbook, downloadHandbook, getHandbook, uploadHandbook, type Handbook, type Qa } from '../lib/handbook'
-import { getPlaybook, playbookDayStep, type Playbook } from '../lib/playbook'
+import { getPlaybook, getSandbox, playbookDayStep, type Playbook, type SandboxLogins } from '../lib/playbook'
 import { HANDBOOK_STEP, ONBOARDING, ONBOARDING_DAYS, REQUIRED_STEPS, SANDBOX_STEP, WELCOME, getProgress, uploadCertificate, markStep, type OnboardingStep, type Progress } from '../lib/onboarding'
 import { supabase } from '../lib/supabase'
 import { getReference, openDoc, type Doc } from '../lib/books'
@@ -19,10 +19,10 @@ export default function Onboarding({ onProgress, preview }: { onProgress?: () =>
   const [reload, setReload] = useState(0)
   const bump = () => { setReload((n) => n + 1); onProgress?.() }
   const { data, error } = useAsync(async () => {
-    const [handbook, progress, profile, playbook] = await Promise.all([getHandbook(), getProgress(uid),
+    const [handbook, progress, profile, playbook, sandbox] = await Promise.all([getHandbook(), getProgress(uid),
       supabase.from('new_hire_profiles').select('start_date').eq('user_id', uid).maybeSingle().then((r) => (r.data as { start_date: string | null } | null)),
-      getPlaybook()])
-    return { handbook, progress, start: profile?.start_date || null, playbook }
+      getPlaybook(), getSandbox()])
+    return { handbook, progress, start: profile?.start_date || null, playbook, sandbox }
   }, [uid, reload])
   if (error) return <ErrorBox error={error} />
   if (!data) return <Loading what="Loading your onboarding" />
@@ -47,6 +47,8 @@ export default function Onboarding({ onProgress, preview }: { onProgress?: () =>
           <div className="pay-bar"><div className="pay-fill" style={{ width: (finished / total) * 100 + '%' }} /></div></div>
       </section>
 
+      <div className="ob-paynote" role="note"><b>Important:</b> {WELCOME.payNotice}</div>
+
       <section className="panel ob-welcome">
         <div className="ob-welcome-who">
           <div className="pay-k">Who we are</div>
@@ -63,7 +65,7 @@ export default function Onboarding({ onProgress, preview }: { onProgress?: () =>
       <HandbookStep n={1} handbook={data.handbook} done={done.get(HANDBOOK_STEP)} uid={uid} onDone={bump} />
       {ONBOARDING.map((s, i) => <TaskStep key={s.key} n={i + 2} step={s} done={done.get(s.key)} uid={uid} onDone={bump} />)}
       {data.playbook && <PlaybookStep n={ONBOARDING.length + 2} p={data.playbook} done={done} uid={uid} onDone={bump} />}
-      <TaskStep n={ONBOARDING.length + (data.playbook ? 3 : 2)} step={SANDBOX_STEP} done={done.get(SANDBOX_STEP.key)} uid={uid} onDone={bump} />
+      <TaskStep n={ONBOARDING.length + (data.playbook ? 3 : 2)} step={SANDBOX_STEP} done={done.get(SANDBOX_STEP.key)} uid={uid} onDone={bump} extra={data.sandbox ? <SandboxLoginList s={data.sandbox} /> : null} />
       <section className={'panel ob-step' + (done.has(HANDBOOK_STEP) ? '' : ' ob-locked')}>
         <div className="ob-num">{ONBOARDING.length + (data.playbook ? 4 : 3)}</div>
         <div className="ob-body">
@@ -189,7 +191,18 @@ function PlaybookStep({ n, p, done, uid, onDone }: { n: number; p: Playbook; don
   )
 }
 
-function TaskStep({ n, step, done, uid, onDone }: { n: number; step: OnboardingStep; done?: Progress; uid: string; onDone: () => void }) {
+/** The sandbox's shared practice logins (no client data behind them), from the agency's own records. */
+function SandboxLoginList({ s }: { s: SandboxLogins }) {
+  return (
+    <div className="sbx">
+      <div className="pay-k" style={{ margin: '12px 0 6px' }}>Practice logins: use any one</div>
+      {s.note && <div className="sbx-note">{s.note}</div>}
+      <div className="sbx-grid">{s.logins.map((l) => <div key={l.user}><span>User ID</span><b>{l.user}</b><span>Password</span><b>{l.password}</b></div>)}</div>
+    </div>
+  )
+}
+
+function TaskStep({ n, step, done, uid, onDone, extra }: { n: number; step: OnboardingStep; done?: Progress; uid: string; onDone: () => void; extra?: React.ReactNode }) {
   const { me } = useAuth()
   const [busy, setBusy] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -218,6 +231,7 @@ function TaskStep({ n, step, done, uid, onDone }: { n: number; step: OnboardingS
             <div className="ob-links">{step.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer"><b>{l.label}</b><small>{l.url.replace(/^https:\/\//, '').replace(/\/$/, '')}</small></a>)}</div>
           </>
         )}
+        {extra}
         {kind === 'upload' ? (
           <div className="row-actions" style={{ marginTop: 12, alignItems: 'center', flexWrap: 'wrap' }}>
             <input ref={file} type="file" accept="application/pdf,image/*" style={{ display: 'none' }} onChange={async (e) => {

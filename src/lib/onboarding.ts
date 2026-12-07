@@ -29,6 +29,8 @@ export const HANDBOOK_STEP = 'handbook'
 
 /** The welcome at the top of a new hire's onboarding: who we are, and how pay works. */
 export const WELCOME = {
+  /** shown first, on its own: the one thing that decides whether pay is right */
+  payNotice: 'Your timesheets and your sales are both tracked through AgencyZoom. It’s your responsibility to keep AgencyZoom up to date (clock in and out, and log every sale) so your pay is accurate.',
   who: [
     'Ironwood Insurance Agency is a Farmers agency in San Jose, California. We protect households and businesses with Farmers and Foremost auto, home, business, umbrella and life coverage, and place brokered business with partner carriers when that’s the better fit.',
     'Every new hire starts as an SDR: you’re the first voice our prospects hear. You’ll set up conversations, learn our products through Farmers University, and hand qualified customers to our producers.',
