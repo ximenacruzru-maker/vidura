@@ -20,7 +20,14 @@ export async function getHandbook(): Promise<Handbook | null> {
 /** Uploads a new handbook (replacing the one shown), reads its text, and files it. */
 export async function uploadHandbook(file: File, agencyId: string) {
   const buf = await file.arrayBuffer()
-  const text = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name) ? (await pdfRows(buf)).join('\n') : new TextDecoder().decode(buf)
+  // the text is only for "ask the handbook": if the PDF reader can't load or read it (blocked script, unusual PDF), the
+  // handbook is still filed for new hires to download, just without the questions
+  let text = ''
+  try {
+    text = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name)
+      ? (await Promise.race([pdfRows(buf.slice(0)), new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), 45000))])).join('\n')
+      : new TextDecoder().decode(buf)
+  } catch { text = '' }
   const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)
   const id = `handbook-${stamp}`, path = `${agencyId}/handbook/${id}-${file.name.replace(/[^A-Za-z0-9._-]+/g, '_')}`
   const up = await supabase.storage.from('documents').upload(path, file, { contentType: file.type || 'application/pdf' })
@@ -30,7 +37,7 @@ export async function uploadHandbook(file: File, agencyId: string) {
   if (error) throw error
   const h = await supabase.from('employee_handbook').upsert({ document_id: id, title, text, updated_at: new Date().toISOString() }, { onConflict: 'agency_id' })
   if (h.error) throw h.error
-  return { pages: text.split('\n').length }
+  return { pages: text ? text.split('\n').length : 0, read: !!text }
 }
 
 /** Downloads the handbook and records it (the new hire's first onboarding step). */

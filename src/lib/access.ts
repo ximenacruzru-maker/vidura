@@ -15,6 +15,7 @@ export const SECTIONS: { key: string; label: string; note: string }[] = [
   { key: 'producer_path', label: 'Path to producer', note: 'Someone training to become a producer: Training sits at the very top of their menu and shows Farmers University only' },
   { key: 'commissions_only', label: 'My Commissions only', note: 'For an SDR who should see nothing but their own commissions: every other page is hidden except Farmers University and their Settings. Turning it on switches the other sections off' },
   { key: 'commission_sheet', label: 'Commission sheet (payroll)', note: 'For whoever runs payroll: a Commissions tab to download each 21st payday’s sheet — every producer’s commission and every SDR’s bonus. No hours, pay rates or salaries' },
+  { key: 'dashboard', label: 'Executive Dashboard (new hire)', note: 'Lets a new hire open the Executive Dashboard during onboarding. Everyone else on staff already has it' },
   { key: 'work_manager', label: 'Runs the work queue', note: 'Sees every work item and assigns them to anyone; everyone else sees only the work assigned to them (admins see all)' },
 ]
 
@@ -37,6 +38,10 @@ export function can(me: StaffAccount | null | undefined, section: string) {
 
 /** The agency's numbers (Executive Dashboard, Daily Huddle Report): everyone on staff except a new hire and anyone set to
  *  "My Commissions only". Same rule as the database's staff_sees_numbers(). Reports (commissions, pay) stays can('performance'). */
+/** The Executive Dashboard: everyone who sees the numbers, plus a new hire who's been given it (access.dashboard). */
+export function seesDashboard(me: StaffAccount | null | undefined) {
+  return seesNumbers(me) || (me?.role === 'new_hire' && !!(me.access || {}).dashboard)
+}
 export function seesNumbers(me: StaffAccount | null | undefined) {
   if (!me) return false
   if (me.role === 'owner' || me.role === 'admin') return true

@@ -29,6 +29,8 @@ export const HANDBOOK_STEP = 'handbook'
 
 /** The welcome at the top of a new hire's onboarding: who we are, and how pay works. */
 export const WELCOME = {
+  /** shown first, on its own: the one thing that decides whether pay is right */
+  payNotice: 'Your timesheets and your sales are both tracked through AgencyZoom. It’s your responsibility to keep AgencyZoom up to date (clock in and out, and log every sale) so your pay is accurate.',
   who: [
     'Ironwood Insurance Agency is a Farmers agency in San Jose, California. We protect households and businesses with Farmers and Foremost auto, home, business, umbrella and life coverage, and place brokered business with partner carriers when that’s the better fit.',
     'Every new hire starts as an SDR: you’re the first voice our prospects hear. You’ll set up conversations, learn our products through Farmers University, and hand qualified customers to our producers.',
@@ -85,6 +87,24 @@ export const ONBOARDING: OnboardingStep[] = [
     doneLabel: 'I’ve finished my Gusto setup, including direct deposit',
   },
 ]
+
+/** Practice quoting in Farmers' sandbox before Farmers University. Shown as its own step after the playbook; like the
+ *  playbook it isn't one of the steps that gate the move to the full app (those must match promote_new_hires()). */
+export const SANDBOX_STEP: OnboardingStep = {
+  key: 'sandbox',
+  title: 'Practice Quoting in the Farmers Sandbox',
+  description: 'Before Farmers University, learn to quote on Farmers’ sandbox: practice data only, never a real client. Work through the same households as your playbook’s quoting days, then show your coach.',
+  steps: [
+    'Open the Farmers sign-in below and sign in with your Farmers login.',
+    'On your Farmers dashboard, open the sandbox (practice) quoting app.',
+    'Auto: build 3 practice quotes, a basic household first, then multiple drivers and vehicles. Explain the BI/PD limits, deductibles and UM/UIM you chose.',
+    'Home: build 2 practice quotes and compare Coverage A, deductibles and endorsements.',
+    'Use only the sandbox’s practice data. Real client information never goes into practice quotes.',
+    'Walk your coach through your practice quotes and notes.',
+  ],
+  links: [{ label: 'Farmers sign-in (sandbox)', url: 'https://farmers.okta.com/' }],
+  doneLabel: 'I’ve practiced my auto and home quotes in the sandbox and reviewed them with my coach',
+}
 
 /** Every step that has to be done before a new hire moves to the full app (must match promote_new_hires()). */
 export const REQUIRED_STEPS = [HANDBOOK_STEP, ...ONBOARDING.map((s) => s.key)]

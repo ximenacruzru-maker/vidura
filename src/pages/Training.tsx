@@ -52,7 +52,7 @@ export default function Training() {
   const head = fuOnly
     ? <PageHead kicker="Training" title="Farmers University" sub="Modules are taken in order; each lesson opens once the one before it is signed off." />
     : trainee
-    ? <PageHead kicker="New hire · SDR" title="Training" sub="Your onboarding first, then Farmers University. You’ll move to your SDR pages once your training is done." />
+    ? <PageHead kicker="New hire · SDR" title="Onboarding" sub="Your onboarding first, then Farmers University. You’ll move to your SDR pages once your training is done." />
     : <PageHead kicker="Team Development" title="Training" sub={`Farmers University first, then the ${ag} classroom.`} />
   const tabs = fuOnly ? null : <Tabs tabs={trainee
     ? [{ key: 'onboard' as const, label: 'Onboarding' }, { key: 'fu' as const, label: 'Farmers University' }]

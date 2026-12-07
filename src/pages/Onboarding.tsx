@@ -4,7 +4,8 @@ import { Empty, ErrorBox, Loading, Panel, Tile, Tiles } from '../components/ui'
 import { agencyName, isAdmin } from '../lib/data'
 import { issuedAt, mdy, todayPacific } from '../lib/format'
 import { askHandbook, downloadHandbook, getHandbook, uploadHandbook, type Handbook, type Qa } from '../lib/handbook'
-import { HANDBOOK_STEP, ONBOARDING, ONBOARDING_DAYS, REQUIRED_STEPS, WELCOME, getProgress, uploadCertificate, markStep, type OnboardingStep, type Progress } from '../lib/onboarding'
+import { getPlaybook, getSandbox, playbookDayStep, type Playbook, type SandboxLogins } from '../lib/playbook'
+import { HANDBOOK_STEP, ONBOARDING, ONBOARDING_DAYS, REQUIRED_STEPS, SANDBOX_STEP, WELCOME, getProgress, uploadCertificate, markStep, type OnboardingStep, type Progress } from '../lib/onboarding'
 import { supabase } from '../lib/supabase'
 import { getReference, openDoc, type Doc } from '../lib/books'
 import { useAsync } from '../lib/useAsync'
@@ -18,9 +19,10 @@ export default function Onboarding({ onProgress, preview }: { onProgress?: () =>
   const [reload, setReload] = useState(0)
   const bump = () => { setReload((n) => n + 1); onProgress?.() }
   const { data, error } = useAsync(async () => {
-    const [handbook, progress, profile] = await Promise.all([getHandbook(), getProgress(uid),
-      supabase.from('new_hire_profiles').select('start_date').eq('user_id', uid).maybeSingle().then((r) => (r.data as { start_date: string | null } | null))])
-    return { handbook, progress, start: profile?.start_date || null }
+    const [handbook, progress, profile, playbook, sandbox] = await Promise.all([getHandbook(), getProgress(uid),
+      supabase.from('new_hire_profiles').select('start_date').eq('user_id', uid).maybeSingle().then((r) => (r.data as { start_date: string | null } | null)),
+      getPlaybook(), getSandbox()])
+    return { handbook, progress, start: profile?.start_date || null, playbook, sandbox }
   }, [uid, reload])
   if (error) return <ErrorBox error={error} />
   if (!data) return <Loading what="Loading your onboarding" />
@@ -45,6 +47,8 @@ export default function Onboarding({ onProgress, preview }: { onProgress?: () =>
           <div className="pay-bar"><div className="pay-fill" style={{ width: (finished / total) * 100 + '%' }} /></div></div>
       </section>
 
+      <div className="ob-paynote" role="note"><b>Important:</b> {WELCOME.payNotice}</div>
+
       <section className="panel ob-welcome">
         <div className="ob-welcome-who">
           <div className="pay-k">Who we are</div>
@@ -60,8 +64,10 @@ export default function Onboarding({ onProgress, preview }: { onProgress?: () =>
 
       <HandbookStep n={1} handbook={data.handbook} done={done.get(HANDBOOK_STEP)} uid={uid} onDone={bump} />
       {ONBOARDING.map((s, i) => <TaskStep key={s.key} n={i + 2} step={s} done={done.get(s.key)} uid={uid} onDone={bump} />)}
+      {data.playbook && <PlaybookStep n={ONBOARDING.length + 2} p={data.playbook} done={done} uid={uid} onDone={bump} />}
+      <TaskStep n={ONBOARDING.length + (data.playbook ? 3 : 2)} step={SANDBOX_STEP} done={done.get(SANDBOX_STEP.key)} uid={uid} onDone={bump} extra={data.sandbox ? <SandboxLoginList s={data.sandbox} /> : null} />
       <section className={'panel ob-step' + (done.has(HANDBOOK_STEP) ? '' : ' ob-locked')}>
-        <div className="ob-num">{ONBOARDING.length + 2}</div>
+        <div className="ob-num">{ONBOARDING.length + (data.playbook ? 4 : 3)}</div>
         <div className="ob-body">
           <div className="ob-h"><div className="strong">Farmers University</div>
             <span className={'pill ' + (done.has(HANDBOOK_STEP) ? 'pill-blue' : 'pill-muted')}>{done.has(HANDBOOK_STEP) ? 'Unlocked' : 'Locked'}</span></div>
@@ -129,7 +135,74 @@ function HandbookStep({ n, handbook, done, uid, onDone }: { n: number; handbook:
   )
 }
 
-function TaskStep({ n, step, done, uid, onDone }: { n: number; step: OnboardingStep; done?: Progress; uid: string; onDone: () => void }) {
+/** The agency's onboarding playbook as a step: the 10-day roadmap (tap a day for its goal, hour-by-hour plan, outcome and
+ *  evidence, and mark it done), what success looks like, the daily cadence, Week 3 readiness and the program's limits. */
+function PlaybookStep({ n, p, done, uid, onDone }: { n: number; p: Playbook; done: Map<string, Progress>; uid: string; onDone: () => void }) {
+  const finished = p.days.filter((d) => done.has(playbookDayStep(d.n))).length
+  const next = p.days.find((d) => !done.has(playbookDayStep(d.n)))
+  const [open, setOpen] = useState<number | null>(next ? next.n : null)
+  const [busy, setBusy] = useState(false)
+  const day = p.days.find((d) => d.n === open) || null
+  const all = finished === p.days.length
+  const toggle = async (d: number, on: boolean) => { setBusy(true); try { await markStep(uid, playbookDayStep(d), on); onDone() } catch (e) { alert(String((e as Error)?.message || e)) } finally { setBusy(false) } }
+  return (
+    <section className={'panel ob-step pb' + (all ? ' ob-done' : '')}>
+      <div className="ob-num">{all ? '✓' : n}</div>
+      <div className="ob-body">
+        <div className="ob-h"><div className="strong">{p.title} · {p.subtitle}</div>
+          <span className={'pill ' + (all ? 'pill-good' : finished ? 'pill-blue' : 'pill-muted')}>{all ? 'Done' : `${finished} of ${p.days.length} days`}</span></div>
+        <div className="sub">{p.tagline}</div>
+        <div className="pb-stats">{p.stats.map(([v, l]) => <div key={l}><b>{v}</b><span>{l}</span></div>)}</div>
+        <div className="pay-k" style={{ margin: '14px 0 6px' }}>10-day roadmap</div>
+        <div className="pb-road" role="tablist" aria-label="Training days">{p.days.map((d) => {
+          const ok = done.has(playbookDayStep(d.n))
+          return <button key={d.n} type="button" role="tab" aria-selected={open === d.n} className={'pb-day' + (ok ? ' ok' : '') + (open === d.n ? ' on' : '')} onClick={() => setOpen(open === d.n ? null : d.n)}>
+            <small>Day {String(d.n).padStart(2, '0')}</small><b>{d.short}</b>{ok && <i aria-label="done">✓</i>}</button>
+        })}</div>
+        <div className="sub pb-note">{p.note}</div>
+        {day && (
+          <div className="pb-detail">
+            <div className="pb-dh"><div><div className="pay-k">{day.week}</div><div className="strong">Day {String(day.n).padStart(2, '0')} · {day.title}</div></div>
+              <span className="sub">{p.schedule}</span></div>
+            <p className="pb-goal"><b>Goal</b> {day.goal}</p>
+            <div className="pb-blocks">{day.blocks.map(([t, x]) => <div key={t} className={/huddle/i.test(x) ? 'pb-huddle' : /^lunch/i.test(x) ? 'pb-lunch' : ''}><b>{t}</b><span>{x}</span></div>)}</div>
+            <div className="pb-out"><div><b>Day-end outcome</b><span>{day.outcome}</span></div><div><b>Evidence</b><span>{day.evidence}</span></div></div>
+            <label className="check" style={{ marginTop: 10 }}>
+              <input type="checkbox" checked={done.has(playbookDayStep(day.n))} disabled={busy} onChange={(e) => toggle(day.n, e.target.checked)} />
+              <div><div className="check-t">I’ve finished Day {day.n} and my coach signed off the evidence</div>{done.get(playbookDayStep(day.n)) && <div className="sub">{stamp(done.get(playbookDayStep(day.n))!)}</div>}</div>
+            </label>
+          </div>
+        )}
+        <details className="pb-more"><summary>What success looks like</summary>
+          <div className="pb-rows">{p.checkpoints.map(([k, v]) => <div key={k}><b>{k}</b><span>{v}</span></div>)}</div></details>
+        <details className="pb-more"><summary>Daily cadence &amp; tools</summary>
+          <ul className="pb-list">{p.cadence.map((t) => <li key={t}>{t}</li>)}</ul><p className="sub"><b>Primary tools:</b> {p.tools}</p></details>
+        <details className="pb-more"><summary>Week 3 readiness &amp; coach sign-off</summary>
+          <p className="sub">{p.week3.intro}</p>
+          <div className="pb-rows">{p.week3.standards.map(([k, v]) => <div key={k}><b>{k}</b><span>{v}</span></div>)}</div>
+          <div className="pay-k" style={{ margin: '12px 0 6px' }}>Day 10 readiness scorecard</div>
+          <ul className="pb-list pb-checks">{p.scorecard.map((t) => <li key={t}>{t}</li>)}</ul>
+          <div className="pay-k" style={{ margin: '12px 0 6px' }}>Readiness decision</div>
+          <div className="pb-rows">{p.decisions.map(([k, v]) => <div key={k}><b>{k}</b><span>{v}</span></div>)}</div></details>
+        <details className="pb-more"><summary>Program boundaries</summary>
+          <ul className="pb-list">{p.boundaries.map((t) => <li key={t}>{t}</li>)}</ul>{p.version && <p className="sub">{p.version}</p>}</details>
+      </div>
+    </section>
+  )
+}
+
+/** The sandbox's shared practice logins (no client data behind them), from the agency's own records. */
+function SandboxLoginList({ s }: { s: SandboxLogins }) {
+  return (
+    <div className="sbx">
+      <div className="pay-k" style={{ margin: '12px 0 6px' }}>Practice logins: use any one</div>
+      {s.note && <div className="sbx-note">{s.note}</div>}
+      <div className="sbx-grid">{s.logins.map((l) => <div key={l.user}><span>User ID</span><b>{l.user}</b><span>Password</span><b>{l.password}</b></div>)}</div>
+    </div>
+  )
+}
+
+function TaskStep({ n, step, done, uid, onDone, extra }: { n: number; step: OnboardingStep; done?: Progress; uid: string; onDone: () => void; extra?: React.ReactNode }) {
   const { me } = useAuth()
   const [busy, setBusy] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -158,6 +231,7 @@ function TaskStep({ n, step, done, uid, onDone }: { n: number; step: OnboardingS
             <div className="ob-links">{step.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer"><b>{l.label}</b><small>{l.url.replace(/^https:\/\//, '').replace(/\/$/, '')}</small></a>)}</div>
           </>
         )}
+        {extra}
         {kind === 'upload' ? (
           <div className="row-actions" style={{ marginTop: 12, alignItems: 'center', flexWrap: 'wrap' }}>
             <input ref={file} type="file" accept="application/pdf,image/*" style={{ display: 'none' }} onChange={async (e) => {
@@ -277,7 +351,7 @@ function HandbookAdmin({ handbook, onDone }: { handbook: Handbook | null; onDone
             const f = e.target.files?.[0]; e.target.value = ''
             if (!f || !me) return
             setBusy('Uploading and reading the handbook…')
-            try { await uploadHandbook(f, me.agency_id); onDone() } catch (err) { alert('Upload failed: ' + String((err as Error)?.message || err)) } finally { setBusy('') }
+            try { const r = await uploadHandbook(f, me.agency_id); if (!r.read) alert('The handbook is uploaded and new hires can download it. Its text couldn’t be read here, so “ask the handbook” questions won’t have it.'); onDone() } catch (err) { alert('Upload failed: ' + String((err as Error)?.message || (err as { error?: string })?.error || err)) } finally { setBusy('') }
           }} />
           <button className="btn-primary" disabled={!!busy} onClick={() => file.current?.click()}>{busy || (handbook ? 'Replace handbook' : 'Upload handbook (PDF)')}</button>
         </div>
