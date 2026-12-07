@@ -1,10 +1,11 @@
-// The Daily Huddle Report's one-day video (settings in src/lib/huddleVideo.ts): for the configured person only, on the
-// configured day only, once that day. It tries to play with sound; if the browser blocks that it plays muted with a
+// The Daily Huddle Report's one-day video (settings in src/lib/huddleVideo.ts): for the configured person only, when they
+// open the page on the configured day inside the time window (checked as the page opens, so it never pops up over a
+// page that was already open), once that day. It tries to play with sound; if the browser blocks that it plays muted with a
 // "Tap for sound" button. Closing it (×, Esc or the backdrop) remembers the day in localStorage.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../auth'
-import { HUDDLE_VIDEO, huddleVideoKey, huddleVideoToday } from '../lib/huddleVideo'
+import { HUDDLE_VIDEO, huddleVideoKey, huddleVideoToday, huddleVideoWindow } from '../lib/huddleVideo'
 import clip from '../assets/huddle/shannon-huddle-2026-12-07.mp4'
 
 const seen = (day: string) => { try { return localStorage.getItem(huddleVideoKey(day)) === '1' } catch { return false } }
@@ -12,10 +13,9 @@ const seen = (day: string) => { try { return localStorage.getItem(huddleVideoKey
 export default function HuddleVideo() {
   // the person really signed in (not someone an owner is viewing as)
   const { realMe } = useAuth()
-  const day = huddleVideoToday()
-  const due = !!realMe && realMe.user_id === HUDDLE_VIDEO.userId && day === HUDDLE_VIDEO.day && !seen(day)
-  const [open, setOpen] = useState(due)
-  useEffect(() => { if (due) setOpen(true) }, [due])
+  const [day] = useState(huddleVideoToday)
+  // decided once, as the page opens
+  const [open, setOpen] = useState(() => !!realMe && realMe.user_id === HUDDLE_VIDEO.userId && huddleVideoWindow() && !seen(day))
   if (!open) return null
   return <VideoModal onClose={() => { try { localStorage.setItem(huddleVideoKey(day), '1') } catch { /* private mode */ } setOpen(false) }} />
 }
