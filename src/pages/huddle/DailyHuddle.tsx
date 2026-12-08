@@ -225,7 +225,7 @@ function Huddle({ D }: { D: PerfData }) {
 
         <section className="hd-col2">
           <div className="ts-feed ts-calls">
-            <p className="ts-h">📞 Phone activity <span>Ricochet{callRows.length && !callRows.some((c) => c.source === 'webhook') ? ' · from lead activity' : ''}</span></p>
+            <p className="ts-h">📞 Phone activity <span>Ricochet{callRows.length && !callRows.some((c) => c.source === 'webhook') ? ' · call history' : ''}</span></p>
             {!phone.data ? <p className="ts-none">Loading calls…</p> : <PhoneActivity calls={callRows} texts={texts} vms={vms} label={week ? whenDate : 'on ' + whenDate} />}
           </div>
           {!week ? <GoalRace day={day} title={day === today ? 'Goal race' : 'How everyone did on their goals'} /> : <GoalsBoard goals={goals.data || []} callsOf={callsOf} revenueOf={(n) => sales.filter((x) => samePerson(x.producer, n)).reduce((t, x) => t + (Number(x.premium) || 0), 0)}
@@ -294,21 +294,32 @@ function PhoneActivity({ calls, texts, vms, label }: { calls: Call[]; texts: { a
   const sent = texts.filter((t) => t.direction !== 'inbound').length, unheard = vms.filter((v) => v.heard === false).length
   const chips = <div className="ts-chips hd-phone-chips"><span title={`${sent} sent · ${texts.length - sent} received`}>💬 {texts.length} text{texts.length === 1 ? '' : 's'}</span><span title={unheard ? `${unheard} not heard yet` : ''}>📮 {vms.length} voicemail{vms.length === 1 ? '' : 's'}{unheard ? ` · ${unheard} new` : ''}</span></div>
   if (!calls.length) return <><p className="ts-none">No calls from Ricochet {label}.</p>{chips}</>
-  // talk time shows once calls carry their length (the call webhook's do; the API sync's when Ricochet sends it)
+  // time on calls shows once calls carry their length (the call webhook's, and the API sync's from Ricochet's Call
+  // History Report, which has every call's length from 12/7/2026 on)
   const timed = calls.some((c) => c.talk_sec != null || c.duration_sec != null)
-  const by: Record<string, { out: number; inb: number; talk: number }> = {}
-  let talk = 0
+  const by: Record<string, { out: number; inb: number; talk: number; n: number }> = {}
+  let talk = 0, untimed = 0
   calls.forEach((c) => {
-    const k = callAgent(c.agent), r = (by[k] = by[k] || { out: 0, inb: 0, talk: 0 }), t = Number(c.talk_sec ?? c.duration_sec ?? 0)
+    const k = callAgent(c.agent), r = (by[k] = by[k] || { out: 0, inb: 0, talk: 0, n: 0 }), len = c.talk_sec ?? c.duration_sec, t = Number(len ?? 0)
     if (c.direction === 'inbound') r.inb++; else r.out++
+    if (len == null) untimed++; else { r.n++ }
     r.talk += t; talk += t
   })
   const rows = Object.entries(by).sort((a, b) => (a[0] === UNANSWERED ? 1 : 0) - (b[0] === UNANSWERED ? 1 : 0) || b[1].out + b[1].inb - (a[1].out + a[1].inb))
+  const ms = (s: number) => { const m = Math.floor(s / 60), x = Math.round(s % 60); return m ? `${m}m ${String(x).padStart(2, '0')}s` : `${x}s` }
   return (<>
     {chips}
-    {timed && <p className="hd-sum">{hm(talk)} talk time</p>}
+    {timed && <p className="hd-sum">{hm(talk)} on calls</p>}
     <HBars keys={[{ k: 'o', label: 'Outbound', color: SERIES.a }, { k: 'i', label: 'Inbound', color: SERIES.b }]} fmt={(n) => String(n)}
-      rows={rows.map(([n, r]) => ({ label: n === UNANSWERED ? n : n.split(' ')[0], parts: { o: r.out, i: r.inb }, note: timed ? `${hm(r.talk)} talk` : undefined }))} />
+      rows={rows.map(([n, r]) => ({ label: n === UNANSWERED ? n : n.split(' ')[0], parts: { o: r.out, i: r.inb }, note: timed ? `${hm(r.talk)} on calls` : undefined }))} />
+    {timed && <div className="tbl-wrap hd-calltime"><table className="hd-tbl">
+      <thead><tr><th>Who</th><th className="r">Calls</th><th className="r">⏱ Time</th><th className="r">Avg</th></tr></thead>
+      <tbody>{rows.map(([n, r]) => (
+        <tr key={n}><td className="strong">{n === UNANSWERED ? n : n.split(' ')[0]}</td><td className="r">{r.out + r.inb}</td>
+          <td className="r strong">{r.n ? hm(r.talk) : '—'}</td><td className="r">{r.n ? ms(r.talk / r.n) : '—'}</td></tr>
+      ))}</tbody>
+    </table></div>}
+    {timed && untimed > 0 && <p className="hd-foot">{untimed} call{untimed === 1 ? '' : 's'} from before 12/7 have no length in Ricochet's data, so time on calls counts only the calls that do.</p>}
   </>)
 }
 

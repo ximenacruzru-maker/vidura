@@ -5,6 +5,7 @@
 // picked. It refreshes every minute; TV mode hides the menu and fills the screen. Team Chat is the other tab. The
 // board shows no client names, since a screen in the office can be seen by walk-ins.
 import GoalRace from '../components/GoalRace'
+import { RunningChart } from './executive/parts'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
@@ -19,11 +20,10 @@ import { supabase } from '../lib/supabase'
 import { loadTeamToday, teamPeople, tidyName, type TeamPerson } from '../lib/teamToday'
 import { bestCalls, callAgent, UNANSWERED } from '../lib/ricochet'
 import { HBars, SERIES } from '../components/BoardCharts'
-import { BoardBoost, BreakingNews, useBoardNews } from '../components/BoardToday'
+import { BoardBoost } from '../components/BoardToday'
 import IncomingCalls from '../components/IncomingCalls'
 import { useTvMode } from '../lib/tvMode'
 import { useAsync } from '../lib/useAsync'
-import { RunningChart } from './executive/parts'
 import Chat from './Chat'
 import './executive/executive.css'
 
@@ -45,6 +45,8 @@ async function loadBoard(day: string) {
 }
 
 /** seconds as "1h 05m" or "12m" */
+/** 65 → "1m 05s" */
+const ms = (s: number) => { const m = Math.floor(s / 60), x = Math.round(s % 60); return m ? `${m}m ${String(x).padStart(2, '0')}s` : `${x}s` }
 const hm = (s: number) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m` }
 const talkOf = (calls: Call[]) => calls.reduce((t, c) => t + Number(c.talk_sec ?? c.duration_sec ?? 0), 0)
 const clock = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' })
@@ -109,7 +111,6 @@ export function TeamBoard() {
   const [now, setNow] = useState(clock())
   const [tv, setTv] = useTvMode()
   const { data, error } = useAsync(() => loadBoard(day), [day, tick])
-  const news = useBoardNews(day, tick)
   const [at, setAt] = useState('')
   useEffect(() => { if (data) setAt(clock()) }, [data])
   // a fresh read every minute, and the clock
@@ -145,7 +146,7 @@ export function TeamBoard() {
 
   const people = data ? teamPeople(data.team) : null
   if (!data) return <div className="ts ts-arc">{head}<p className="ts-wait">{error ? 'Team Space couldn’t load: ' + ((error as Error).message || 'try again') : 'Loading…'}</p></div>
-  if (!people) return <div className="ts ts-arc">{head}<p className="ts-wait">Team Space shows the day once Declara can read it (the owner, admins and whoever runs the work queue).</p></div>
+  if (!people) return <div className="ts ts-arc">{head}<p className="ts-wait">Team Space shows the day once Declara can read it (the owner, admins, whoever runs the work queue, and anyone given the Team Space board).</p></div>
   const d = data.team.d!, edit = can(me, 'work_manager')
   const again = () => setTick((n) => n + 1)
   const when = isToday ? 'today' : new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
@@ -169,9 +170,13 @@ export function TeamBoard() {
 
   // calls by person (Ricochet names matched to the team the same way as everything else), and who's on a call now
   const owner = (n: string | null) => people.find((p) => p.mine(n)) || null
-  const tally = new Map<string, { name: string; out: number; inb: number; talk: number; agent?: Agent }>()
-  const row = (name: string) => { const t = tally.get(name) || { name, out: 0, inb: 0, talk: 0 }; tally.set(name, t); return t }
-  data.calls.forEach((c) => { const t = row(owner(c.agent)?.name || callAgent(c.agent)); if (c.direction === 'inbound') t.inb++; else t.out++; t.talk += Number(c.talk_sec ?? c.duration_sec ?? 0) })
+  const tally = new Map<string, { name: string; out: number; inb: number; talk: number; n: number; agent?: Agent }>()
+  const row = (name: string) => { const t = tally.get(name) || { name, out: 0, inb: 0, talk: 0, n: 0 }; tally.set(name, t); return t }
+  data.calls.forEach((c) => {
+    const t = row(owner(c.agent)?.name || callAgent(c.agent)), len = c.talk_sec ?? c.duration_sec
+    if (c.direction === 'inbound') t.inb++; else t.out++
+    if (len != null) { t.talk += Number(len); t.n++ }
+  })
   // talk time, once Ricochet gives each call's length
   const timed = data.calls.some((c) => c.talk_sec != null || c.duration_sec != null)
   const talkAll = talkOf(data.calls)
@@ -213,9 +218,19 @@ export function TeamBoard() {
       {head}
       <IncomingCalls on={isToday} />
       <DayStrip day={day} today={today} onPick={setDay} tick={tick} />
-      <BreakingNews news={news} pinned={isToday} />
+      {/* time on calls by person (in place of the news strip): Ricochet's Call History Report gives each call's length,
+          from 12/7/2026 on */}
+      {data.calls.length > 0 && <div className="ts-feed ts-ct">
+        <p className="ts-h">⏱ Time on calls {when} <span>{timed ? `${hm(talkAll)} total · ` : ''}{data.calls.length} calls · Ricochet</span></p>
+        {timed && board.some((t) => t.n) ? <div className="ts-ct-grid">
+          {[...board].sort((a, b) => (a.name === UNANSWERED ? 1 : 0) - (b.name === UNANSWERED ? 1 : 0) || b.talk - a.talk).map((t) => (
+            <div key={t.name} className="ts-ct-p"><span>{t.name === UNANSWERED ? t.name : t.name.split(' ')[0]}</span><b>{t.n ? hm(t.talk) : '—'}</b>
+              <em>{t.out + t.inb} call{t.out + t.inb === 1 ? '' : 's'}{t.n ? ` · avg ${ms(t.talk / t.n)}` : ''}</em></div>
+          ))}
+        </div> : <p className="ts-none">Ricochet has no call lengths for that day (they start 12/7/2026).</p>}
+      </div>}
       {closing}
-      {/* the top: the charts and who sold what today (the news is only in the red strip) */}
+      {/* the top: the charts and who sold what today */}
       <div className="ts-top4">
           <div className="ts-feed ts-calls">
             <p className="ts-h">📞 Calls {when} <span>{data.calls.length ? `${data.calls.length}${timed ? ` · ${hm(talkAll)} talk` : ''} · Ricochet` : 'Ricochet'}{isToday && synced ? ` · synced ${new Date(synced).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' })}` : ''}</span></p>
@@ -305,7 +320,7 @@ export default function TeamSpace() {
   const { me } = useAuth()
   const { pathname } = useLocation()
   const go = useNavigate()
-  const board = can(me, 'work_manager'), chat = can(me, 'chat')
+  const board = can(me, 'work_manager') || can(me, 'team_space'), chat = can(me, 'chat')
   const tab = pathname.endsWith('/chat') || !board ? 'chat' : 'board'
   return (
     <>
