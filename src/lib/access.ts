@@ -16,6 +16,7 @@ export const SECTIONS: { key: string; label: string; note: string }[] = [
   { key: 'commissions_only', label: 'My Commissions only', note: 'For an SDR who should see nothing but their own commissions: every other page is hidden except Farmers University and their Settings. Turning it on switches the other sections off' },
   { key: 'commission_sheet', label: 'Commission sheet (payroll)', note: 'For whoever runs payroll: a Commissions tab to download each 21st payday’s sheet — every producer’s commission and every SDR’s bonus. No hours, pay rates or salaries' },
   { key: 'dashboard', label: 'Executive Dashboard & Daily Huddle (new hire)', note: 'Lets a new hire open the Executive Dashboard and the Daily Huddle Report during onboarding. Everyone else on staff already has them' },
+  { key: 'team_space', label: 'Team Space board', note: 'Sees the Team Space board the way admins do (the day, calls, sales and what everyone is up to), read-only: no editing anyone’s focus or who’s out' },
   { key: 'work_manager', label: 'Runs the work queue', note: 'Sees every work item and assigns them to anyone; everyone else sees only the work assigned to them (admins see all)' },
 ]
 

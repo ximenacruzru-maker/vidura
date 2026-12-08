@@ -3425,3 +3425,14 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .sbx-grid div { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); font-size: 13px; }
 .sbx-grid span { color: var(--muted); }
 .sbx-grid b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; user-select: all; }
+
+/* time on calls tables (Team Space, Daily Huddle) */
+.hd-calltime { margin-top: 10px; }
+.hd-calltime td, .hd-calltime th { white-space: nowrap; }
+.ts-ct { margin-bottom: clamp(8px, .8vw, 14px); }
+.ts-ct .ts-h { margin-bottom: 8px; }
+.ts-ct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: clamp(6px, .6vw, 12px); }
+.ts-ct-p { display: grid; gap: 2px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); min-width: 0; }
+.ts-ct-p span { font-weight: 800; font-size: clamp(13px, .9vw, 18px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-ct-p b { font-size: clamp(20px, 1.6vw, 34px); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ts-ct-p em { font-style: normal; font-size: clamp(11.5px, .75vw, 15px); color: rgba(255, 255, 255, .7); white-space: nowrap; }

@@ -100,7 +100,7 @@ function Gate() {
           {(can(me, 'resources') || can(me, 'passwords')) && <Route path="/resources" element={<Resources />} />}
           {can(me, 'resources') && <Route path="/sales-flow" element={<SalesFlow />} />}
           {can(me, 'work') && <Route path="/work" element={<WorkQueue />} />}
-          {(can(me, 'chat') || can(me, 'work_manager')) && <Route path="/team" element={<TeamSpace />} />}
+          {(can(me, 'chat') || can(me, 'work_manager') || can(me, 'team_space')) && <Route path="/team" element={<TeamSpace />} />}
           {can(me, 'chat') && <Route path="/team/chat" element={<TeamSpace />} />}
           {/* Team Chat is a tab of Team Space now */}
           {can(me, 'chat') && <Route path="/chat" element={<Navigate to="/team/chat" replace />} />}
