@@ -6,7 +6,8 @@
 //     and was talked, when Ricochet's call action carries it), one row per call
 //   * ricochet_texts  — each text sent or received (who, when, which way), from the same lead activity
 //   * ricochet_voicemails — each voicemail on Ricochet's voicemail list (when, for whom, heard or not)
-// Ricochet has no call-log endpoint, so the calls come from the leads, newest-called first: each lead lists the calls
+// Today's calls come from Ricochet's Call History Report (every call, with how long it lasted). Earlier days (a backfill)
+// come from the leads, newest-called first: each lead lists the calls
 // on it (`actions`, outbound_call / incoming_call, with the user and the time). Reading stops at the first lead last
 // called before the day asked for. Ricochet keeps only a lead's most recent actions, so the sync runs every minute and
 // every call is kept the first time it's seen. No phone numbers, client names or message text are stored.
@@ -133,9 +134,46 @@ Deno.serve(async (req) => {
       }
       if (!leads.length || (lastDated && lastDated.slice(0, 10) < from)) break;
     }
+    // today's calls come from Ricochet's Call History Report (/api/v4/reports/call_history), the same list as the
+    // report in Ricochet: every call, with its length (duration_in_seconds), newest first, 50 a page. It only covers
+    // today, so earlier days (a `from` backfill) keep the calls read from the leads. When the report reads, it replaces
+    // today's lead-based calls, which miss some calls and carry no length. If it fails, the lead-based calls stay.
+    let history = 0;
+    try {
+      const hist = new Map<string, Record<string, unknown>>();
+      let done = false;
+      for (let page = 1; page <= 60 && !done; page++) {
+        const c = (await get(`/api/v4/reports/call_history?page=${page}`))?.data?.calls;
+        const list = (c?.data || []) as any[];
+        for (const x of list) {
+          const at = wall(x.call_date);
+          if (!at || x.id == null) continue;
+          if (at.slice(0, 10) < today) { done = true; break; }
+          const uid = x.user_id == null || Number(x.user_id) === 0 ? null : Number(x.user_id);
+          const call_id = `hist:${x.id}`;
+          hist.set(call_id, {
+            agency_id: A, call_id, day: at.slice(0, 10), started_at: utc(at),
+            agent: uid != null ? names.get(uid) || String(x.agent_name || "").trim() || `Ricochet user ${uid}` : "Unassigned",
+            ricochet_user_id: uid, direction: /inbound/i.test(String(x.call_type || "")) ? "inbound" : "outbound", call_type: x.call_type || null,
+            lead_id: x.lead_id == null ? null : String(x.lead_id), source: "api",
+            duration_sec: secs(x.duration_in_seconds) ?? secs(x.Duration), talk_sec: null,
+            raw: { call_type: x.call_type || null, call_status: x.call_status || null, missed: !!Number(x.missed), transferred: !!Number(x.transferred), from: "call_history" },
+          });
+        }
+        if (!list.length || !c?.last_page || page >= Number(c.last_page)) done = true;
+      }
+      for (const k of [...calls.keys()]) if (String(calls.get(k)!.day) === today) calls.delete(k);
+      for (const [k, v] of hist) calls.set(k, v);
+      history = hist.size;
+    } catch (e) { history = -1; console.error("call history report:", (e as Error).message || e); }
     const rows = [...calls.values()];
     for (let i = 0; i < rows.length; i += 500) {
       const { error } = await db.from("ricochet_calls").upsert(rows.slice(i, i + 500), { onConflict: "agency_id,call_id" });
+      if (error) throw error;
+    }
+    // once the report's calls are in, today's lead-based calls (written by earlier runs) go, so no call counts twice
+    if (history >= 0) {
+      const { error } = await db.from("ricochet_calls").delete().eq("agency_id", A).eq("day", today).eq("source", "api").like("call_id", "api:%");
       if (error) throw error;
     }
     const tx = [...texts.values()];
@@ -161,7 +199,7 @@ Deno.serve(async (req) => {
       if (vrows.length) { const { error } = await db.from("ricochet_voicemails").upsert(vrows, { onConflict: "agency_id,vm_id" }); if (error) throw error; }
       vms = vrows.length;
     } catch (_) { /* the voicemail list is optional */ }
-    return json({ ok: true, from, agents: agents.length, onCall: agents.filter((x: any) => /on.?phone|on.?call/i.test(x.status || "")).length, calls: rows.length, timed: rows.filter((r) => r.duration_sec != null || r.talk_sec != null).length, texts: tx.length, voicemails: vms, pages });
+    return json({ ok: true, from, agents: agents.length, onCall: agents.filter((x: any) => /on.?phone|on.?call/i.test(x.status || "")).length, calls: rows.length, timed: rows.filter((r) => r.duration_sec != null || r.talk_sec != null).length, history, texts: tx.length, voicemails: vms, pages });
   } catch (e) {
     return json({ ok: false, error: (e as Error).message || String(e) }, 502);
   }
