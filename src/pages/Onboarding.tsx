@@ -5,7 +5,7 @@ import { agencyName, isAdmin } from '../lib/data'
 import { issuedAt, mdy, todayPacific } from '../lib/format'
 import { askHandbook, downloadHandbook, getHandbook, uploadHandbook, type Handbook, type Qa } from '../lib/handbook'
 import { getPlaybook, getSandbox, playbookDayStep, type Playbook, type SandboxLogins } from '../lib/playbook'
-import { HANDBOOK_STEP, ONBOARDING, ONBOARDING_DAYS, REQUIRED_STEPS, SANDBOX_STEP, WELCOME, getProgress, uploadCertificate, markStep, type OnboardingStep, type Progress } from '../lib/onboarding'
+import { HANDBOOK_STEP, ONBOARDING, ONBOARDING_DAYS, REQUIRED_STEPS, SALES_LAB_STEP, SANDBOX_STEP, WELCOME, getProgress, uploadCertificate, markStep, type OnboardingStep, type Progress } from '../lib/onboarding'
 import { supabase } from '../lib/supabase'
 import { getReference, openDoc, type Doc } from '../lib/books'
 import { useAsync } from '../lib/useAsync'
@@ -65,9 +65,10 @@ export default function Onboarding({ onProgress, preview }: { onProgress?: () =>
       <HandbookStep n={1} handbook={data.handbook} done={done.get(HANDBOOK_STEP)} uid={uid} onDone={bump} />
       {ONBOARDING.map((s, i) => <TaskStep key={s.key} n={i + 2} step={s} done={done.get(s.key)} uid={uid} onDone={bump} />)}
       {data.playbook && <PlaybookStep n={ONBOARDING.length + 2} p={data.playbook} done={done} uid={uid} onDone={bump} />}
-      <TaskStep n={ONBOARDING.length + (data.playbook ? 3 : 2)} step={SANDBOX_STEP} done={done.get(SANDBOX_STEP.key)} uid={uid} onDone={bump} extra={data.sandbox ? <SandboxLoginList s={data.sandbox} /> : null} />
+      <TaskStep n={ONBOARDING.length + (data.playbook ? 3 : 2)} step={SALES_LAB_STEP} done={done.get(SALES_LAB_STEP.key)} uid={uid} onDone={bump} />
+      <TaskStep n={ONBOARDING.length + (data.playbook ? 4 : 3)} step={SANDBOX_STEP} done={done.get(SANDBOX_STEP.key)} uid={uid} onDone={bump} extra={data.sandbox ? <SandboxLoginList s={data.sandbox} /> : null} />
       <section className={'panel ob-step' + (done.has(HANDBOOK_STEP) ? '' : ' ob-locked')}>
-        <div className="ob-num">{ONBOARDING.length + (data.playbook ? 4 : 3)}</div>
+        <div className="ob-num">{ONBOARDING.length + (data.playbook ? 5 : 4)}</div>
         <div className="ob-body">
           <div className="ob-h"><div className="strong">Farmers University</div>
             <span className={'pill ' + (done.has(HANDBOOK_STEP) ? 'pill-blue' : 'pill-muted')}>{done.has(HANDBOOK_STEP) ? 'Unlocked' : 'Locked'}</span></div>

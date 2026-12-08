@@ -4,7 +4,7 @@ import { FolioProvider } from './components/FolioPicker'
 import Layout from './components/Layout'
 import { Loading } from './components/ui'
 import ChangePassword from './pages/ChangePassword'
-import { can, commissionsOnly, seesDashboard, seesNumbers } from './lib/access'
+import { can, commissionsOnly, seesDashboard } from './lib/access'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { getClientFile } from './lib/client'
 
@@ -78,7 +78,7 @@ function Gate() {
             <Route key={p} path={p} element={can(me, 'performance') ? null : <Navigate to="/today" replace />} />)}
           {/* the Executive Dashboard and the Daily Huddle Report: everyone on staff (the owner and admins open the dashboard at /) */}
           {seesDashboard(me) && <Route path="/dashboard" element={<ExecutiveDashboard />} />}
-          {seesNumbers(me) && <Route path="/sales" element={<DailyHuddle />} />}
+          {seesDashboard(me) && <Route path="/sales" element={<DailyHuddle />} />}
           {can(me, 'performance') && <Route path="/sales-kpis" element={<SalesKPIs />} />}
           {can(me, 'performance') && <Route path="/reports" element={<Reports />} />}
           {can(me, 'performance') && <Route path="/commissions" element={<Reports open="commissions" />} />}

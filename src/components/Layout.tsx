@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { can, commissionsOnly, producerPath, ROLE_LABEL, seesDashboard, seesNumbers } from '../lib/access'
+import { can, commissionsOnly, producerPath, ROLE_LABEL, seesDashboard } from '../lib/access'
 import { agencyName } from '../lib/data'
 import { bookLabel, getAccounts, getBookPolicies, type Account, type BookPolicy } from '../lib/books'
 import { money0 } from '../lib/format'
@@ -57,7 +57,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     // the owner's page is his Space (the team's day); everyone else's is the Hunter Goal Scoreboard
     { to: '/today', label: me?.role === 'owner' ? `${(me?.display_name || '').split(' ')[0]}’s Space` : 'Hunter Goal Scoreboard', icon: 'today', show: !trainee },
     { to: '/work', label: 'Work & Tickets', icon: 'tickets', show: c('work') },
-    { to: '/sales', label: 'Daily Huddle Report', icon: 'pulse', show: seesNumbers(me), also: ['/huddle', '/legacy-sales', '/sales-kpis'] },
+    { to: '/sales', label: 'Daily Huddle Report', icon: 'pulse', show: seesDashboard(me), also: ['/huddle', '/legacy-sales', '/sales-kpis'] },
     { to: '/pay', label: 'My Pay', icon: 'dollar', show: me?.role !== 'owner' && !trainee },
     { to: '/my-commissions', label: 'My Commissions', icon: 'sales', show: me?.role === 'sdr' || me?.role === 'va' },
     { h: 'Sales', sec: 'Performance', fold: true },
