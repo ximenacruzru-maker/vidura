@@ -1,9 +1,10 @@
 // TV mode for a board (Team Space, the Daily Huddle Report): the menu and top bar hidden and the page full screen, for
-// the big screen in the office. Esc, or leaving full screen, ends it.
-import { useEffect, useState } from 'react'
+// the big screen in the office. Esc, or leaving full screen, ends it. A board can start in TV mode from its link
+// (Team Space: #/team?tv=1), so a smart TV's bookmark opens straight onto the board.
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 
-export function useTvMode() {
-  const [tv, setTv] = useState(false)
+export function useTvMode(initial = false) {
+  const [tv, setTv] = useState(initial)
   useEffect(() => {
     document.body.classList.toggle('tv', tv)
     if (tv && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
@@ -13,4 +14,36 @@ export function useTvMode() {
     return () => { document.removeEventListener('fullscreenchange', off); document.body.classList.remove('tv') }
   }, [tv])
   return [tv, setTv] as const
+}
+
+/** In TV mode, shrink a board so all of it fits on the screen at once (a TV remote can't scroll): the board is zoomed
+ *  down by just enough, and widened to match, so it fills the screen edge to edge. Runs again when the window changes
+ *  size (a TV browser going full screen) and whenever `key` changes (the board's data refreshing). */
+export function useFitToScreen(ref: RefObject<HTMLElement | null>, on: boolean, key: unknown) {
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const clear = () => { el.style.removeProperty('zoom'); el.style.removeProperty('width'); el.style.removeProperty('min-height') }
+    if (!on) { clear(); return }
+    let raf = 0
+    const fit = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        clear()
+        const vw = document.documentElement.clientWidth, vh = window.innerHeight
+        let z = 1
+        // the board reflows once it's wider, so settle in a few passes
+        for (let i = 0; i < 4; i++) {
+          const h = el.getBoundingClientRect().height
+          if (h <= vh + 1) break
+          z = Math.max(0.4, z * (vh / h))
+          el.style.setProperty('zoom', String(z)); el.style.setProperty('width', `${vw / z}px`); el.style.setProperty('min-height', `${vh / z}px`)
+        }
+      })
+    }
+    fit()
+    const late = window.setTimeout(fit, 1500) // after images and fonts settle
+    window.addEventListener('resize', fit)
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(late); window.removeEventListener('resize', fit); clear() }
+  }, [ref, on, key])
 }
