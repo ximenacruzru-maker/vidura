@@ -3442,13 +3442,16 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 body.tv { overflow: hidden; }
 body.tv .ts-fit { padding: clamp(18px, 2vw, 40px) clamp(22px, 2.4vw, 48px); }
 body.tv .ts-fit .ts-days { display: none; }
-body.tv .ts-fit .ts-top4 { height: auto; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.1fr); }
-/* on the TV the running-total chart is left out, so the numbers around it get the room */
-body.tv .ts-fit .ts-top4 .ts-run { display: none; }
+body.tv .ts-fit .ts-top4 { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* on the TV the board keeps what reads from across the room, so it can be drawn bigger: the running-total chart, the
+   two-week day strip, the calls-by-person bars (Time on calls has each person's calls, and each person's card shows
+   whether they're on a call) and the GIF / quote are left out */
+body.tv .ts-fit .ts-top4 .ts-run, body.tv .ts-fit .ts-cal, body.tv .ts-fit .ts-top4 .ts-calls, body.tv .ts-fit .ts-side { display: none; }
+/* everyone's card in one row across the screen (the wins recap is left out on the TV, like the news) */
+body.tv .ts-fit .ts-low { grid-template-columns: minmax(0, 1fr); }
 body.tv .ts-fit .ts-top4 > * { overflow: visible; }
 body.tv .ts-fit .ts-top4 .ts-calls .bc-hbars { max-height: none; overflow: visible; }
-body.tv .ts-fit .ts-low { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
 body.tv .ts-fit .ts-low .ts-grid, body.tv .ts-fit .ts-low .ts-side { max-height: none; min-height: 0; overflow: visible; }
-body.tv .ts-fit .ts-grid { grid-template-columns: repeat(var(--ts-cols, 4), minmax(0, 1fr)); }
+body.tv .ts-fit .ts-grid { grid-template-columns: repeat(var(--ts-n, 4), minmax(0, 1fr)); }
 body.tv .snowpal { display: none; }
 body.tv .ts-fit .ts-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }

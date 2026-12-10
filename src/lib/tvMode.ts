@@ -16,9 +16,10 @@ export function useTvMode(initial = false) {
   return [tv, setTv] as const
 }
 
-/** In TV mode, shrink a board so all of it fits on the screen at once (a TV remote can't scroll): the board is zoomed
- *  down by just enough, and widened to match, so it fills the screen edge to edge. Runs again when the window changes
- *  size (a TV browser going full screen) and whenever `key` changes (the board's data refreshing). */
+/** In TV mode, size a board so all of it fits on the screen at once and fills it (a TV remote can't scroll): the board
+ *  is zoomed (down when it's taller than the screen, up when there's room, so it reads from across the office) and
+ *  widened or narrowed to match, so it fills the screen edge to edge. Runs again when the window changes size (a TV
+ *  browser going full screen) and whenever `key` changes (the board's data refreshing). */
 export function useFitToScreen(ref: RefObject<HTMLElement | null>, on: boolean, key: unknown) {
   useLayoutEffect(() => {
     const el = ref.current
@@ -30,15 +31,19 @@ export function useFitToScreen(ref: RefObject<HTMLElement | null>, on: boolean, 
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
         clear()
+        el.style.setProperty('min-height', '0px') // measure the board's own height, not the screen-high minimum
         const vw = document.documentElement.clientWidth, vh = window.innerHeight
+        const set = (z: number) => { el.style.setProperty('zoom', String(z)); el.style.setProperty('width', `${vw / z}px`) }
+        const height = () => el.getBoundingClientRect().height
+        // the board reflows as its width changes, so settle in a few passes, then make sure it isn't taller than the screen
         let z = 1
-        // the board reflows once it's wider, so settle in a few passes
-        for (let i = 0; i < 4; i++) {
-          const h = el.getBoundingClientRect().height
-          if (h <= vh + 1) break
-          z = Math.max(0.4, z * (vh / h))
-          el.style.setProperty('zoom', String(z)); el.style.setProperty('width', `${vw / z}px`); el.style.setProperty('min-height', `${vh / z}px`)
+        for (let i = 0; i < 6; i++) {
+          const h = height(), next = Math.min(2, Math.max(0.4, z * (vh / h)))
+          if (Math.abs(next - z) < 0.004) break
+          z = next; set(z)
         }
+        for (let i = 0; i < 8 && height() > vh + 1; i++) { z = Math.max(0.4, z * 0.97); set(z) }
+        el.style.setProperty('min-height', `${vh / z}px`)
       })
     }
     fit()

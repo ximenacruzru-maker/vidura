@@ -273,7 +273,7 @@ export function TeamBoard() {
       <div className="ts-low">
         <section className="ts-people" aria-label="What everyone is up to">
           <p className="ts-h">What everyone {isToday ? 'is up to' : 'did'} <span>{inToday.length} in{out.length ? ` · ${out.map((p) => p.name.split(' ')[0]).join(' & ')} out` : ''}</span></p>
-          <div className="ts-grid" style={{ '--ts-cols': people.length <= 5 ? Math.max(1, people.length) : Math.ceil(people.length / 2) } as React.CSSProperties}>
+          <div className="ts-grid" style={{ '--ts-n': Math.max(1, Math.min(8, people.length)) } as React.CSSProperties}>
             {people.map((p) => {
               const t = tally.get(p.name), n = t ? t.out + t.inb : 0, a = agentOf(p), ph = phone(a)
               // the day in chips, not sentences
