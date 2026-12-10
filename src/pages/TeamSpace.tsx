@@ -6,7 +6,7 @@
 // board shows no client names, since a screen in the office can be seen by walk-ins.
 import GoalRace from '../components/GoalRace'
 import { RunningChart } from './executive/parts'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { FocusPick, OutToggle } from '../components/TeamToday'
@@ -22,7 +22,7 @@ import { bestCalls, callAgent, UNANSWERED } from '../lib/ricochet'
 import { HBars, SERIES } from '../components/BoardCharts'
 import { BoardBoost } from '../components/BoardToday'
 import IncomingCalls from '../components/IncomingCalls'
-import { useTvMode } from '../lib/tvMode'
+import { useFitToScreen, useTvMode } from '../lib/tvMode'
 import { useAsync } from '../lib/useAsync'
 import Chat from './Chat'
 import './executive/executive.css'
@@ -109,8 +109,11 @@ export function TeamBoard() {
   const [day, setDay] = useState(today)
   const [tick, setTick] = useState(0)
   const [now, setNow] = useState(clock())
-  const [tv, setTv] = useTvMode()
+  // TV mode: a smart TV's bookmark of #/team?tv=1 opens straight onto it, and the whole board is fitted to the screen
+  const [tv, setTv] = useTvMode(new URLSearchParams(useLocation().search).has('tv'))
   const { data, error } = useAsync(() => loadBoard(day), [day, tick])
+  const boardRef = useRef<HTMLDivElement>(null)
+  useFitToScreen(boardRef, tv, data)
   const [at, setAt] = useState('')
   useEffect(() => { if (data) setAt(clock()) }, [data])
   // a fresh read every minute, and the clock
@@ -145,8 +148,8 @@ export function TeamBoard() {
   )
 
   const people = data ? teamPeople(data.team) : null
-  if (!data) return <div className="ts ts-arc">{head}<p className="ts-wait">{error ? 'Team Space couldn’t load: ' + ((error as Error).message || 'try again') : 'Loading…'}</p></div>
-  if (!people) return <div className="ts ts-arc">{head}<p className="ts-wait">Team Space shows the day once Declara can read it (the owner, admins, whoever runs the work queue, and anyone given the Team Space board).</p></div>
+  if (!data) return <div ref={boardRef} className="ts ts-arc">{head}<p className="ts-wait">{error ? 'Team Space couldn’t load: ' + ((error as Error).message || 'try again') : 'Loading…'}</p></div>
+  if (!people) return <div ref={boardRef} className="ts ts-arc">{head}<p className="ts-wait">Team Space shows the day once Declara can read it (the owner, admins, whoever runs the work queue, and anyone given the Team Space board).</p></div>
   const d = data.team.d!, edit = can(me, 'work_manager')
   const again = () => setTick((n) => n + 1)
   const when = isToday ? 'today' : new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
@@ -214,7 +217,7 @@ export function TeamBoard() {
   ) : null
 
   return (
-    <div className="ts ts-fit ts-arc">
+    <div ref={boardRef} className="ts ts-fit ts-arc">
       {head}
       <IncomingCalls on={isToday} />
       <DayStrip day={day} today={today} onPick={setDay} tick={tick} />
@@ -270,7 +273,7 @@ export function TeamBoard() {
       <div className="ts-low">
         <section className="ts-people" aria-label="What everyone is up to">
           <p className="ts-h">What everyone {isToday ? 'is up to' : 'did'} <span>{inToday.length} in{out.length ? ` · ${out.map((p) => p.name.split(' ')[0]).join(' & ')} out` : ''}</span></p>
-          <div className="ts-grid">
+          <div className="ts-grid" style={{ '--ts-cols': people.length <= 5 ? Math.max(1, people.length) : Math.ceil(people.length / 2) } as React.CSSProperties}>
             {people.map((p) => {
               const t = tally.get(p.name), n = t ? t.out + t.inb : 0, a = agentOf(p), ph = phone(a)
               // the day in chips, not sentences

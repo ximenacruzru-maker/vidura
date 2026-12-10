@@ -3429,10 +3429,26 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 /* time on calls tables (Team Space, Daily Huddle) */
 .hd-calltime { margin-top: 10px; }
 .hd-calltime td, .hd-calltime th { white-space: nowrap; }
-.ts-ct { margin-bottom: clamp(8px, .8vw, 14px); }
+
 .ts-ct .ts-h { margin-bottom: 8px; }
 .ts-ct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: clamp(6px, .6vw, 12px); }
 .ts-ct-p { display: grid; gap: 2px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); min-width: 0; }
 .ts-ct-p span { font-weight: 800; font-size: clamp(13px, .9vw, 18px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ts-ct-p b { font-size: clamp(20px, 1.6vw, 34px); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ts-ct-p em { font-style: normal; font-size: clamp(11.5px, .75vw, 15px); color: rgba(255, 255, 255, .7); white-space: nowrap; }
+/* Team Space on a smart TV (TV mode): the whole board on one screen. Nothing scrolls inside it (a remote can't scroll);
+   useFitToScreen zooms it down to fit instead. The layout is the big-screen one whatever size the TV's browser reports,
+   with a margin for TVs that crop the picture's edges, and the day controls (for a mouse) are hidden. */
+body.tv { overflow: hidden; }
+body.tv .ts-fit { padding: clamp(18px, 2vw, 40px) clamp(22px, 2.4vw, 48px); }
+body.tv .ts-fit .ts-days { display: none; }
+body.tv .ts-fit .ts-top4 { height: auto; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.1fr); }
+/* on the TV the running-total chart is left out, so the numbers around it get the room */
+body.tv .ts-fit .ts-top4 .ts-run { display: none; }
+body.tv .ts-fit .ts-top4 > * { overflow: visible; }
+body.tv .ts-fit .ts-top4 .ts-calls .bc-hbars { max-height: none; overflow: visible; }
+body.tv .ts-fit .ts-low { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
+body.tv .ts-fit .ts-low .ts-grid, body.tv .ts-fit .ts-low .ts-side { max-height: none; min-height: 0; overflow: visible; }
+body.tv .ts-fit .ts-grid { grid-template-columns: repeat(var(--ts-cols, 4), minmax(0, 1fr)); }
+body.tv .snowpal { display: none; }
+body.tv .ts-fit .ts-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
