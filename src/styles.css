@@ -3442,7 +3442,9 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 body.tv { overflow: hidden; }
 body.tv .ts-fit { padding: clamp(18px, 2vw, 40px) clamp(22px, 2.4vw, 48px); }
 body.tv .ts-fit .ts-days { display: none; }
-body.tv .ts-fit .ts-top4 { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.1fr); }
+body.tv .ts-fit .ts-top4 { height: auto; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.1fr); }
+/* on the TV the running-total chart is left out, so the numbers around it get the room */
+body.tv .ts-fit .ts-top4 .ts-run { display: none; }
 body.tv .ts-fit .ts-top4 > * { overflow: visible; }
 body.tv .ts-fit .ts-top4 .ts-calls .bc-hbars { max-height: none; overflow: visible; }
 body.tv .ts-fit .ts-low { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
