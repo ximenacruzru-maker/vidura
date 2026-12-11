@@ -16,8 +16,13 @@ export async function getSpins(from = WHEEL_FROM): Promise<Spin[]> {
   return (data || []) as Spin[]
 }
 
-/** did a person reach every goal in effect for them on each day from `from` to `to` */
-export async function goalDays(name: string, from: string, to: string): Promise<{ day: string; met: boolean }[]> {
+/** A spin needs both goals: a calls goal and a premium goal set for the day, and both reached (reaching just one goal,
+ *  or setting only one, isn't enough). The server's spin_bonus_wheel checks the same. */
+export const spinEarned = (calls: number, callGoal: number | null | undefined, premium: number, premGoal: number | null | undefined) =>
+  callGoal != null && Number(callGoal) > 0 && premGoal != null && Number(premGoal) > 0 && calls >= Number(callGoal) && premium >= Number(premGoal)
+
+/** did a person reach every goal in effect for them on each day from `from` to `to` (met), and did they earn a spin (spin) */
+export async function goalDays(name: string, from: string, to: string): Promise<{ day: string; met: boolean; spin: boolean; set: boolean }[]> {
   if (to < from) return []
   const [goals, calls, sales] = await Promise.all([
     effectiveGoals(from, to).then((g) => g.filter((x) => x.name === name)).catch(() => []),
@@ -28,14 +33,15 @@ export async function goalDays(name: string, from: string, to: string): Promise<
   return goals.map((g) => {
     const c = calls.filter((x) => x.day === g.day && samePerson(x.agent, name)).reduce((t, x) => t + (Number(x.calls) || 0), 0)
     const p = sales.filter((x) => x.sale_date === g.day && samePerson(x.producer, name)).reduce((t, x) => t + (Number(x.premium) || 0), 0)
-    return { day: g.day, met: (g.calls != null || g.revenue != null) && (g.calls == null || c >= g.calls) && (g.revenue == null || p >= g.revenue) }
+    return { day: g.day, set: g.calls != null || g.revenue != null, met: (g.calls != null || g.revenue != null) && (g.calls == null || c >= g.calls) && (g.revenue == null || p >= g.revenue),
+      spin: spinEarned(c, g.calls, p, g.revenue) }
   })
 }
 
 /** the days a person has earned a spin and not spun yet (oldest first) */
 export async function spinsOwed(name: string, today: string, spins: Spin[]): Promise<string[]> {
   const done = new Set(spins.filter((s) => samePerson(s.name, name)).map((s) => s.day))
-  return (await goalDays(name, WHEEL_FROM, addDays(today, -1))).filter((d) => d.met && !done.has(d.day)).map((d) => d.day).sort()
+  return (await goalDays(name, WHEEL_FROM, addDays(today, -1))).filter((d) => d.spin && !done.has(d.day)).map((d) => d.day).sort()
 }
 
 export async function spinWheel(day: string): Promise<{ prize: string; already: boolean }> {
@@ -60,7 +66,7 @@ export async function markPaid(id: number, paid: boolean) {
   if (error) throw new Error(error.message)
 }
 
-export interface TeamDay { name: string; day: string; set: boolean; met: boolean; calls: number; callGoal: number | null; premium: number; premGoal: number | null }
+export interface TeamDay { name: string; day: string; set: boolean; met: boolean; spin: boolean; calls: number; callGoal: number | null; premium: number; premGoal: number | null }
 /** everyone's goals against what they did on each day from `from` to `to` (one read of the goals, calls and sales) */
 export async function teamGoalDays(from: string, to: string): Promise<TeamDay[]> {
   if (to < from) return []
@@ -75,6 +81,6 @@ export async function teamGoalDays(from: string, to: string): Promise<TeamDay[]>
     const p = sales.filter((x) => x.sale_date === g.day && samePerson(x.producer, g.name)).reduce((t, x) => t + (Number(x.premium) || 0), 0)
     const set = g.calls != null || g.revenue != null
     return { name: g.name, day: g.day, set, calls: c, callGoal: g.calls, premium: p, premGoal: g.revenue == null ? null : Number(g.revenue),
-      met: set && (g.calls == null || c >= g.calls) && (g.revenue == null || p >= Number(g.revenue)) }
+      met: set && (g.calls == null || c >= g.calls) && (g.revenue == null || p >= Number(g.revenue)), spin: spinEarned(c, g.calls, p, g.revenue) }
   })
 }

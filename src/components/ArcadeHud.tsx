@@ -75,7 +75,7 @@ export default function ArcadeHud() {
       // PROMOTED since the last visit; MISSION PASSED once today's goals are all reached; PLAYER 1 READY on the first visit of the day
       const s = store(), mine = s[name] || {}, { lv } = levelOf(p.xp)
       if (mine.lv && lv > mine.lv) setToast({ t: 'PROMOTED!', s: `Level ${lv} · you’re now ${rankOf(lv)}. Next stop: ${DREAM[Math.min(DREAM.length - 1, lv)].t}.`, k: 'up' })
-      else if (p.done && mine.mission !== today) { setToast({ t: 'MISSION PASSED', s: 'Every quest cleared today · RESPECT + · your bonus wheel spin unlocks tomorrow 🎡', k: 'win' }); mine.mission = today }
+      else if (p.done && mine.mission !== today) { setToast({ t: 'MISSION PASSED', s: 'Every quest cleared today · RESPECT + · hit both a calls and a premium goal and the bonus wheel spin unlocks tomorrow 🎡', k: 'win' }); mine.mission = today }
       else if (mine.day !== today) setToast({ t: 'PLAYER 1 READY', s: p.quests ? `Today’s missions: ${p.quests}` : owner ? 'The agency is the mission. Build the empire.' : 'Set today’s missions on your Hunter Goal Scoreboard.' })
       s[name] = { ...mine, lv, day: today }; keep(s)
     })
