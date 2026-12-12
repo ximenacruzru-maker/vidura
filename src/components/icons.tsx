@@ -1,3 +1,6 @@
+import { useTheme } from '../lib/theme'
+import { ICON_ART, XMAS_ART } from '../lib/xmasArt'
+
 // Outline icons from the original sidebar.
 const P: Record<string, string> = {
   today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -26,6 +29,9 @@ const P: Record<string, string> = {
   pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   game: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/>',
 }
+/** In the Christmas theme the menu's icons are hand-painted ornaments (lib/xmasArt.ts); otherwise the outline icon. */
 export function Icon({ name, width = 1.4 }: { name: string; width?: number }) {
+  const art = useTheme() === 'christmas' ? ICON_ART[name] : undefined
+  if (art) return <img className="ico-art" src={XMAS_ART[art]} alt="" aria-hidden="true" draggable={false} />
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: P[name] || P.reports }} />
 }

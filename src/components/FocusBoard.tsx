@@ -7,6 +7,7 @@ import { useRetentionTotals } from './RetentionWeek'
 import { MyCallList, callStats, getCallItems, groupLists, finished } from '../pages/CallLists'
 import { todayPacific } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { SeasonEmoji } from './SeasonIcon'
 
 const firstOf = (n: string) => n.trim().split(/\s+/)[0] || ''
 const longDate = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
@@ -30,11 +31,11 @@ export default function FocusBoard({ name }: { name: string }) {
       {festive && <div className="fb-lights" aria-hidden="true" />}
       <div className="ts-head">
         <div>
-          <p className="hd-kick">{festive ? '🎄 ' : ''}{firstOf(name)}’s renewal calls</p>
+          <p className="hd-kick">{festive ? <><SeasonEmoji e="🎄" /> </> : ''}{firstOf(name)}’s renewal calls</p>
           <p className="hd-title">{longDate(today)}</p>
           <p className="ts-date">Your renewal calls{lists.length ? ` · ${lists.map((l) => l.name).join(', ')}` : ''}</p>
         </div>
-        {festive && <div className="fb-xmas-count" aria-label={`${toXmas} days to Christmas`}><b>{toXmas}</b><span>{toXmas === 1 ? 'day' : 'days'} to Christmas 🎁</span></div>}
+        {festive && <div className="fb-xmas-count" aria-label={`${toXmas} days to Christmas`}><b>{toXmas}</b><span>{toXmas === 1 ? 'day' : 'days'} to Christmas <SeasonEmoji e="🎁" /></span></div>}
       </div>
 
       <div className="ts-kpis">

@@ -3455,3 +3455,125 @@ body.tv .ts-fit .ts-low .ts-grid, body.tv .ts-fit .ts-low .ts-side { max-height:
 body.tv .ts-fit .ts-grid { grid-template-columns: repeat(var(--ts-n, 4), minmax(0, 1fr)); }
 body.tv .snowpal { display: none; }
 body.tv .ts-fit .ts-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+/* ==========================================================================================================
+   Christmas · moodboard 106 (src/assets/christmas/MANIFEST.md): hand-painted ornaments for the menu and the key
+   emoji, gilded cards with a holly-bow corner, crimson-velvet buttons with a gold star, a pine-garland header and
+   a luminous emerald-and-gold sign-in card. Applies only while the Christmas theme is on; later rules here win
+   over the earlier Christmas block. Palette: emerald #0E2619 / #143322, antique gold #E8C15A, crimson #B8292F,
+   ivory #F7F1E3.
+   ========================================================================================================== */
+/* the ornaments themselves (components/icons.tsx, components/SeasonIcon.tsx) */
+.ico-art { width: 1.15em; height: 1.15em; object-fit: contain; flex: none; display: inline-block; vertical-align: middle; }
+.xm-art { display: inline-block; vertical-align: -.28em; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
+.nav button .ico-art, .logout .ico-art { width: 27px; height: 27px; margin: -5px -2px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); transition: transform .2s ease, filter .2s ease; }
+.bnav-b .ico-art { width: 27px; height: 27px; margin: -3px 0; }
+.cpx .ico-art { width: 20px; height: 20px; }
+.rs-k span i .xm-art { vertical-align: -.42em; margin-right: 3px; }
+html[data-theme="christmas"] .nav button:hover:not(.active) .ico-art, html[data-theme="christmas"] .logout:hover .ico-art { transform: scale(1.1) rotate(-3deg); filter: drop-shadow(0 0 7px rgba(232, 193, 90, .7)); }
+html[data-theme="christmas"] .nav button { transition: background .2s ease, box-shadow .2s ease, color .2s ease; }
+html[data-theme="christmas"] .nav button:hover:not(.active) { background: linear-gradient(90deg, rgba(232, 193, 90, .14), rgba(232, 193, 90, .03)); color: #FFF3CF; }
+html[data-theme="christmas"] .nav button.active { background: linear-gradient(180deg, #C2323A 0%, #B8292F 50%, #8E1D22 100%); color: #FFF8EC;
+  box-shadow: inset 0 0 0 1px #E8C15A, inset 0 1px 0 rgba(246, 222, 148, .4), 0 0 18px rgba(232, 193, 90, .28); }
+html[data-theme="christmas"] .nav button.active .ico-art { filter: drop-shadow(0 0 8px rgba(246, 222, 148, .95)); }
+html[data-theme="christmas"] .bnav-b.open .ico-art { filter: drop-shadow(0 0 7px rgba(246, 222, 148, .9)); }
+
+/* section headers: an ornament each */
+html[data-theme="christmas"] .nav-h::before { width: 30px; height: 30px; margin: -2px 0; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
+html[data-theme="christmas"] .nav-h { color: #F6DE94; letter-spacing: .02em; }
+html[data-theme="christmas"] .nav-h[data-sec="Workspace"]::before { background-image: url('./assets/christmas/icon-star.webp'); }
+html[data-theme="christmas"] .nav-h[data-sec="Performance"]::before { background-image: url('./assets/christmas/icon-wheel.webp'); }
+html[data-theme="christmas"] .nav-h[data-sec="Agency Management"]::before { background-image: url('./assets/christmas/icon-executive.webp'); }
+html[data-theme="christmas"] .nav-h[data-sec="Team Development"]::before { background-image: url('./assets/christmas/card-corner.webp'); }
+html[data-theme="christmas"] .side { box-shadow: inset -1px 0 0 rgba(232, 193, 90, .4), inset -6px 0 18px rgba(0, 0, 0, .25); }
+html[data-theme="christmas"] .side-foot { padding-bottom: 12px; background: none; }
+
+/* the header: the pine-and-berry garland banner behind the top bar, a gilded rule beneath (its own bokeh replaces the light string) */
+html[data-theme="christmas"] .topbar { background: linear-gradient(180deg, rgba(10, 29, 19, .2), rgba(10, 29, 19, .5)), url('./assets/christmas/banner-header.webp') center 40% / cover no-repeat, #0E2619;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+html[data-theme="christmas"] .topbar::before { height: 2px; background: linear-gradient(90deg, transparent, #A8842F 8%, #E8C15A 30%, #F6DE94 50%, #E8C15A 70%, #A8842F 92%, transparent); }
+html[data-theme="christmas"] .topbar::after { content: none; }
+html[data-theme="christmas"] .page { padding-top: 14px; }
+html[data-theme="christmas"] .gq { box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+html[data-theme="christmas"] .hd-av { background: radial-gradient(circle at 35% 30%, #1F4A33, #0E2619); }
+
+/* buttons: crimson velvet with a gold edge and a star; gilded outline; gold links */
+html[data-theme="christmas"] .btn-primary { position: relative; background: linear-gradient(180deg, #C8333A 0%, #B8292F 48%, #8E1D22 100%); color: #FFF8EC;
+  border: 1px solid #E8C15A; text-shadow: 0 1px 0 rgba(0, 0, 0, .35); letter-spacing: .01em;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, .35), inset 0 -2px 0 rgba(0, 0, 0, .22), 0 4px 14px rgba(126, 26, 31, .45);
+  transition: box-shadow .2s ease, filter .2s ease, transform .12s ease; }
+html[data-theme="christmas"] .btn-primary:hover:not(:disabled) { filter: brightness(1.07);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, .45), inset 0 -2px 0 rgba(0, 0, 0, .22), 0 0 0 3px rgba(232, 193, 90, .25), 0 6px 20px rgba(184, 41, 47, .55); }
+html[data-theme="christmas"] .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+html[data-theme="christmas"] .btn-primary:focus-visible { outline: 2px solid #F6DE94; outline-offset: 2px; }
+html[data-theme="christmas"] .btn-primary:not(.tsync-now)::after { content: ''; position: absolute; top: -9px; right: -8px; width: 22px; height: 22px; pointer-events: none;
+  background: url('./assets/christmas/btn-accent.webp') center / contain no-repeat; filter: drop-shadow(0 0 4px rgba(246, 222, 148, .85)); transition: transform .3s ease; }
+html[data-theme="christmas"] .btn-primary:hover:not(:disabled)::after { transform: rotate(45deg) scale(1.12); }
+html[data-theme="christmas"] .btn-primary:disabled::after { opacity: .45; }
+html[data-theme="christmas"] :where(.btn-ghost) { background: linear-gradient(180deg, rgba(232, 193, 90, .09), rgba(232, 193, 90, .02)), #143322; color: #F6DE94;
+  border: 1px solid rgba(232, 193, 90, .55); box-shadow: inset 0 1px 0 rgba(246, 222, 148, .12); transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, color .2s ease; }
+html[data-theme="christmas"] :where(.btn-ghost):hover:not(:disabled) { border-color: #E8C15A; background: rgba(232, 193, 90, .16); color: #FFF3CF; box-shadow: 0 0 12px rgba(232, 193, 90, .25); }
+html[data-theme="christmas"] :where(.linkbtn) { color: #E8C15A; text-underline-offset: 3px; text-decoration-color: rgba(232, 193, 90, .5); }
+html[data-theme="christmas"] :where(.linkbtn):hover { color: #F6DE94; }
+
+/* badges: jewel tones with a fine gold edge */
+html[data-theme="christmas"] :where(.pill, .chip) { border: 1px solid rgba(232, 193, 90, .4); letter-spacing: .02em; }
+html[data-theme="christmas"] :where(.pill-good) { background: rgba(79, 194, 122, .16); color: #A6EDBF; border-color: rgba(79, 194, 122, .5); }
+html[data-theme="christmas"] :where(.pill-warn) { background: rgba(232, 193, 90, .16); color: #F6DE94; border-color: rgba(232, 193, 90, .6); }
+html[data-theme="christmas"] :where(.pill-bad) { background: rgba(184, 41, 47, .3); color: #FFC2BC; border-color: rgba(212, 49, 47, .65); }
+html[data-theme="christmas"] :where(.pill-blue) { background: rgba(232, 193, 90, .12); color: #F6DE94; }
+html[data-theme="christmas"] :where(.pill-muted) { background: rgba(247, 241, 227, .06); color: #B9CDBF; border-color: rgba(185, 205, 191, .3); }
+html[data-theme="christmas"] :where(.chip) { background: #173A28; color: #F7F1E3; }
+html[data-theme="christmas"] :where(.chip):hover { border-color: #E8C15A; color: #F6DE94; }
+
+/* tabs */
+html[data-theme="christmas"] .tabs button { background: #143322; border-color: rgba(232, 193, 90, .35); color: #D9CBA8; transition: border-color .2s ease, color .2s ease; }
+html[data-theme="christmas"] .tabs button:hover:not(.on) { border-color: #E8C15A; color: #F6DE94; }
+html[data-theme="christmas"] .tabs button.on, html[data-theme="christmas"] .ts-tabs button.on { background: linear-gradient(180deg, #C8333A, #8E1D22); border-color: #E8C15A; color: #FFF8EC;
+  box-shadow: inset 0 0 0 1px rgba(246, 222, 148, .5), 0 0 12px rgba(184, 41, 47, .4); }
+html[data-theme="christmas"] .ts-tabs { background: #0E2619; border-color: rgba(232, 193, 90, .4); }
+html[data-theme="christmas"] .set-tabs { border-bottom-color: rgba(232, 193, 90, .3); }
+html[data-theme="christmas"] .set-tabs button.on { color: #F6DE94; border-bottom-color: #E8C15A; }
+
+/* cards: deep emerald, a double gold hairline and the gilded holly-bow corner */
+html[data-theme="christmas"] .panel { border: 1px solid rgba(232, 193, 90, .22); }
+html[data-theme="christmas"] .tile, html[data-theme="christmas"] .xd .sc {
+  background: radial-gradient(120% 90% at 0% 0%, rgba(232, 193, 90, .1), transparent 55%), linear-gradient(180deg, #17402A, #11301F);
+  border: 1px solid rgba(232, 193, 90, .6); border-top: 1px solid rgba(232, 193, 90, .6);
+  box-shadow: inset 0 0 0 3px rgba(14, 38, 25, .85), inset 0 0 0 4px rgba(232, 193, 90, .22), 0 10px 28px rgba(0, 0, 0, .35); }
+html[data-theme="christmas"] .tile::after, html[data-theme="christmas"] .xd .sc::after { top: -12px; right: -10px; width: 50px; height: 50px;
+  background: url('./assets/christmas/card-corner.webp') center / contain no-repeat; transform: rotate(10deg); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
+html[data-theme="christmas"] .fb-xmas .ts-k::after { top: -12px; right: -10px; width: 44px; height: 44px; background: url('./assets/christmas/card-corner.webp') center / contain no-repeat; transform: rotate(10deg); }
+html[data-theme="christmas"] .hgx-q-i .xm-art { width: 1.4em; height: 1.4em; }
+html[data-theme="christmas"] .hgx-title .xm-art { width: 1.35em; height: 1.35em; vertical-align: -.35em; filter: drop-shadow(0 0 6px rgba(246, 222, 148, .55)); }
+
+/* the mascot: the painted snowman, in the app's corner and on the sign-in screen */
+html[data-theme="christmas"] .snowpal { width: 58px; }
+html[data-theme="christmas"] .snowpal img { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .45)); }
+html[data-theme="christmas"] .login-snow { width: min(12vw, 140px); }
+
+/* sign-in: the evergreen frame full-bleed, with a luminous emerald-and-gold card in its dark centre */
+html[data-theme="christmas"] .login { background: radial-gradient(ellipse 34% 46% at 50% 50%, rgba(8, 22, 14, .55), transparent 72%), url('./assets/christmas/login-bg.webp') center / cover no-repeat, #0E2619; }
+html[data-theme="christmas"] .login-card { position: relative; color: #F7F1E3; background: linear-gradient(180deg, rgba(25, 66, 44, .9), rgba(14, 38, 25, .94));
+  border: 1px solid rgba(232, 193, 90, .8);
+  box-shadow: inset 0 0 0 5px rgba(14, 38, 25, .85), inset 0 0 0 6px rgba(232, 193, 90, .35), 0 0 70px rgba(232, 193, 90, .2), 0 26px 64px rgba(0, 0, 0, .6); }
+html[data-theme="christmas"] .login-card::before, html[data-theme="christmas"] .login-card::after { content: ''; position: absolute; top: -20px; width: 64px; height: 64px; pointer-events: none;
+  background: url('./assets/christmas/card-corner.webp') center / contain no-repeat; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .5)); }
+html[data-theme="christmas"] .login-card::before { left: -20px; transform: rotate(-12deg) scaleX(-1); }
+html[data-theme="christmas"] .login-card::after { right: -20px; transform: rotate(12deg); }
+html[data-theme="christmas"] .login-sub, html[data-theme="christmas"] .login-card label { color: #E8C15A; }
+html[data-theme="christmas"] .login-card input { background: rgba(247, 241, 227, .97); color: #1E2A20; border-color: rgba(232, 193, 90, .6); }
+html[data-theme="christmas"] .login-card input:focus { outline: 2px solid #E8C15A; }
+html[data-theme="christmas"] .login-logo { box-shadow: 0 0 0 1px rgba(232, 193, 90, .6), 0 8px 24px rgba(0, 0, 0, .45); }
+html[data-theme="christmas"] .login-err { color: #FFB3AE; }
+
+@media (max-width: 900px) {
+  html[data-theme="christmas"] .page { padding-top: 16px; }
+  html[data-theme="christmas"] .side-foot { padding-bottom: 12px; }
+  html[data-theme="christmas"] .login-card::before, html[data-theme="christmas"] .login-card::after { width: 48px; height: 48px; top: -14px; }
+  html[data-theme="christmas"] .login-card::before { left: -10px; }
+  html[data-theme="christmas"] .login-card::after { right: -10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="christmas"] .nav button .ico-art, html[data-theme="christmas"] .btn-primary, html[data-theme="christmas"] .btn-primary::after { transition: none; }
+}

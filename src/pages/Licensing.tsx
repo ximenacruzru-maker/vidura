@@ -20,6 +20,7 @@ interface Punch { id: number; name: string; work_date: string; start_time: strin
 
 // the clock math lives with the payroll math, so timesheets, Office Payroll, My Pay and the report PDFs agree
 import { clock, workedMinutes } from '../lib/payrollCalc'
+import { SeasonEmoji } from '../components/SeasonIcon'
 export { clock, workedMinutes }
 const hm = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`
 
@@ -73,7 +74,7 @@ export default function Licensing() {
           </div></div>
           <div className="ts-kpis rs-kpis hr-kpis">{tabs.map((t) => (
             <button key={t.key} type="button" className={'ts-k rs-k' + (tab === t.key ? ' hero on' : '') + (BOX[t.key].warn ? ' warn' : '')} aria-pressed={tab === t.key} onClick={() => open(t.key)}>
-              <span><i aria-hidden="true">{BOX[t.key].icon}</i> {t.label}</span>
+              <span><i aria-hidden="true"><SeasonEmoji e={BOX[t.key].icon} size="2.4em" /></i> {t.label}</span>
               {BOX[t.key].n ? <b>{BOX[t.key].n}</b> : <b className="rs-dash">›</b>}
               <em>{BOX[t.key].note}</em>
               <u className="rs-go">{tab === t.key ? 'Open below ↓' : 'Open ›'}</u>
@@ -82,7 +83,7 @@ export default function Licensing() {
         </div>
       ) : <PageHead kicker="Team Development" title="Licensing" />}
       <div ref={below} className="rs-below">
-        {admin && tab && <div className="rs-h"><h2>{BOX[tab].icon} {label}</h2><button type="button" className="btn-ghost" onClick={() => { setTab(null); setParams((p) => { p.delete('tab'); return p }, { replace: true }); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }}>↑ Back to HR</button></div>}
+        {admin && tab && <div className="rs-h"><h2><SeasonEmoji e={BOX[tab].icon} /> {label}</h2><button type="button" className="btn-ghost" onClick={() => { setTab(null); setParams((p) => { p.delete('tab'); return p }, { replace: true }); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }}>↑ Back to HR</button></div>}
         {tab === 'licenses' && <Licenses admin={admin} />}
         {tab === 'time' && admin && <Timesheets />}
         {tab === 'staff' && admin && <StaffRates />}
