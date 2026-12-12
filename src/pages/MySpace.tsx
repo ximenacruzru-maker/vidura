@@ -33,6 +33,9 @@ export default function MySpace() {
   const first = (me?.display_name || '').split(' ')[0]
   const [reload, setReload] = useState(0)
   const [newItem, setNewItem] = useState('')
+  // the owner's Space: who earned the weekly bonus (Money-Making Monday) shows on Mondays only; other days it folds to one line
+  const monday = new Date(today + 'T12:00:00Z').getUTCDay() === 1
+  const [showBonus, setShowBonus] = useState(false)
   const owner = me?.role === 'owner'
   // who has a commission to aim for (the same roles the commissions function pays)
   const earnsCommission = ['producer', 'protege', 'sdr', 'admin'].includes(me?.role || '')
@@ -121,7 +124,7 @@ export default function MySpace() {
     <>
       {/* the owner's Space opens on Agency goals (Team Space has its own page); everyone else's is the Hunter Goal
           Scoreboard */}
-      {owner ? <>{head}<AgencyGoals /><FolioBonuses owner={me?.producer_name || me?.display_name || ''} /><WheelBoard /><RetentionWeek /><TeamCallLists /></> : <>{incentiveDay(today) ? <GoalHero name={me?.producer_name || me?.display_name || ''} /> : <LifePromoBanner />}{head}<MyGoals name={me?.producer_name || me?.display_name || ''} commission={earnsCommission} pipeline={questPipe} /><BonusWheel name={me?.producer_name || me?.display_name || ''} /><DreamBoard name={me?.producer_name || me?.display_name || ''} /><AgencyGoals /></>}
+      {owner ? <>{head}<AgencyGoals />{monday || showBonus ? <FolioBonuses owner={me?.producer_name || me?.display_name || ''} /> : <p className="sub" style={{ margin: '0 0 12px' }}>Who earned the weekly bonus shows here on Mondays · <button className="linkbtn" onClick={() => setShowBonus(true)}>open it now</button></p>}<WheelBoard /><RetentionWeek /><TeamCallLists /></> : <>{incentiveDay(today) ? <GoalHero name={me?.producer_name || me?.display_name || ''} /> : <LifePromoBanner />}{head}<MyGoals name={me?.producer_name || me?.display_name || ''} commission={earnsCommission} pipeline={questPipe} /><BonusWheel name={me?.producer_name || me?.display_name || ''} /><DreamBoard name={me?.producer_name || me?.display_name || ''} /><AgencyGoals /></>}
       {/* the team's reports stay on the owner's Space; the Hunter Goal Scoreboard leads with the goals */}
       {owner && <ReportsMemo />}
       {listOnRetention ? <p className="sub" style={{ margin: '0 0 12px' }}>Your 30/60/90 renewal calls are on <Link to="/retention">Retention ›</Link></p> : <MyCallList name={me?.producer_name || me?.display_name || ''} />}
