@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import { samePerson } from '../lib/goals'
 import { addDays, mdy, money0, todayPacific } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { SeasonEmoji } from './SeasonIcon'
 
 const COLORS = ['#ffd23f', '#14e6c8', '#2f5bff', '#ff7a45', '#39ff88']
 const ICON: Record<string, string> = { '$5 cash': '💵', '$10 cash': '💵', '$25 cash': '💰', 'Lunch on Shannon': '🍔', 'Surprise gift': '🎁' }
@@ -62,7 +63,7 @@ export default function BonusWheel({ name }: { name: string }) {
   return (
     <section className="hgx bw" aria-label="Bonus wheel">
       <div className="hgx-head">
-        <div><p className="hgx-kick">BONUS ROUND · HIT YOUR CALLS AND PREMIUM GOALS, SPIN TOMORROW</p><h2 className="hgx-title">🎡 WHEEL OF BONUSES</h2></div>
+        <div><p className="hgx-kick">BONUS ROUND · HIT YOUR CALLS AND PREMIUM GOALS, SPIN TOMORROW</p><h2 className="hgx-title"><SeasonEmoji e="🎡" /> WHEEL OF BONUSES</h2></div>
         {owed.length > 0 && <div className="hgx-score"><span>SPINS</span><b>{owed.length}</b></div>}
       </div>
       <div className="bw-body">
@@ -95,7 +96,7 @@ export function BonusPayouts() {
   const owed = spins.filter((s) => !s.paid)
   const toggle = async (s: Spin) => { try { await markPaid(s.id, !s.paid); setTick((n) => n + 1) } catch (e: any) { alert(e?.message || e) } }
   return (
-    <div className="hgx-board"><div className="hgx-board-h"><p className="hgx-plan-k">🎡 BONUS WHEEL PAYOUTS · {owed.length} TO PAY</p></div>
+    <div className="hgx-board"><div className="hgx-board-h"><p className="hgx-plan-k"><SeasonEmoji e="🎡" /> BONUS WHEEL PAYOUTS · {owed.length} TO PAY</p></div>
       <div className="tbl-wrap"><table className="hgx-tbl">
         <thead><tr><th>Who</th><th>Prize</th><th>Goals reached</th><th>Spun</th><th>Paid</th></tr></thead>
         <tbody>{spins.slice(0, 40).map((s) => (
@@ -147,7 +148,7 @@ export function WheelBoard() {
   return (
     <section className="hgx bw wb" aria-label="Bonus wheel: who earns a spin">
       <div className="hgx-head">
-        <div><p className="hgx-kick">BONUS ROUND · CALLS GOAL + PREMIUM GOAL REACHED = ONE SPIN THE NEXT DAY</p><h2 className="hgx-title">🎡 WHO EARNS A SPIN</h2></div>
+        <div><p className="hgx-kick">BONUS ROUND · CALLS GOAL + PREMIUM GOAL REACHED = ONE SPIN THE NEXT DAY</p><h2 className="hgx-title"><SeasonEmoji e="🎡" /> WHO EARNS A SPIN</h2></div>
         <div className="hgx-head-r">
           <label className="wb-day"><span>Day</span><input type="date" className="fld" value={day} min={WHEEL_FROM} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
           <div className="hgx-score" title="Spins earned and not spun yet, every day so far"><span>WAITING</span><b>{waiting.length}</b></div>

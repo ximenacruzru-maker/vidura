@@ -13,6 +13,7 @@ import { FARMERS_RATES, revenueLine } from '../lib/perf/farmersRevenue'
 import { mdy, money0, todayPacific } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
+import { SeasonEmoji } from './SeasonIcon'
 
 const FARMERS = /farmers|foremost/i
 
@@ -79,7 +80,7 @@ export default function AgencyGoals() {
           {owner && <Meter label="Agency revenue · only you see this" icon="🏦" value={d.revenue} goal={gRev || null} fmt={money0}
             foot={<>{gRev ? word(d.revenue, gRev) : 'Farmers commission to the agency'} · <button type="button" className="hgx-link" onClick={() => setRev(gRev ? String(gRev) : '')}>{gRev ? 'change goal' : 'set a goal'}</button></>} />}
           <div className="hgx-q">
-            <div className="hgx-q-l"><span className="hgx-q-i" aria-hidden="true">🏆</span><span>Commission goals</span></div>
+            <div className="hgx-q-l"><span className="hgx-q-i" aria-hidden="true"><SeasonEmoji e="🏆" /></span><span>Commission goals</span></div>
             <div className="hgx-q-v"><b>{rows.filter((r) => r.reached).length}</b><span>/ {rows.length} reached</span></div>
             <div className="hgx-q-s">{rows.length ? 'producers who reached their goal' : 'No producer has set one yet'}</div>
           </div>
@@ -101,7 +102,7 @@ export default function AgencyGoals() {
             <div className="hgx-q-s">{d.life ? 'Bonus points! Every life policy counts big.' : 'First life sale of the folio is up for grabs'}</div>
           </div>
           <div className="hgx-q">
-            <div className="hgx-q-l"><span className="hgx-q-i" aria-hidden="true">📝</span><span>Quotes · this folio</span></div>
+            <div className="hgx-q-l"><span className="hgx-q-i" aria-hidden="true"><SeasonEmoji e="📝" /></span><span>Quotes · this folio</span></div>
             <div className="hgx-q-v"><b>{d.quotes}</b><span>{money0(d.qprem)} quoted</span></div>
             <div className="hgx-q-s">{!d.quotes ? 'No quotes logged yet' : d.quotes >= d.policies ? `${Math.round((d.policies / d.quotes) * 100)}% close rate · quote → sale` : `${d.policies} policies written so far`}</div>
           </div>

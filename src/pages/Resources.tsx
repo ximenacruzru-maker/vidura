@@ -9,6 +9,7 @@ import LoginCreds from '../components/LoginCreds'
 import CarrierGuide from '../components/CarrierGuide'
 import Passwords from './Passwords'
 import { useSearchParams } from 'react-router-dom'
+import { SeasonEmoji } from '../components/SeasonIcon'
 
 const Coi = lazy(() => import('./Coi'))
 
@@ -76,7 +77,7 @@ export default function Resources() {
         <div className="ts-kpis rs-kpis">
           {tabs.map((t) => (
             <button key={t.key} type="button" className={'ts-k rs-k' + (tab === t.key ? ' hero on' : '')} aria-pressed={tab === t.key} onClick={() => open(t.key)}>
-              <span><i aria-hidden="true">{BOX[t.key].icon}</i> {t.label}</span>
+              <span><i aria-hidden="true"><SeasonEmoji e={BOX[t.key].icon} size="2.4em" /></i> {t.label}</span>
               <b>{count[t.key].n}<small> {count[t.key].unit}</small></b>
               <em>{BOX[t.key].note}</em>
               <u className="rs-go">{tab === t.key ? 'Open below ↓' : 'Open ›'}</u>
@@ -85,7 +86,7 @@ export default function Resources() {
         </div>
       </div>
       <div ref={below} className="rs-below">
-        {tab && <div className="rs-h"><h2>{BOX[tab].icon} {label}</h2><button type="button" className="btn-ghost" onClick={() => { setTab(null); setParams((p) => { p.delete('tab'); return p }, { replace: true }); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }}>↑ Back to all resources</button></div>}
+        {tab && <div className="rs-h"><h2><SeasonEmoji e={BOX[tab].icon} /> {label}</h2><button type="button" className="btn-ghost" onClick={() => { setTab(null); setParams((p) => { p.delete('tab'); return p }, { replace: true }); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }}>↑ Back to all resources</button></div>}
         {tab === 'forms' && <Forms resources={data.resources} docs={data.docs} />}
         {tab === 'coi' && <Suspense fallback={<Loading />}><Coi /></Suspense>}
         {tab === 'markets' && <><CarrierGuide markets={data.markets} logins={data.logins} bi={data.bi?.rows} /><Markets markets={data.markets} logins={data.logins} /></>}

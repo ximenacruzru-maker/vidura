@@ -10,6 +10,7 @@ import { useFolio } from './FolioPicker'
 import { actuals, editsLeft, getCommissionGoals, goalPlan, myDailyGoal, PTO_INCENTIVE, saveCommissionGoal, saveDailyGoal, streakData, streakFor, workdays, type Streak, CARRY_DAYS } from '../lib/goals'
 import { mdy, money0, todayPacific, addDays } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { SeasonEmoji } from './SeasonIcon'
 
 const num = (s: string) => { const n = Number(String(s).replace(/[^0-9.]/g, '')); return s.trim() === '' || !isFinite(n) ? null : n }
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
@@ -21,7 +22,7 @@ export function Meter({ label, icon, value, goal, fmt, foot, boss }: { label: st
   const cells = 12, lit = Math.round((boss ? 100 - pct : pct) / (100 / cells))
   return (
     <div className={'hgx-q' + (done ? ' done' : '') + (boss ? ' boss' : '')}>
-      <div className="hgx-q-l"><span className="hgx-q-i" aria-hidden="true">{done ? (boss ? '💥' : '⭐') : icon}</span><span>{label}</span></div>
+      <div className="hgx-q-l"><span className="hgx-q-i" aria-hidden="true"><SeasonEmoji e={done ? (boss ? '💥' : '⭐') : icon} /></span><span>{label}</span></div>
       <div className="hgx-q-v"><b>{value == null ? '…' : fmt(v)}</b>{goal ? <span>/ {fmt(goal)}</span> : <span>no goal set</span>}</div>
       <div className={'hgx-cells' + (boss ? ' hp' : '')} role="img" aria-label={goal ? `${Math.round(pct)}% of the goal` : 'no goal'}>
         {Array.from({ length: cells }, (_, i) => <i key={i} className={i < lit ? 'on' : ''} />)}

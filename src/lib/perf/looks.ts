@@ -114,7 +114,7 @@ export const EXTRA_THEMES: Record<string, { name: string; swatch: string[]; vars
       "--dark": "#0A1D13",
       "--gold": "#E8C15A",
       "--gray": "#C9DACE",
-      "--line": "#2C5A41",
+      "--line": "#5A5230",
       "--navy": "#0A1D13",
       "--pale": "#173A28",
       "--line2": "#21452F",

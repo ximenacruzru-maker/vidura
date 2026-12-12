@@ -9,7 +9,8 @@ import logo from '../assets/logo.jpg'
 import logoHalloween from '../assets/logo-halloween.jpg'
 import logoArcade from '../assets/arcade/logo.webp'
 import snowman from '../assets/arcade/snowman.png'
-import { getLook, onLook } from '../lib/theme'
+import xmasSnowman from '../assets/christmas/mascot-snowman.webp'
+import { getLook, onLook, useTheme } from '../lib/theme'
 import ArcadeHud from './ArcadeHud'
 import { Icon } from './icons'
 import LegacyHost, { LEGACY_ROUTES } from './LegacyHost'
@@ -239,13 +240,14 @@ function AskAI({ declara, foresight }: { declara: boolean; foresight: boolean })
 /* ---------- the theme's mascot in the corner: click it to tuck it away for the day, so it never sits on top of anything ---------- */
 const MASCOT_KEY = 'declara_mascot_hidden'
 function Mascot() {
+  const xmas = useTheme() === 'christmas'
   const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(MASCOT_KEY) === day } catch { return false } })
   if (hidden) return null
   return (
     <button type="button" className="snowpal" title="Hide for today" aria-label="Hide the mascot for today"
       onClick={() => { try { localStorage.setItem(MASCOT_KEY, day) } catch { /* private mode */ } setHidden(true) }}>
-      <img src={snowman} alt="" />
+      <img src={xmas ? xmasSnowman : snowman} alt="" className={xmas ? 'xm-mascot' : undefined} />
     </button>
   )
 }
