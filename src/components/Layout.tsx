@@ -19,7 +19,7 @@ import DeclaraAI from './DeclaraAI'
 import { ViewAsBanner, ViewAsSwitcher } from './ViewAs'
 import ForesightAI from './ForesightAI'
 import LifeCelebration from './LifeCelebration'
-import { HOLIDAY_LOGO, HOLIDAY_WORDMARK, holidayLogoOn } from '../lib/holidayLogo'
+import { HOLIDAY_LOGO, holidayLogoOn } from '../lib/holidayLogo'
 
 /** h: a section heading (sec: the section's key for the themes' decorations; fold: it opens and closes) */
 type Item = { h: string; sec?: string; fold?: boolean } | { div: true } | { to: string; label: string; icon: string; show: boolean; also?: string[]; more?: boolean }
@@ -180,7 +180,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <div className="workspace">
         <header className="topbar">
           <button className="hd-burger" aria-label="Menu" aria-controls="side-nav" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}><span /><span /><span /></button>
-          <img className={'hd-logo' + (holiday ? ' holiday' : '')} src={holiday ? HOLIDAY_WORDMARK : theme === 'halloween' ? logoHalloween : theme === 'arcade' ? logoArcade : logo} alt="Declara" />
+          <img className={'hd-logo' + (holiday ? ' holiday' : '')} src={holiday ? HOLIDAY_LOGO : theme === 'halloween' ? logoHalloween : theme === 'arcade' ? logoArcade : logo} alt="Declara" />
           {c('books') ? <GlobalSearch /> : <div className="gsearch-none" />}
           <div className="hd-right">
           {c('performance') && <SyncControl />}

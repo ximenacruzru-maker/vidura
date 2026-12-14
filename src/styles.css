@@ -3579,8 +3579,10 @@ html[data-theme="christmas"] .login-err { color: #FFB3AE; }
 }
 
 /* ---------- the 2026 holiday logo (lib/holidayLogo.ts), every theme, through Dec 31: shown larger than the usual
-   tile so the cups and names read, on its own white card with a fine gold edge; the Santa hat steps aside ---------- */
-html[data-theme] .brand-logo.holiday { width: 184px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgba(232, 193, 90, .7), 0 6px 18px rgba(0, 0, 0, .3); }
+   tile so the cups and names read, on its own white card with a fine gold edge (the whole banner in the phone's top bar
+   too); the Santa hat steps aside ---------- */
+html[data-theme] .side-brand:has(.brand-tile.holiday) { margin: 0 10px; padding-left: 6px; padding-right: 6px; }
+html[data-theme] .brand-logo.holiday { width: 216px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgba(232, 193, 90, .7), 0 6px 18px rgba(0, 0, 0, .3); }
 html[data-theme] .brand-tile.holiday::after { content: none; }
-.login-logo.holiday { width: 280px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(232, 193, 90, .7), 0 10px 28px rgba(0, 0, 0, .35); }
-html[data-theme] .hd-logo.holiday { width: 78px; height: auto; max-width: none; background: #fff; padding: 3px 4px; border-radius: 8px; box-sizing: content-box; }
+.login-logo.holiday { width: 316px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(232, 193, 90, .7), 0 10px 28px rgba(0, 0, 0, .35); }
+html[data-theme] .hd-logo.holiday { width: auto; max-width: none; background: #fff; border-radius: 7px; box-shadow: 0 0 0 1px rgba(232, 193, 90, .7); }
