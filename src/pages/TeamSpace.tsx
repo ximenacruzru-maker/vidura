@@ -20,6 +20,7 @@ import { supabase } from '../lib/supabase'
 import { loadTeamToday, teamPeople, tidyName, type TeamPerson } from '../lib/teamToday'
 import { bestCalls, callAgent, UNANSWERED } from '../lib/ricochet'
 import { archive, useFormerStaff } from '../lib/formerStaff'
+import { HOLIDAY_LOGO, holidayLogoOn } from '../lib/holidayLogo'
 import { HBars, SERIES } from '../components/BoardCharts'
 import { BoardBoost } from '../components/BoardToday'
 import IncomingCalls from '../components/IncomingCalls'
@@ -132,9 +133,14 @@ export function TeamBoard() {
   const toTg = Math.round((Date.parse(tgDay + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 864e5)
   const step = (n: number) => { const d = addDays(day, n); setDay(d > today ? today : d) }
   const long = new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+  // the holiday logo, big beside the title, through Dec 31
+  const holiday = holidayLogoOn()
   const head = (
     <div className="ts-head">
-      <div><p className="ts-arc-kick">▶ Team HQ · Player select</p><p className="ts-title">Team Space</p><p className="ts-date">{long}{isToday ? ` · ${now}` : ''}</p></div>
+      <div className={holiday ? 'hd-brand' : undefined}>
+        {holiday && <img className="hd-holiday" src={HOLIDAY_LOGO} alt="Declara" />}
+        <div><p className="ts-arc-kick">▶ Team HQ · Player select</p><p className="ts-title">Team Space</p><p className="ts-date">{long}{isToday ? ` · ${now}` : ''}</p></div>
+      </div>
       <div className="ts-head-r">
         {thanksgiving && <span className="tg-count">{toTg > 0 ? <>🦃 <b>{toTg}</b> {toTg === 1 ? 'day' : 'days'} to Thanksgiving 🥧</> : toTg === 0 ? <>Happy Thanksgiving! 🦃🍂</> : <>Thankful for this team 🧡</>}</span>}
         <div className="ts-days" role="group" aria-label="Day">
