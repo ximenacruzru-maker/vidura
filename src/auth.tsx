@@ -9,6 +9,7 @@ import logoArcade from './assets/arcade/logo.webp'
 import snowman from './assets/arcade/snowman.png'
 import xmasSnowman from './assets/christmas/mascot-snowman.webp'
 import { COPYRIGHT } from './lib/format'
+import { HOLIDAY_LOGO, holidayLogoOn } from './lib/holidayLogo'
 
 interface AuthState {
   session: Session | null
@@ -119,7 +120,8 @@ export function LoginScreen() {
   return (
     <div className="login">
       <form className="login-card" onSubmit={submit}>
-        <img src={cachedLook().theme === 'arcade' ? logoArcade : logo} alt="Declara" className={'login-logo' + (cachedLook().theme === 'arcade' ? ' arcade' : '')} />
+        {holidayLogoOn() ? <img src={HOLIDAY_LOGO} alt="Declara" className="login-logo holiday" />
+          : <img src={cachedLook().theme === 'arcade' ? logoArcade : logo} alt="Declara" className={'login-logo' + (cachedLook().theme === 'arcade' ? ' arcade' : '')} />}
         <img className="login-snow" src={getLook().theme === 'christmas' ? xmasSnowman : snowman} alt="" aria-hidden="true" />
         <div className="login-sub">Sign in</div>
         <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>

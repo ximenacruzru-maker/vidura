@@ -19,6 +19,7 @@ import { pace } from '../lib/pace'
 import { supabase } from '../lib/supabase'
 import { loadTeamToday, teamPeople, tidyName, type TeamPerson } from '../lib/teamToday'
 import { bestCalls, callAgent, UNANSWERED } from '../lib/ricochet'
+import { archive, useFormerStaff } from '../lib/formerStaff'
 import { HBars, SERIES } from '../components/BoardCharts'
 import { BoardBoost } from '../components/BoardToday'
 import IncomingCalls from '../components/IncomingCalls'
@@ -112,6 +113,7 @@ export function TeamBoard() {
   // TV mode: a smart TV's bookmark of #/team?tv=1 opens straight onto it, and the whole board is fitted to the screen
   const [tv, setTv] = useTvMode(new URLSearchParams(useLocation().search).has('tv'))
   const { data, error } = useAsync(() => loadBoard(day), [day, tick])
+  const former = useFormerStaff()
   const boardRef = useRef<HTMLDivElement>(null)
   useFitToScreen(boardRef, tv, data)
   const [at, setAt] = useState('')
@@ -176,7 +178,8 @@ export function TeamBoard() {
   const tally = new Map<string, { name: string; out: number; inb: number; talk: number; n: number; agent?: Agent }>()
   const row = (name: string) => { const t = tally.get(name) || { name, out: 0, inb: 0, talk: 0, n: 0 }; tally.set(name, t); return t }
   data.calls.forEach((c) => {
-    const t = row(owner(c.agent)?.name || callAgent(c.agent)), len = c.talk_sec ?? c.duration_sec
+    // someone who's left counts under Archived
+    const t = row(owner(c.agent)?.name || archive(callAgent(c.agent), former)), len = c.talk_sec ?? c.duration_sec
     if (c.direction === 'inbound') t.inb++; else t.out++
     if (len != null) { t.talk += Number(len); t.n++ }
   })

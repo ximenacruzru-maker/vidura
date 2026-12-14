@@ -3577,3 +3577,12 @@ html[data-theme="christmas"] .login-err { color: #FFB3AE; }
 @media (prefers-reduced-motion: reduce) {
   html[data-theme="christmas"] .nav button .ico-art, html[data-theme="christmas"] .btn-primary, html[data-theme="christmas"] .btn-primary::after { transition: none; }
 }
+
+/* ---------- the 2026 holiday logo (lib/holidayLogo.ts), every theme, through Dec 31: shown larger than the usual
+   tile so the cups and names read, cut out of its paper so it sits straight on the theme (the whole banner in the phone's top
+   bar too); the Santa hat steps aside ---------- */
+html[data-theme] .side-brand:has(.brand-tile.holiday) { margin: 0 10px; padding-left: 6px; padding-right: 6px; }
+html[data-theme] .brand-logo.holiday { width: 216px; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35)); }
+html[data-theme] .brand-tile.holiday::after { content: none; }
+html[data-theme] .login-logo.holiday { width: 316px; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
+html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
