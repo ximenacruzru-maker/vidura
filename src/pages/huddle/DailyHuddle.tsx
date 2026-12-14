@@ -12,6 +12,7 @@ import { useSyncStamp } from '../../lib/syncEvents'
 import { tidyName } from '../../lib/teamToday'
 import { useAsync } from '../../lib/useAsync'
 import { archive, useFormerStaff } from '../../lib/formerStaff'
+import { HOLIDAY_LOGO, holidayLogoOn } from '../../lib/holidayLogo'
 import { bestCalls, callAgent, UNANSWERED } from '../../lib/ricochet'
 import { useTvMode } from '../../lib/tvMode'
 import { ClientSuccessView, loadClientSuccess } from '../../components/ClientSuccess'
@@ -153,13 +154,18 @@ function Huddle({ D }: { D: PerfData }) {
     { k: 'month' as const, l: 'The month' },
   ]
 
+  // the holiday logo, big beside the title, through Dec 31
+  const holiday = holidayLogoOn()
   return (
     <div className="ts hd">
       <div className="ts-head">
-        <div>
-          <p className="hd-kick">Performance · {agency}</p>
-          <p className="hd-title">Daily Huddle Report</p>
-          <p className="ts-date">{week ? <>Week of {longDay(from).replace(/^\w+, /, '')} – {short(to)} · {when === 'last week' ? 'how we did last week' : 'the week'}</> : <>{longDay(day)} · for the {mdy(step(day, 1))} huddle</>}{folio ? ` · folio ${short(folio.start)} – ${short(folio.end)}` : ''}</p>
+        <div className={holiday ? 'hd-brand' : undefined}>
+          {holiday && <img className="hd-holiday" src={HOLIDAY_LOGO} alt="Declara" />}
+          <div>
+            <p className="hd-kick">Performance · {agency}</p>
+            <p className="hd-title">Daily Huddle Report</p>
+            <p className="ts-date">{week ? <>Week of {longDay(from).replace(/^\w+, /, '')} – {short(to)} · {when === 'last week' ? 'how we did last week' : 'the week'}</> : <>{longDay(day)} · for the {mdy(step(day, 1))} huddle</>}{folio ? ` · folio ${short(folio.start)} – ${short(folio.end)}` : ''}</p>
+          </div>
         </div>
         <div className="ts-head-r">
           <div className="ts-days" role="group" aria-label="Day or week">
