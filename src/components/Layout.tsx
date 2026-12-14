@@ -19,6 +19,7 @@ import DeclaraAI from './DeclaraAI'
 import { ViewAsBanner, ViewAsSwitcher } from './ViewAs'
 import ForesightAI from './ForesightAI'
 import LifeCelebration from './LifeCelebration'
+import { HOLIDAY_LOGO, HOLIDAY_WORDMARK, holidayLogoOn } from '../lib/holidayLogo'
 
 /** h: a section heading (sec: the section's key for the themes' decorations; fold: it opens and closes) */
 type Item = { h: string; sec?: string; fold?: boolean } | { div: true } | { to: string; label: string; icon: string; show: boolean; also?: string[]; more?: boolean }
@@ -34,6 +35,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false)
   // The seasonal Halloween theme has its own logo; every other theme shows the DECLARA tile.
   const [theme, setTheme] = useState(getLook().theme)
+  // the holiday logo, in every theme, through Dec 31
+  const holiday = holidayLogoOn()
   useEffect(() => onLook((l) => setTheme(l.theme)), [])
   useEffect(() => { if (LEGACY_ROUTES[pathname]) setVisited(true); setMenu(false); setDrawer(false) }, [pathname])
   useEffect(() => {
@@ -153,7 +156,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       )}
       <aside className={'side' + (drawer ? ' open' : '')} id="side-nav">
         <div className="side-brand">
-          <div className="brand-tile"><img className="brand-logo" src={theme === 'halloween' ? logoHalloween : theme === 'arcade' ? logoArcade : logo} alt="Declara" /></div>
+          {holiday ? <div className="brand-tile holiday"><img className="brand-logo holiday" src={HOLIDAY_LOGO} alt="Declara" /></div>
+            : <div className="brand-tile"><img className="brand-logo" src={theme === 'halloween' ? logoHalloween : theme === 'arcade' ? logoArcade : logo} alt="Declara" /></div>}
           <p className="side-sub">{agencyName(me)}</p>
         </div>
         <nav className="nav">
@@ -176,7 +180,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <div className="workspace">
         <header className="topbar">
           <button className="hd-burger" aria-label="Menu" aria-controls="side-nav" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}><span /><span /><span /></button>
-          <img className="hd-logo" src={theme === 'halloween' ? logoHalloween : theme === 'arcade' ? logoArcade : logo} alt="Declara" />
+          <img className={'hd-logo' + (holiday ? ' holiday' : '')} src={holiday ? HOLIDAY_WORDMARK : theme === 'halloween' ? logoHalloween : theme === 'arcade' ? logoArcade : logo} alt="Declara" />
           {c('books') ? <GlobalSearch /> : <div className="gsearch-none" />}
           <div className="hd-right">
           {c('performance') && <SyncControl />}
