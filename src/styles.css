@@ -3587,10 +3587,39 @@ html[data-theme] .brand-tile.holiday::after { content: none; }
 html[data-theme] .login-logo.holiday { width: 316px; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
 html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 
-/* ---------- the holiday logo, big beside the Daily Huddle Report title, through Dec 31 (lib/holidayLogo.ts) ---------- */
-.hd .hd-brand { display: flex; align-items: center; gap: 22px; min-width: 0; }
-.hd .hd-holiday { width: clamp(280px, 30vw, 520px); height: auto; flex: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .3)); }
+/* ---------- the holiday logo, big beside the Daily Huddle Report and Team Space titles, through Dec 31 (lib/holidayLogo.ts) ---------- */
+.ts .hd-brand { display: flex; align-items: center; gap: 22px; min-width: 0; }
+.ts .hd-holiday { width: clamp(280px, 30vw, 520px); height: auto; flex: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .3)); }
 @media (max-width: 900px) {
-  .hd .hd-brand { flex-direction: column; align-items: flex-start; gap: 10px; }
-  .hd .hd-holiday { width: min(100%, 420px); }
+  .ts .hd-brand { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .ts .hd-holiday { width: min(100%, 420px); }
+}
+
+/* ---------- Luxury Empire (pages/LuxuryEmpire.tsx): the 3D city, its money bar, and the touch pad ---------- */
+.le-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; border-radius: 16px; overflow: hidden; background: #eac9dc; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
+.le-view { position: absolute; inset: 0; touch-action: none; }
+.le-view canvas { display: block; }
+.le-hud { position: absolute; top: 12px; left: 12px; display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: rgba(20, 12, 24, .62); color: #fff; font-size: 15px; pointer-events: none; }
+.le-hud b { font-weight: 800; }
+.le-note { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 7px 11px; border-radius: 10px; background: rgba(20, 12, 24, .55); color: #fff; font-size: 13px; pointer-events: none; width: fit-content; max-width: calc(100% - 24px); }
+.le-fail { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; color: #432b29; font-weight: 700; }
+.le-controls { display: flex; gap: 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 14px; }
+.le-dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); gap: 6px; grid-template-areas: ". up ." "left down right"; }
+.le-pad { border: 0; border-radius: 12px; background: var(--card, #fff); color: var(--ink, #222); font-size: 20px; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.le-pad:active { transform: translateY(1px); filter: brightness(.92); }
+.le-pad.up { grid-area: up; } .le-pad.left { grid-area: left; } .le-pad.down { grid-area: down; } .le-pad.right { grid-area: right; }
+.le-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: flex-end; min-width: 0; }
+.le-act { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--card, #fff); color: var(--ink, #222); font-weight: 700; font-size: 14px; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); cursor: pointer; }
+.le-act:disabled { opacity: .45; cursor: default; }
+.le-act kbd { font: 700 11px/1 ui-monospace, monospace; padding: 3px 5px; border-radius: 5px; background: rgba(0, 0, 0, .1); }
+.le-keys { margin: 10px 0 0; font-size: 12px; opacity: .75; }
+@media (max-width: 700px) {
+  .le-stage { aspect-ratio: auto; height: 46vh; max-height: none; }
+  .le-hud { font-size: 13px; gap: 10px; top: 8px; left: 8px; }
+  .le-note { left: 8px; bottom: 8px; font-size: 12px; }
+  .le-controls { flex-wrap: nowrap; gap: 10px; margin-top: 10px; }
+  .le-dpad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px); gap: 5px; flex: none; }
+  .le-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .le-act { min-height: 44px; padding: 0 8px; font-size: 13px; gap: 5px; justify-content: center; }
+  .le-keys { display: none; }
 }

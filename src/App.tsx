@@ -24,7 +24,7 @@ const Payments = lazy(() => import('./pages/Payments'))
 const Training = lazy(() => import('./pages/Training'))
 const MyPay = lazy(() => import('./pages/MyPay'))
 const Retention = lazy(() => import('./pages/Retention'))
-const AgencyTycoon = lazy(() => import('./pages/AgencyTycoon'))
+const LuxuryEmpire = lazy(() => import('./pages/LuxuryEmpire'))
 const MyCommissions = lazy(() => import('./pages/MyCommissions'))
 const ExecutiveDashboard = lazy(() => import('./pages/executive/ExecutiveDashboard'))
 const Foresight = lazy(() => import('./pages/foresight/Foresight'))
@@ -89,7 +89,9 @@ function Gate() {
           {me.platform_admin && <Route path="/agencies" element={<Agencies />} />}
           <Route path="/password" element={<ChangePassword />} />
           {can(me, 'retention') && <Route path="/retention" element={<Retention />} />}
-          {me?.role !== 'new_hire' && <Route path="/tycoon" element={<AgencyTycoon />} />}
+          {me?.role !== 'new_hire' && <Route path="/empire" element={<LuxuryEmpire />} />}
+          {/* Agency Tycoon's old address goes to the game that replaced it */}
+          <Route path="/tycoon" element={<Navigate to="/empire" replace />} />
           {!trainee && <Route path="/pay" element={<MyPay />} />}
           {!trainee && <Route path="/my-commissions" element={<MyCommissions />} />}
           {!trainee && <Route path="/today" element={<MySpace />} />}

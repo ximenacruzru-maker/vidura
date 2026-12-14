@@ -81,7 +81,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     { to: '/training', label: trainee ? 'Onboarding' : 'Training', icon: 'training', show: c('training') && !path },
     { to: '/hr', label: c('hr') ? 'HR / Licensing' : 'Licensing', icon: 'licensing', show: !trainee },
     // now-and-then pages, and the game, in the "More" group at the bottom
-    { to: '/tycoon', label: 'Agency Tycoon 🎮', icon: 'game', show: !trainee && !only, more: true },
+    { to: '/empire', label: 'Luxury Empire 🎮', icon: 'game', show: !trainee && !only, more: true },
     { to: '/sales-flow', label: 'Sales Flowchart', icon: 'flow', show: c('resources') && !trainee, more: true },
     { to: '/proteges', label: 'Proteges', icon: 'proteges', show: c('proteges'), more: true },
     { div: true },
