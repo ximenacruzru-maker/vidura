@@ -11,6 +11,7 @@ import { supabase } from '../../lib/supabase'
 import { useSyncStamp } from '../../lib/syncEvents'
 import { tidyName } from '../../lib/teamToday'
 import { useAsync } from '../../lib/useAsync'
+import { archive, useFormerStaff } from '../../lib/formerStaff'
 import { bestCalls, callAgent, UNANSWERED } from '../../lib/ricochet'
 import { useTvMode } from '../../lib/tvMode'
 import { ClientSuccessView, loadClientSuccess } from '../../components/ClientSuccess'
@@ -96,7 +97,10 @@ function Huddle({ D }: { D: PerfData }) {
   }
   const maxDay = Math.max(1, ...byDay.map((x) => x.p))
 
+  // anyone who's left shows as Archived (their numbers still count in the totals)
+  const former = useFormerStaff()
   const transfers: Json[] = ((D.WB_EXTRA.sdr || {}).transfers || []).filter((t: Json) => t.dateTime >= from && t.dateTime <= to)
+    .map((t: Json) => ({ ...t, sdr: archive(t.sdr, former) }))
 
   // client success: the scorecard, the log and the renewal reviews worked (reinstatements included)
   const ret = useAsync(() => loadClientSuccess(day), [day])
@@ -116,7 +120,7 @@ function Huddle({ D }: { D: PerfData }) {
   const [tv, setTv] = useTvMode()
 
   const agency = agencyName(me)
-  const callRows = phone.data?.c || [], texts = phone.data?.t || [], vms = phone.data?.v || []
+  const callRows = (phone.data?.c || []).map((c) => ({ ...c, agent: archive(c.agent, former) })), texts = (phone.data?.t || []).map((t) => ({ ...t, agent: archive(t.agent, former) })), vms = phone.data?.v || []
   const firstName = (n: string) => n.trim().replace(/\s+/g, ' ').split(' ')[0]
   /** a producer's calls: Ricochet names matched to AgencyZoom producer names (full name, or first name) */
   const callsOf = (producer: string) => {
