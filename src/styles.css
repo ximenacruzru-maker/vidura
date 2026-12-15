@@ -2247,19 +2247,23 @@ body.tv .ts-title { display: block; }
 .hd-donut-k .bc-donut-key span { flex-wrap: wrap; column-gap: 6px; row-gap: 0; text-transform: none; letter-spacing: 0; color: rgba(255, 255, 255, .85); }
 .hd-donut-k .bc-donut-key b { margin-left: 0; }
 .hd-month .hd-chart { height: clamp(200px, 24vh, 320px); }
-/* the incoming-call alert: big, on top of the board, until someone picks up */
-.ic { position: fixed; z-index: 60; left: 50%; top: clamp(16px, 4vh, 48px); transform: translateX(-50%); display: grid; gap: 10px; width: min(860px, calc(100vw - 32px)); padding: clamp(14px, 1.4vw, 26px); border-radius: 22px; color: #fff;
-  background: linear-gradient(120deg, #d63c48, #f0703a); box-shadow: 0 18px 48px rgba(0, 0, 0, .45), 0 0 0 4px rgba(255, 215, 106, .55); animation: ic-pulse 1.4s ease-in-out infinite; }
-.ic-call { display: flex; align-items: center; gap: clamp(12px, 1.2vw, 22px); }
-.ic-icon { font-size: clamp(40px, 4vw, 76px); animation: ic-ring .5s ease-in-out infinite alternate; }
-.ic-t { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.ic-t span { font-size: clamp(13px, 1vw, 20px); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .85); }
-.ic-t b { font-size: clamp(28px, 3vw, 60px); font-weight: 900; line-height: 1.05; overflow-wrap: anywhere; }
-.ic-time { flex: none; font-size: clamp(22px, 2vw, 40px); font-weight: 900; font-variant-numeric: tabular-nums; padding: 4px 14px; border-radius: 999px; background: rgba(0, 0, 0, .2); }
-.ic-ask { margin: 0; font-size: clamp(13px, .95vw, 19px); font-weight: 700; color: rgba(255, 255, 255, .9); }
-@keyframes ic-pulse { 50% { box-shadow: 0 18px 48px rgba(0, 0, 0, .45), 0 0 0 12px rgba(255, 215, 106, .25); } }
-@keyframes ic-ring { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
-@media (prefers-reduced-motion: reduce) { .ic, .ic-icon { animation: none; } }
+/* the incoming-call alert: huge, over the whole board (and the TV), until someone picks up */
+.ic { position: fixed; z-index: 200; inset: 0; display: grid; place-items: center; padding: clamp(12px, 3vw, 60px); background: rgba(40, 4, 8, .72); backdrop-filter: blur(3px); }
+.ic-box { display: grid; gap: clamp(12px, 2vh, 28px); width: min(1500px, 100%); padding: clamp(20px, 3.5vw, 70px); border-radius: clamp(20px, 2vw, 40px); color: #fff;
+  background: linear-gradient(120deg, #d63c48, #f0703a); box-shadow: 0 24px 80px rgba(0, 0, 0, .55), 0 0 0 6px rgba(255, 215, 106, .6); animation: ic-pulse 1.2s ease-in-out infinite; }
+.ic-call { display: flex; align-items: center; gap: clamp(14px, 2vw, 44px); }
+.ic-icon { font-size: clamp(64px, 9vw, 200px); line-height: 1; animation: ic-ring .35s ease-in-out infinite alternate; }
+.ic-t { display: grid; gap: clamp(4px, .6vh, 12px); min-width: 0; flex: 1; }
+.ic-t span { font-size: clamp(18px, 2.2vw, 46px); font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .92); }
+.ic-t b { font-size: clamp(44px, 7.5vw, 170px); font-weight: 900; line-height: 1; overflow-wrap: anywhere; text-shadow: 0 4px 18px rgba(0, 0, 0, .25); }
+.ic-time { flex: none; font-size: clamp(28px, 4vw, 90px); font-weight: 900; font-variant-numeric: tabular-nums; padding: .1em .45em; border-radius: 999px; background: rgba(0, 0, 0, .22); }
+.ic-ask { margin: 0; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; font-size: clamp(18px, 2vw, 44px); font-weight: 800; color: #fff; }
+.ic-sound { border: 0; border-radius: 999px; padding: .35em .9em; background: #fff; color: #C62828; font: inherit; font-size: .6em; font-weight: 900; cursor: pointer; }
+.ic-call + .ic-call { padding-top: clamp(10px, 1.5vh, 24px); border-top: 2px solid rgba(255, 255, 255, .3); }
+@media (max-width: 700px) { .ic-call { flex-wrap: wrap; } .ic-t { flex-basis: 100%; order: 2; } }
+@keyframes ic-pulse { 50% { box-shadow: 0 24px 80px rgba(0, 0, 0, .55), 0 0 0 22px rgba(255, 215, 106, .25); } }
+@keyframes ic-ring { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@media (prefers-reduced-motion: reduce) { .ic-box, .ic-icon { animation: none; } }
 
 /* ---------- Team Space on one screen: charts and news on top, then the numbers, then the people ---------- */
 .ts-fit { gap: clamp(8px, .8vw, 14px); padding: clamp(12px, 1.2vw, 22px); }
@@ -3649,7 +3653,7 @@ html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius:
 .ts-missed ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 18px; }
 .ts-missed li { display: grid; grid-template-columns: 78px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); font-size: 14px; }
 .ts-missed-call { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; text-decoration: none; white-space: nowrap; }
-.ic-t em { font-style: normal; font-size: clamp(15px, 1.3vw, 26px); font-weight: 700; color: rgba(255, 255, 255, .92); }
+.ic-t em { font-style: normal; font-size: clamp(20px, 2.6vw, 58px); font-weight: 700; color: rgba(255, 255, 255, .92); }
 .ic-live { font-style: normal; display: inline-block; margin-right: 8px; padding: 1px 9px; border-radius: 999px; background: #fff; color: #C62828; letter-spacing: .06em; animation: ic-blink 1s steps(2, start) infinite; }
 @keyframes ic-blink { to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .ic-live { animation: none; } }
@@ -3663,3 +3667,4 @@ html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius:
 .phone-steps code { font-size: 12px; padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, currentColor 8%, transparent); }
 .phone-status { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .phone-status span { margin-right: auto; }
+.ic-hide { margin-left: auto; border: 2px solid rgba(255, 255, 255, .7); border-radius: 999px; padding: .25em .9em; background: transparent; color: #fff; font: inherit; font-size: .55em; font-weight: 800; cursor: pointer; }
