@@ -103,7 +103,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   // which folding sections are open (remembered on this device); the one holding the page you're on is always open
   const [opened, setOpened] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('declara_nav_open') || '[]') } catch { return [] } })
   const toggleSec = (h: string) => setOpened((o) => { const next = o.includes(h) ? o.filter((x) => x !== h) : [...o, h]; try { localStorage.setItem('declara_nav_open', JSON.stringify(next)) } catch { /* private */ } return next })
-  const secOf = (i: number) => { for (let j = i; j >= 0; j--) { const x = visible[j]; if ('h' in x) return x } return null }
+  // the section an item sits in; anything after a divider (Settings) is in none, so folding a section never hides it
+  const secOf = (i: number) => { for (let j = i; j >= 0; j--) { const x = visible[j]; if ('div' in x) return null; if ('h' in x) return x } return null }
   const holdsActive = (h: string) => { const i = visible.findIndex((x) => 'h' in x && x.h === h); for (const x of visible.slice(i + 1)) { if (!('to' in x)) break; if (isOn(x)) return true } return false }
   const isOpen = (x: { h: string; fold?: boolean }) => !x.fold || opened.includes(x.h) || holdsActive(x.h)
   // On phones the menu is a bar along the bottom of the screen (a button per section, each opening its pages); on
