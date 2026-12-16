@@ -71,11 +71,14 @@ export function commCompute(plan: Json, rows: FolioRow[], promo?: PromoRate) {
     if (r.confirmed === false) return
     const p = r.producer || 'Unassigned'
     const res = (out[p] = out[p] || { producer: p, buckets: {}, life: 0, totalPremium: 0, policies: 0, rows: [], promo: 0 })
-    plan.buckets.forEach((b: Json) => { res.buckets[b.key] = res.buckets[b.key] || { key: b.key, label: b.label, premium: 0, commission: 0, rate: 0 } })
+    plan.buckets.forEach((b: Json) => { res.buckets[b.key] = res.buckets[b.key] || { key: b.key, label: b.label, premium: 0, floorPremium: 0, commission: 0, rate: 0 } })
     const pr = promo ? promo(r) : null
     const b = commBucketOf(plan, r)
     if (pr) res.promo += (Number(r.premium) || 0) * pr.rate
-    else res.buckets[b.key].premium += Number(r.premium) || 0
+    else {
+      res.buckets[b.key].premium += Number(r.premium) || 0
+      if (b.floorRate && (!b.floorFrom || mdyIso(r.when) >= b.floorFrom)) res.buckets[b.key].floorPremium += Number(r.premium) || 0
+    }
     res.totalPremium += Number(r.premium) || 0
     res.policies++
     res.life += commLifeWeight(plan, r)
@@ -86,7 +89,11 @@ export function commCompute(plan: Json, rows: FolioRow[], promo?: PromoRate) {
     plan.buckets.forEach((b: Json) => {
       const x = res.buckets[b.key]; const ok = res.qualifies || !b.requiresQualify
       const rate = b.rateType === 'flat' ? Number(b.flatRate) || 0 : res.tierRate * (Number(b.multiplier) || 0)
-      x.rate = ok ? rate : 0; x.commission = ok ? x.premium * rate : 0; res.total += x.commission
+      x.rate = ok ? rate : 0; x.commission = ok ? x.premium * rate : 0
+      // a floor with no gate (bucket.floorRate, from bucket.floorFrom): without qualifying, the bucket's premium sold from
+      // that date still pays this rate (Farmers/Foremost 4% from 12/16/2026); qualifying keeps the higher tier rate
+      if (!ok && Number(b.floorRate) > 0 && x.floorPremium > 0) { x.rate = Number(b.floorRate); x.commission = x.floorPremium * x.rate; x.floor = true }
+      res.total += x.commission
     })
     ;(plan.bonuses || []).forEach((bn: Json) => {
       const basis = commMetric(res, bn.basis || 'totalPremium')

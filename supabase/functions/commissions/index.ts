@@ -84,7 +84,7 @@ function compute(plan: any, rows: Row[], promo?: PromoRate) {
   for (const r of rows) {
     const p = r.producer || "Unassigned";
     const res = out[p] ||= { producer: p, buckets: {}, life: 0, totalPremium: 0, policies: 0, rows: [] as any[], promo: 0 };
-    for (const b of plan.buckets) res.buckets[b.key] ||= { key: b.key, label: b.label, premium: 0, commission: 0, rate: 0 };
+    for (const b of plan.buckets) res.buckets[b.key] ||= { key: b.key, label: b.label, premium: 0, floorPremium: 0, commission: 0, rate: 0 };
     const b = bucketOf(plan, r);
     const pr = promo && isLife(r) ? promo.cases.get(caseKey(r)) : undefined;
     if (pr) {
@@ -94,6 +94,7 @@ function compute(plan: any, rows: Row[], promo?: PromoRate) {
       continue;
     }
     res.buckets[b.key].premium += r.premium;
+    if (b.floorRate && (!b.floorFrom || r.sale_date >= b.floorFrom)) res.buckets[b.key].floorPremium += r.premium;
     res.totalPremium += r.premium;
     res.policies++;
     res.life += lifeWeight(plan, r);
@@ -110,7 +111,12 @@ function compute(plan: any, rows: Row[], promo?: PromoRate) {
       const x = res.buckets[b.key];
       const ok = res.qualifies || !b.requiresQualify;
       const rate = b.rateType === "flat" ? Number(b.flatRate) || 0 : res.tierRate * (Number(b.multiplier) || 0);
-      x.rate = ok ? rate : 0; x.commission = ok ? x.premium * rate : 0; res.total += x.commission;
+      x.rate = ok ? rate : 0; x.commission = ok ? x.premium * rate : 0;
+      // a floor with no gate (bucket.floorRate, from bucket.floorFrom): a producer who doesn't qualify is still paid this
+      // rate on the bucket's premium sold from that date (Farmers/Foremost 4% from 12/16/2026); one who qualifies keeps
+      // the higher tier rate
+      if (!ok && Number(b.floorRate) > 0 && x.floorPremium > 0) { x.rate = Number(b.floorRate); x.commission = x.floorPremium * x.rate; x.floor = true; }
+      res.total += x.commission;
     }
     for (const bn of plan.bonuses || []) {
       const basisV = metric(res, bn.basis || "totalPremium");
@@ -134,7 +140,8 @@ function summary(plan: any, name: string) {
   const lab = (k: string) => k.startsWith("bucket:") ? (plan.buckets.find((b: any) => b.key === k.slice(7))?.label || k) + " premium" : labels[k] || k;
   const q = (plan.qualification?.groups || []).map((g: any[]) => g.map((c) => `${lab(c.metric)} ${c.op || ">="} ${c.metric === "life" || c.metric === "policies" ? c.value : m(c.value)}`).join(" and ")).join("; or ");
   const t = [...plan.tiers].sort((a: any, b: any) => a.min - b.min).map((x: any) => `${p(x.rate)} from ${m(x.min)}`).join(", ");
-  const b = plan.buckets.map((x: any) => x.rateType === "flat" ? `${p(x.flatRate)} flat on ${x.label}` : `${x.multiplier === 1 ? "full" : p(x.multiplier) + " of the"} tier rate on ${x.label}`).join(", ");
+  const b = plan.buckets.map((x: any) => (x.rateType === "flat" ? `${p(x.flatRate)} flat on ${x.label}` : `${x.multiplier === 1 ? "full" : p(x.multiplier) + " of the"} tier rate on ${x.label}`)
+    + (Number(x.floorRate) > 0 ? ` (${p(Number(x.floorRate))} without qualifying${x.floorFrom ? ` on sales from ${x.floorFrom}` : ""})` : "")).join(", ");
   const bn = (plan.bonuses || []).map((x: any) => `+${p(x.rate)} ${String(x.label).toLowerCase()} over ${m(x.threshold)}`).join(", ");
   return `${name}: qualifies with ${q}. Tier: ${t}. ${b}${bn ? `. Bonus: ${bn}` : ""}.`;
 }
@@ -150,8 +157,9 @@ Deno.serve(async (req) => {
   if (!me || !me.active) return json({ error: "Your login isn't set up as a staff account yet." }, 403);
   const body = await req.json().catch(() => ({}));
   const seesAll = me.role === "owner" || me.role === "admin" || (me.access && (me.access as Record<string, unknown>).commission_sheet === true);
-  // an SDR on the path to producer who writes policies sees their own commission too
-  if (!seesAll && !body.leaderboard && !["producer", "protege", "sdr"].includes(me.role)) return json({ error: "Commissions aren't part of your role." }, 403);
+  // everyone on staff who sells (SDRs, VAs and CSRs included) sees their own commission: Farmers/Foremost pays 4% with no
+  // gate from 12/16/2026
+  if (!seesAll && !body.leaderboard && !["producer", "protege", "sdr", "va", "csr"].includes(me.role)) return json({ error: "Commissions aren't part of your role." }, 403);
 
   // The service role skips row-level security, so every read below is limited to the caller's agency.
   const A = me.agency_id as string;

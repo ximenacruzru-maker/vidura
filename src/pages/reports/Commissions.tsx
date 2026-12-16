@@ -32,6 +32,8 @@ export function Commissions({ D, folio, setFolio, agency, agencyShort }: { D: Pe
   const results = (Object.values(r.results) as Json[]).sort((a, b) => b.total - a.total)
   const bonuses: Json[] = plan.bonuses || []
   const refresh = () => { commRecalc(D); bump((n) => n + 1) }
+  // without qualifying, a bucket with a floor (Farmers/Foremost 4% from 12/16/2026) still pays on its premium sold since
+  const floorTxt = (x: Json) => { const f = (Object.values(x.buckets) as Json[]).filter((b) => b.floor); return f.length ? f.map((b) => `${(100 * b.rate).toFixed(0)}% ${b.label}`).join(', ') : '—' }
 
   return <>
     <div className="panel"><div className="panel-b">
@@ -66,7 +68,7 @@ export function Commissions({ D, folio, setFolio, agency, agencyShort }: { D: Pe
                 <td style={{ fontWeight: 600, color: 'var(--bistre)' }}>{x.producer}</td>
                 <td className="tr mono">{money0(x.totalPremium)}</td><td className="tr mono">{x.life}</td>
                 <td className="tr">{x.qualifies ? <span style={{ color: '#1F7A4D', fontWeight: 700 }}>Yes — {(100 * x.tierRate).toFixed(0)}%</span> : <span style={{ color: 'var(--muted)' }}>Not qualified</span>}</td>
-                <td className="tr mono">{x.qualifies ? (100 * x.tierRate).toFixed(0) + '%' : '—'}</td>
+                <td className="tr mono">{x.qualifies ? (100 * x.tierRate).toFixed(0) + '%' : floorTxt(x)}</td>
                 {bks.map((b) => <td key={'p' + b.key} className="tr mono">{money0(x.buckets[b.key].premium)}</td>)}
                 {bks.map((b) => <td key={'c' + b.key} className="tr mono">{money0(x.buckets[b.key].commission)}</td>)}
                 {bonuses.map((b) => <td key={'b' + b.key} className="tr mono">{money0(x.bonuses[b.key] || 0)}</td>)}

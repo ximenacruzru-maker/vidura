@@ -33,7 +33,7 @@ export default function MySpace() {
   const [newItem, setNewItem] = useState('')
   const owner = me?.role === 'owner'
   // who has a commission to aim for (the same roles the commissions function pays)
-  const earnsCommission = ['producer', 'protege', 'sdr', 'admin'].includes(me?.role || '')
+  const earnsCommission = ['producer', 'protege', 'sdr', 'va', 'csr', 'admin'].includes(me?.role || '')
   // the retention role takes no new-business leads: My Space shows the retention scorecard instead of the pipeline
   const retentionRole = !!(me?.access as Record<string, unknown> | undefined)?.retention
   const [day, setDay] = useState(today)
