@@ -16,14 +16,20 @@ export default function IncomingCalls({ on }: { on: boolean }) {
   const [, setNow] = useState(0)
   useEffect(() => {
     if (!on) { setCalls([]); return }
-    let alive = true
+    let alive = true, busy = false
+    // checked every second, so a ringing call shows (and an answered one goes) with no delay; a check still waiting on
+    // its answer is never stacked with another
     const load = async () => {
-      const since = new Date(Date.now() - 120_000).toISOString()
-      const { data } = await supabase.from('ricochet_live_calls').select('call_key, caller, queue, phone, state, started_at, updated_at').eq('state', 'ringing').gte('updated_at', since).order('started_at')
-      if (alive) setCalls((data as Live[] | null) || [])
+      if (busy) return
+      busy = true
+      try {
+        const since = new Date(Date.now() - 120_000).toISOString()
+        const { data, error } = await supabase.from('ricochet_live_calls').select('call_key, caller, queue, phone, state, started_at, updated_at').eq('state', 'ringing').gte('updated_at', since).order('started_at')
+        if (alive && !error) setCalls((data as Live[] | null) || [])
+      } finally { busy = false }
     }
     load()
-    const a = setInterval(load, 4000), b = setInterval(() => setNow((n) => n + 1), 1000)
+    const a = setInterval(load, 1000), b = setInterval(() => setNow((n) => n + 1), 1000)
     return () => { alive = false; clearInterval(a); clearInterval(b) }
   }, [on])
   // a call someone hid on this screen stays hidden (the rest of the team still sees it)

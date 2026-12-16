@@ -3668,3 +3668,12 @@ html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius:
 .phone-status { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .phone-status span { margin-right: auto; }
 .ic-hide { margin-left: auto; border: 2px solid rgba(255, 255, 255, .7); border-radius: 999px; padding: .25em .9em; background: transparent; color: #fff; font: inherit; font-size: .55em; font-weight: 800; cursor: pointer; }
+
+/* Shannon's Space: who hit their goals on the last working day */
+.goalhit-list li { grid-template-columns: 2em minmax(0, 1fr) auto; }
+.goalhit-g { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; font-weight: 700; white-space: nowrap; }
+.goalhit-g .ok { color: #7dffb5; }
+@media (max-width: 600px) {
+  .goalhit-list li { grid-template-columns: 2em minmax(0, 1fr); }
+  .goalhit-g { grid-column: 2; justify-content: flex-start; }
+}
