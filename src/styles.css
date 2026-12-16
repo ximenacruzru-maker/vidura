@@ -3677,3 +3677,11 @@ html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius:
   .goalhit-list li { grid-template-columns: 2em minmax(0, 1fr); }
   .goalhit-g { grid-column: 2; justify-content: flex-start; }
 }
+
+/* My Pay › Commission in progress: on phones the premium and rate sit under each line's name */
+.pay-comm-ph { display: none; }
+@media (max-width: 600px) {
+  .pay-comm th:nth-child(2), .pay-comm td:nth-child(2), .pay-comm th:nth-child(3), .pay-comm td:nth-child(3) { display: none; }
+  .pay-comm-ph { display: block; }
+  .pay-team th:nth-child(2), .pay-team td:nth-child(2), .pay-team th:nth-child(3), .pay-team td:nth-child(3) { display: none; }
+}
