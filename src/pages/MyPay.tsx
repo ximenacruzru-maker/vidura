@@ -23,9 +23,21 @@ interface Staff { name: string; hourly: boolean; rate: number | null; active: bo
 interface Punch { id: number; name: string; work_date: string; start_time: string | null; end_time: string | null; breaks: [string, string][]; edited: boolean }
 interface Comm {
   producer: string; totalPremium: number; policies: number; qualifies: boolean; tierRate: number; total: number
-  buckets: Record<string, { key: string; label: string; premium: number; commission: number; rate: number }>
+  buckets: Record<string, { key: string; label: string; premium: number; commission: number; rate: number; floor?: boolean; floorPremium?: number }>
   bonuses: Record<string, number>
   rows: { client: string; carrier: string; line: string; premium: number; sale_date: string; bucket: string }[]
+}
+/** a commission's lines, one per bucket; a bucket paid its no-gate floor (Farmers/Foremost 4% from 12/16/2026, when not
+ *  qualified) shows the sales it covers and the earlier sales that still need qualifying as two lines */
+function commLines(c: Comm, buckets: { key: string; label: string }[]) {
+  return buckets.flatMap((b) => {
+    const x = c.buckets[b.key]
+    if (!x || !x.premium) return []
+    if (!x.floor) return [{ key: b.key, label: b.label, premium: x.premium, rate: x.rate, commission: x.commission }]
+    const from = Number(x.floorPremium) || 0, before = x.premium - from
+    return [{ key: b.key + ':floor', label: `${b.label} · from 12/16, no gate`, premium: from, rate: x.rate, commission: x.commission },
+      ...(before > 0.005 ? [{ key: b.key + ':gated', label: `${b.label} · before 12/16, needs qualifying`, premium: before, rate: 0, commission: 0 }] : [])]
+  })
 }
 const hm = (m: number) => `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}m`
 
@@ -52,8 +64,8 @@ export default function MyPay() {
   }, [check.from, check.to, names])
   // salaried staff are paid a salary and cash bonuses instead of commission
   const salaried = !!hours.data?.row?.salary_annual
-  // an SDR who writes policies (on the path to producer) earns commission on them too
-  const earnsCommission = !!hours.data && !salaried && ['producer', 'protege', 'admin', 'sdr'].includes(me?.role || '')
+  // everyone who writes policies earns commission on them (Farmers/Foremost pays 4% with no gate from 12/16/2026)
+  const earnsCommission = !!hours.data && !salaried && ['producer', 'protege', 'admin', 'sdr', 'va', 'csr'].includes(me?.role || '')
   const tiers = hours.data?.row?.bonus_tiers
   // the cash bonus is on the folio paid that day; a gated one (the retention role) also needs the four gates met
   const gated = hours.data?.row?.bonus_period === 'folio_gated'
@@ -165,6 +177,10 @@ export default function MyPay() {
         )}
       </section>
 
+      {/* the folio in progress, paid on the 21st of the month after it closes: shown unless the payday picked is that one */}
+      {/* admins (and the owner, and whoever runs payroll) also see everyone's: the commissions function decides who sees all */}
+      {(earnsCommission || me?.role === 'admin' || me?.role === 'owner') && <CommissionTracker mine={mine} own={earnsCommission} folios={folios} synced={synced} skip={check.commission ? folio?.start_date : undefined} />}
+
       {salaried && tiers?.length ? <BonusTracker tiers={tiers} gated={gated} name={hours.data!.row!.name} folios={folios} synced={synced} /> : null}
 
       {row?.hourly && (hours.data?.punches.length || 0) > 0 && (
@@ -183,8 +199,8 @@ export default function MyPay() {
           <table className="tbl">
             <thead><tr><th>Bucket</th><th className="r">Premium</th><th className="r">Rate</th><th className="r">Commission</th></tr></thead>
             <tbody>
-              {comm.data.plan.buckets.map((b) => { const x = c.buckets[b.key]; return x && x.premium ? (
-                <tr key={b.key}><td>{b.label}</td><td className="r mono">{money2(x.premium)}</td><td className="r">{pct(x.rate)}</td><td className="r mono">{money2(x.commission)}</td></tr>) : null })}
+              {commLines(c, comm.data.plan.buckets).map((x) => (
+                <tr key={x.key}><td>{x.label}</td><td className="r mono">{money2(x.premium)}</td><td className="r">{pct(x.rate)}</td><td className="r mono">{money2(x.commission)}</td></tr>))}
               {Object.entries(c.bonuses || {}).filter(([, v]) => v).map(([k, v]) => <tr key={k}><td>{k}</td><td /><td /><td className="r mono">{money2(v)}</td></tr>)}
               <tr className="paystub-total"><td className="strong">Commission</td><td /><td /><td className="r mono strong">{money2(c.total)}</td></tr>
             </tbody>
@@ -222,6 +238,70 @@ export default function MyPay() {
 
 /** Salaried staff: how the folio open now is going toward the next cash bonus (paid on the 21st after it closes), with
  *  a gated bonus's four gates so far. */
+/** Commission in progress: what the folio still open has earned so far (from the commissions function, your own line
+ *  only), and the payday it lands on. */
+function CommissionTracker({ mine, own, folios, synced, skip }: { mine: (n: string) => boolean; own: boolean; folios: { start_date: string; end_date: string; in_progress?: boolean }[]; synced: unknown; skip?: string }) {
+  const today = todayPacific()
+  const open = folios.find((x) => x.in_progress) || folios.find((x) => x.start_date <= today && x.end_date >= today)
+  const d = useAsync(async () => {
+    if (!open) return null
+    const { data, error } = await supabase.functions.invoke('commissions', { body: { folio: open.start_date } })
+    if (error) {
+      const msg = await (error as any).context?.json?.().then((j: any) => j.error).catch(() => null)
+      throw new Error(msg || error.message)
+    }
+    const all = (data.results || []) as Comm[]
+    return { c: all.find((r) => mine(r.producer)) || null, all: data.scope === 'all' ? all : [], plan: data.plan as { name: string; buckets: { key: string; label: string }[] } }
+  }, [open?.start_date, skip, synced])
+  // the payday picked is this folio's: the main card shows your own, but admins still get everyone's here
+  if (!open || (open.start_date === skip && !d.data?.all.length)) return null
+  const showOwn = own && open.start_date !== skip
+  const c = d.data?.c
+  const floor = c ? Object.values(c.buckets).filter((b) => b.floor) : []
+  return (
+    <Panel title="Commission in progress" sub={`This folio, ${shortDate(open.start_date)} – ${shortDate(open.end_date, true)} · paid ${shortDate(payFor(open.end_date))}`}>
+      {d.error ? <ErrorBox error={d.error} /> : !d.data ? <Loading what="Adding up this folio" /> : <>
+        {showOwn && <>
+        <div className="pay-big" style={{ textAlign: 'left', padding: 0 }}>
+          <div className="pay-k">Your commission so far</div>
+          <div className="pay-amt" style={{ fontSize: 28 }}>{money2(c?.total || 0)}</div>
+          <div className="sub">{!c ? 'No sales credited to you this folio yet.'
+            : c.qualifies ? `${c.policies} policies · ${money0(c.totalPremium)} written · qualified at the ${pct(c.tierRate)} tier`
+            : `${c.policies} policies · ${money0(c.totalPremium)} written · not qualified yet${floor.length ? `, so ${floor.map((b) => `${b.label} pays ${pct(b.rate)}`).join(', ')} on sales from 12/16` : ''}`}</div>
+        </div>
+        {c && <div className="tbl-wrap" style={{ marginTop: 12 }}><table className="tbl pay-comm">
+          <thead><tr><th>Bucket</th><th className="r">Premium</th><th className="r">Rate</th><th className="r">Commission</th></tr></thead>
+          <tbody>
+            {commLines(c, d.data.plan.buckets).map((x) => (
+              <tr key={x.key}><td>{x.label}<div className="sub pay-comm-ph">{money2(x.premium)} at {pct(x.rate)}</div></td><td className="r mono">{money2(x.premium)}</td><td className="r">{pct(x.rate)}</td><td className="r mono">{money2(x.commission)}</td></tr>))}
+            {Object.entries(c.bonuses || {}).filter(([, v]) => v).map(([k, v]) => <tr key={k}><td>{k}</td><td /><td /><td className="r mono">{money2(v)}</td></tr>)}
+            <tr className="paystub-total"><td className="strong">So far</td><td /><td /><td className="r mono strong">{money2(c.total)}</td></tr>
+          </tbody>
+        </table></div>}
+        </>}
+        {d.data.all.length > 0 && <>
+          <div className="pay-k" style={{ margin: showOwn ? '18px 0 6px' : '0 0 6px' }}>Everyone this folio · admins only</div>
+          <div className="tbl-wrap"><table className="tbl pay-team">
+            <thead><tr><th>Who</th><th className="r">Written</th><th>Rate</th><th className="r">So far</th></tr></thead>
+            <tbody>
+              {[...d.data.all].sort((a, b) => b.total - a.total || b.totalPremium - a.totalPremium).map((r) => {
+                const fl = Object.values(r.buckets).filter((b) => b.floor)
+                const how = r.qualifies ? `Qualified · ${pct(r.tierRate)}` : fl.length ? `${pct(fl[0].rate)} on ${fl.map((b) => b.label).join(', ')} from 12/16` : 'Not qualified'
+                return (
+                  <tr key={r.producer}><td className="strong">{r.producer}<div className="sub pay-comm-ph" style={{ fontWeight: 400 }}>{money0(r.totalPremium)} written · {how}</div></td><td className="r mono">{money0(r.totalPremium)}</td>
+                    <td className="sub">{how}</td>
+                    <td className="r mono">{money2(r.total)}</td></tr>)
+              })}
+              <tr className="paystub-total"><td className="strong">Everyone</td><td className="r mono">{money0(d.data.all.reduce((t, r) => t + r.totalPremium, 0))}</td><td /><td className="r mono strong">{money2(d.data.all.reduce((t, r) => t + r.total, 0))}</td></tr>
+            </tbody>
+          </table></div>
+        </>}
+        <div className="sub pay-note">The folio is still open, so this changes with every sale until it closes {shortDate(open.end_date, true)}.</div>
+      </>}
+    </Panel>
+  )
+}
+
 function BonusTracker({ tiers, gated, name, folios, synced }: { tiers: BonusTier[]; gated: boolean; name: string; folios: { start_date: string; end_date: string; in_progress?: boolean }[]; synced: unknown }) {
   const today = todayPacific()
   const open = folios.find((x) => x.in_progress) || folios.find((x) => x.start_date <= today && x.end_date >= today)
