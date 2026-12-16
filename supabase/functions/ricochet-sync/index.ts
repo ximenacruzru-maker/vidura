@@ -10,7 +10,8 @@
 // come from the leads, newest-called first: each lead lists the calls
 // on it (`actions`, outbound_call / incoming_call, with the user and the time). Reading stops at the first lead last
 // called before the day asked for. Ricochet keeps only a lead's most recent actions, so the sync runs every minute and
-// every call is kept the first time it's seen. No phone numbers, client names or message text are stored.
+// every call is kept the first time it's seen. Each call keeps the client's name and phone number, from the lead it's on
+// (for Team Space's "Who everyone dialed"); no message text is stored.
 //
 // Called every minute in office hours by the ricochet-sync cron job, with the agency's hook token (ricochet_hooks) in
 // x-cron-secret; ricochet_hooks.api_base is the agency's Ricochet address. The API token is the edge function secret
@@ -52,6 +53,22 @@ const length = (objs: any[], names: string[]) => {
 };
 const DURATION = ["duration", "call_duration", "duration_seconds", "duration_sec", "length", "call_length", "billsec", "bill_sec", "seconds", "total_time", "call_time_seconds"];
 const TALK = ["talk_time", "talktime", "talk_seconds", "talk_sec", "talk_duration", "conversation_time", "answered_duration", "connected_duration"];
+/** the client's name and phone number on a lead (or a call report row), matched loosely: Ricochet's field names vary */
+const clean = (v: unknown) => (v == null || typeof v === "object" ? "" : String(v).trim().replace(/\s+/g, " "));
+const personName = (o: any, lead = true) => {
+  if (!o || typeof o !== "object") return null;
+  const n = clean(o.lead_name) || clean(o.lead_full_name) || [clean(o.lead_first_name), clean(o.lead_last_name)].filter(Boolean).join(" ")
+    || (lead ? clean(o.full_name) || clean(o.name) : "") || [clean(o.first_name ?? o.firstName), clean(o.last_name ?? o.lastName)].filter(Boolean).join(" ");
+  return n || null;
+};
+const personPhone = (o: any, outbound = true) => {
+  if (!o || typeof o !== "object") return null;
+  const first = Array.isArray(o.phones) ? o.phones[0] : null;
+  const p = clean(o.lead_phone) || clean(o.phone) || clean(o.phone_number) || clean(o.phoneNumber) || clean(o.phone1) || clean(o.primary_phone)
+    || clean(o.mobile) || clean(o.cell) || clean(first && typeof first === "object" ? first.number ?? first.phone : first)
+    || (outbound ? clean(o.to_number) || clean(o.to) : clean(o.from_number) || clean(o.from) || clean(o.caller_id));
+  return p || null;
+};
 const utc = (wall: string) => {
   const guess = new Date(wall + "Z");
   const seen = new Date(guess.toLocaleString("en-US", { timeZone: TZ }));
@@ -93,6 +110,8 @@ Deno.serve(async (req) => {
 
     // the calls: the leads called most recently first, until one was last called before `from`
     const calls = new Map<string, Record<string, unknown>>(), texts = new Map<string, Record<string, unknown>>();
+    // every lead read: its client's name and phone, for the calls on it (today's Call History Report rows included)
+    const who = new Map<string, { name: string | null; phone: string | null }>();
     let pages = 0;
     for (let page = 1; page <= 30; page++) {
       const leads = Object.values((await get(`/api/v4/leads?sort=last_called_at&order=desc&limit=200&page=${page}`))?.data?.leads || {}) as any[];
@@ -101,6 +120,7 @@ Deno.serve(async (req) => {
       // (a lead with no call date, e.g. one only called in, doesn't end the read)
       let lastDated: string | null = null;
       for (const l of leads) {
+        if (l?.id != null) who.set(String(l.id), { name: personName(l), phone: personPhone(l) });
         const last = local(l.last_called_at);
         if (last) lastDated = last;
         if (!last || last.slice(0, 10) < from) continue;
@@ -127,7 +147,7 @@ Deno.serve(async (req) => {
           calls.set(call_id, {
             agency_id: A, call_id, day: at.slice(0, 10), started_at: utc(at), agent: uid != null ? names.get(uid) || `Ricochet user ${uid}` : "Unassigned",
             ricochet_user_id: uid, direction: a.action_type === "incoming_call" ? "inbound" : "outbound", call_type: a.data?.call_type || null,
-            lead_id: String(a.lead_id ?? l.id), source: "api", duration_sec, talk_sec,
+            lead_id: String(a.lead_id ?? l.id), source: "api", duration_sec, talk_sec, lead_name: personName(l), phone: personPhone(l),
             raw: { call_type: a.data?.call_type || null, fields: Object.keys(a).sort(), data_fields: Object.keys(data).sort() },
           });
         }
@@ -151,13 +171,15 @@ Deno.serve(async (req) => {
           if (at.slice(0, 10) < today) { done = true; break; }
           const uid = x.user_id == null || Number(x.user_id) === 0 ? null : Number(x.user_id);
           const call_id = `hist:${x.id}`;
+          const inbound = /inbound/i.test(String(x.call_type || "")), lead = x.lead_id == null ? undefined : who.get(String(x.lead_id));
           hist.set(call_id, {
             agency_id: A, call_id, day: at.slice(0, 10), started_at: utc(at),
             agent: uid != null ? names.get(uid) || String(x.agent_name || "").trim() || `Ricochet user ${uid}` : "Unassigned",
             ricochet_user_id: uid, direction: /inbound/i.test(String(x.call_type || "")) ? "inbound" : "outbound", call_type: x.call_type || null,
             lead_id: x.lead_id == null ? null : String(x.lead_id), source: "api",
             duration_sec: secs(x.duration_in_seconds) ?? secs(x.Duration), talk_sec: null,
-            raw: { call_type: x.call_type || null, call_status: x.call_status || null, missed: !!Number(x.missed), transferred: !!Number(x.transferred), from: "call_history" },
+            lead_name: lead?.name || personName(x, false), phone: lead?.phone || personPhone(x, !inbound),
+            raw: { call_type: x.call_type || null, call_status: x.call_status || null, missed: !!Number(x.missed), transferred: !!Number(x.transferred), from: "call_history", fields: Object.keys(x).sort() },
           });
         }
         if (!list.length || !c?.last_page || page >= Number(c.last_page)) done = true;

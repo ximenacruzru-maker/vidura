@@ -54,3 +54,10 @@ export function issuedAt(iso: string | null | undefined) {
 
 /** The ownership notice shown on the sign-in screen, the sidebar and the client portal. */
 export const COPYRIGHT = `Declara © ${new Date().getFullYear() > 2026 ? `2026–${new Date().getFullYear()}` : '2026'} Ximena Cruz. All rights reserved.`
+
+/** the working day before `iso` (Monday → Friday; weekends skipped) */
+export function prevWorkday(iso: string) {
+  let d = addDays(iso, -1)
+  while ([0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay())) d = addDays(d, -1)
+  return d
+}

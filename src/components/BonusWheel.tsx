@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { getSpins, goalDays, spinsOwed, spinWheel, spinWheelFor, teamGoalDays, WHEEL, WHEEL_FROM, markPaid, type Spin, type TeamDay } from '../lib/bonus'
 import { supabase } from '../lib/supabase'
 import { samePerson } from '../lib/goals'
-import { addDays, mdy, money0, todayPacific } from '../lib/format'
+import { mdy, money0, prevWorkday, todayPacific } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { SeasonEmoji } from './SeasonIcon'
 
@@ -112,7 +112,7 @@ export function BonusPayouts() {
  *  they did against each goal, and whether they've spun and what they won. Spins waiting across every day are counted too. */
 export function WheelBoard() {
   const today = todayPacific()
-  const [day, setDay] = useState(() => (addDays(today, -1) < WHEEL_FROM ? today : addDays(today, -1)))
+  const [day, setDay] = useState(() => (prevWorkday(today) < WHEEL_FROM ? today : prevWorkday(today)))
   const [tick, setTick] = useState(0)
   const [angle, setAngle] = useState(0), [spinning, setSpinning] = useState<string | null>(null), [won, setWon] = useState<{ name: string; prize: string } | null>(null), [err, setErr] = useState('')
   const d = useAsync(async () => {

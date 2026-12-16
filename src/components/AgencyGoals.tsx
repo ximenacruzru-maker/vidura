@@ -126,11 +126,39 @@ export default function AgencyGoals() {
   )
 }
 
+/** Shannon's Space: only the team goals entry (everyone's calls and premium for today, commission and life for the
+ *  folio), opened and ready to type in */
+export function OwnerTeamGoals() {
+  const { folios } = useFolio()
+  const today = todayPacific()
+  const folio = folios.find((f) => f.in_progress) || folios.find((f) => f.start_date <= today && f.end_date >= today)
+  const [tick, setTick] = useState(0)
+  const d = useAsync(async () => {
+    if (!folio) return null
+    const [team, todays, cgoals] = await Promise.all([
+      supabase.from('staff_accounts').select('display_name, producer_name, role').eq('active', true).neq('role', 'owner').neq('role', 'new_hire')
+        .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null }[]).map((x) => x.producer_name || x.display_name || '').filter(Boolean)),
+      effectiveGoals(today, today).catch(() => []),
+      getCommissionGoals(folio.start_date).catch(() => []),
+    ])
+    return { team: [...new Set(team)].sort(), todays, cgoals }
+  }, [folio?.start_date, today, tick])
+  return (
+    <section className="hgx" aria-label="Team goals">
+      <div className="hgx-head">
+        <div><p className="hgx-kick">EVERYONE’S GOALS{folio ? ` · FOLIO ${mdy(folio.start_date).slice(0, 5)}–${mdy(folio.end_date).slice(0, 5)}` : ''}</p><h2 className="hgx-title">TEAM GOALS</h2></div>
+      </div>
+      {!folio ? <p className="hgx-dim">No folio is open right now.</p> : !d.data ? <p className="hgx-q-s">Loading…</p>
+        : <TeamGoals key={tick} team={d.data.team} todays={d.data.todays} cgoals={d.data.cgoals} folio={folio.start_date} today={today} onSaved={() => setTick((n) => n + 1)} startOpen />}
+    </section>
+  )
+}
+
 /** the owner sets or changes anyone's goals: today's calls and premium, and the folio's commission goal and life policies */
-function TeamGoals({ team, todays, cgoals, folio, today, onSaved }: {
-  team: string[]; todays: { name: string; calls: number | null; revenue: number | null }[]; cgoals: { name: string; commission: number | null; life: number }[]; folio: string; today: string; onSaved: () => void
+function TeamGoals({ team, todays, cgoals, folio, today, onSaved, startOpen = false }: {
+  team: string[]; todays: { name: string; calls: number | null; revenue: number | null }[]; cgoals: { name: string; commission: number | null; life: number }[]; folio: string; today: string; onSaved: () => void; startOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen)
   const init = () => Object.fromEntries(team.map((n) => {
     const g = todays.find((x) => x.name === n), c = cgoals.find((x) => x.name === n)
     return [n, { calls: g?.calls != null ? String(g.calls) : '', rev: g?.revenue != null ? String(g.revenue) : '', goal: c?.commission != null ? String(c.commission) : '', life: c?.life ? String(c.life) : '' }]

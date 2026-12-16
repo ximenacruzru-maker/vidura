@@ -24,12 +24,14 @@ import { HOLIDAY_LOGO, holidayLogoOn } from '../lib/holidayLogo'
 import { HBars, SERIES } from '../components/BoardCharts'
 import { BoardBoost } from '../components/BoardToday'
 import IncomingCalls from '../components/IncomingCalls'
+import DialList from '../components/DialList'
+import MissedCalls from '../components/MissedCalls'
 import { useFitToScreen, useTvMode } from '../lib/tvMode'
 import { useAsync } from '../lib/useAsync'
 import Chat from './Chat'
 import './executive/executive.css'
 
-type Call = { agent: string | null; direction: string | null; started_at?: string | null; duration_sec?: number | null; talk_sec?: number | null }
+type Call = { agent: string | null; direction: string | null; started_at?: string | null; duration_sec?: number | null; talk_sec?: number | null; lead_name?: string | null; phone?: string | null; missed?: boolean | null }
 type Agent = { user_id: number; name: string; status: string | null; status_since: string | null; active: boolean; updated_at: string }
 
 async function loadBoard(day: string) {
@@ -38,7 +40,7 @@ async function loadBoard(day: string) {
     getFolios().catch(() => []),
     supabase.from('reference_data').select('data').eq('key', 'lg:GOALS').maybeSingle().then((r) => (r.data?.data || {}) as { premium?: number | null; policies?: number | null }),
     // Ricochet (ricochet-sync, every minute): the day's calls, and each user's live status
-    supabase.from('ricochet_calls').select('agent, direction, source, started_at, duration_sec, talk_sec').eq('day', day).limit(5000).then((r) => (r.error ? [] : bestCalls(r.data as (Call & { source: string | null })[]))),
+    supabase.from('ricochet_calls').select('agent, direction, source, started_at, duration_sec, talk_sec, lead_name, phone, missed:raw->missed').eq('day', day).limit(5000).then((r) => (r.error ? [] : bestCalls(r.data as (Call & { source: string | null })[]))),
     supabase.from('ricochet_agents').select('user_id, name, status, status_since, active, updated_at').then((r) => (r.error ? [] : (r.data as Agent[]))),
   ])
   const folio = folios.find((f) => f.start_date <= day && day <= f.end_date) || null
@@ -115,6 +117,7 @@ export function TeamBoard() {
   const [tv, setTv] = useTvMode(new URLSearchParams(useLocation().search).has('tv'))
   const { data, error } = useAsync(() => loadBoard(day), [day, tick])
   const former = useFormerStaff()
+  const [showMissed, setShowMissed] = useState(false)
   const boardRef = useRef<HTMLDivElement>(null)
   useFitToScreen(boardRef, tv, data)
   const [at, setAt] = useState('')
@@ -197,6 +200,8 @@ export function TeamBoard() {
   const board = [...tally.values()].sort((a, b) => b.out + b.inb - (a.out + a.inb) || a.name.localeCompare(b.name))
   const top = Math.max(1, ...board.map((t) => t.out + t.inb))
   const totalOut = data.calls.filter((c) => c.direction !== 'inbound').length, totalIn = data.calls.length - totalOut
+  // the inbound calls nobody picked up (Ricochet's missed flag)
+  const missed = data.calls.filter((c) => c.direction === 'inbound' && (c.missed === true || String(c.missed) === 'true'))
   const countNow = (k: Phone['k']) => live.filter((a) => phone(a)?.k === k).length
   const phonesNow = [['call', 'on a call'], ['preview', 'preview dialing'], ['busy', 'busy'], ['avail', 'available']].map(([k, l]) => [countNow(k as Phone['k']), l] as const).filter(([n]) => n)
   const synced = data.agents.reduce((m, a) => (a.updated_at > m ? a.updated_at : m), '')
@@ -263,7 +268,8 @@ export function TeamBoard() {
           <em>{sales.length} polic{sales.length === 1 ? 'y' : 'ies'}{need ? <> · {money0(need)} needed {isToday ? 'today' : 'that day'} for the goal</> : null}</em>
           {need ? bar(prem, need) : null}
         </div>
-        <div className="ts-k"><span>Calls {when}</span><b>{data.calls.length}</b><em>{totalOut} outbound · {totalIn} inbound{isToday && phonesNow.length ? <><br />Now: {phonesNow.map(([n, l]) => `${n} ${l}`).join(' · ')}</> : null}</em></div>
+        <div className="ts-k"><span>Calls {when}</span><b>{data.calls.length}</b><em>{totalOut} outbound · {totalIn} inbound{isToday && phonesNow.length ? <><br />Now: {phonesNow.map(([n, l]) => `${n} ${l}`).join(' · ')}</> : null}</em>
+          {missed.length > 0 && <button type="button" className={'ts-missed-btn' + (showMissed ? ' on' : '')} aria-expanded={showMissed} onClick={() => setShowMissed(!showMissed)}>📵 {missed.length} missed · see who</button>}</div>
         <div className={'ts-k' + (life ? ' life' : '')}><span>Life {when}</span><b>{life ? `🎉 ${life}` : '0'}</b><em>{life ? `life polic${life === 1 ? 'y' : 'ies'} sold` : 'no life sold'}</em></div>
         <div className="ts-k"><span>Quotes {when}</span><b>{d.quotes.length}</b><em>{money0(qprem)} quoted</em></div>
         {F && P ? <>
@@ -279,6 +285,10 @@ export function TeamBoard() {
         </> : <div className="ts-k"><span>Folio</span><b>—</b><em>no folio on this day</em></div>}
       </div>
 
+      {/* the missed calls, opened from the Calls tile: who called, the number, when */}
+      {showMissed && <MissedCalls calls={missed} when={when} onClose={() => setShowMissed(false)} />}
+      {/* who each person dialed: the client, the number, the time and the length (not on the TV screen) */}
+      {!tv && <DialList calls={data.calls} nameOf={(a) => owner(a)?.name || archive(callAgent(a), former)} when={when} />}
       <div className="ts-low">
         <section className="ts-people" aria-label="What everyone is up to">
           <p className="ts-h">What everyone {isToday ? 'is up to' : 'did'} <span>{inToday.length} in{out.length ? ` · ${out.map((p) => p.name.split(' ')[0]).join(' & ')} out` : ''}</span></p>

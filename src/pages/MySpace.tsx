@@ -2,15 +2,13 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth'
 import LifePromoBanner from '../components/LifePromoBanner'
-import ReportsMemo from '../components/ReportsMemo'
-import { MyCallList, TeamCallLists } from './CallLists'
-import RetentionWeek from '../components/RetentionWeek'
+import { MyCallList } from './CallLists'
 import BonusWheel, { WheelBoard } from '../components/BonusWheel'
-import FolioBonuses from '../components/FolioBonuses'
 import { DreamBoard } from '../components/ArcadeHud'
 import MyGoals, { GoalHero, type QuestPipeline } from '../components/MyGoals'
 import { incentiveDay } from '../lib/goals'
-import AgencyGoals from '../components/AgencyGoals'
+import AgencyGoals, { OwnerTeamGoals } from '../components/AgencyGoals'
+import GoalsHit from '../components/GoalsHit'
 import { ErrorBox, Loading, PageHead, Panel, Tile, Tiles } from '../components/ui'
 import { daysUntil, getBookPolicies, isClosed } from '../lib/books'
 import { getFolios, getPolicies, getQuotes, isAdmin, type Folio, type Policy, type QuoteLead } from '../lib/data'
@@ -33,9 +31,6 @@ export default function MySpace() {
   const first = (me?.display_name || '').split(' ')[0]
   const [reload, setReload] = useState(0)
   const [newItem, setNewItem] = useState('')
-  // the owner's Space: who earned the weekly bonus (Money-Making Monday) shows on Mondays only; other days it folds to one line
-  const monday = new Date(today + 'T12:00:00Z').getUTCDay() === 1
-  const [showBonus, setShowBonus] = useState(false)
   const owner = me?.role === 'owner'
   // who has a commission to aim for (the same roles the commissions function pays)
   const earnsCommission = ['producer', 'protege', 'sdr', 'admin'].includes(me?.role || '')
@@ -45,6 +40,8 @@ export default function MySpace() {
   const rateFrom = today.slice(0, 4) + '-01-01'
   const yearFrom = today.slice(0, 4) + '-01-01' > QUOTES_FROM ? today.slice(0, 4) + '-01-01' : QUOTES_FROM
   const { data, error } = useAsync(async () => {
+    // Shannon's Space reads none of this (it shows only the team goals, the wheel and who hit their goals)
+    if (owner) return null
     const folios = await getFolios()
     // the close-out estimate looks at how the last completed folios finished, so their sales are read too
     const past = pastFolios(folios, today)
@@ -61,12 +58,15 @@ export default function MySpace() {
       histFrom < yearFrom ? getPolicies(histFrom, addDays(yearFrom, -1)) : Promise.resolve([] as Policy[]),
     ])
     return { items, ticks, work, book, folios, pipe, soldYr, quotesYr, history, past, soldAll: [...soldYr, ...soldPast] }
-  }, [reload, today, yearFrom, rateFrom])
+  }, [reload, today, yearFrom, rateFrom, owner])
 
   const date = new Date(today + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
   const head = <PageHead kicker={owner ? `${first}’s Space` : `Hunter Goal Scoreboard${first ? ' · ' + first : ''}`} title={date} />
   // a person set to focus on their call list (staff_accounts.access.call_list_focus) works it on the Retention page
   const listOnRetention = !!(me?.access as Record<string, unknown> | undefined)?.call_list_focus && !owner
+  // Shannon's Space: only what he runs the team with. Everyone's goals to set, the bonus wheel (who earned a spin and
+  // spinning it for them) and who hit their goals on the last working day; the rest lives on its own pages
+  if (owner) return <>{head}<OwnerTeamGoals /><WheelBoard /><GoalsHit /></>
   if (error) return <>{head}<ErrorBox error={error} /></>
   if (!data) return <>{head}<Loading /></>
 
@@ -122,11 +122,8 @@ export default function MySpace() {
 
   return (
     <>
-      {/* the owner's Space opens on Agency goals (Team Space has its own page); everyone else's is the Hunter Goal
-          Scoreboard */}
-      {owner ? <>{head}<AgencyGoals />{monday || showBonus ? <FolioBonuses owner={me?.producer_name || me?.display_name || ''} /> : <p className="sub" style={{ margin: '0 0 12px' }}>Who earned the weekly bonus shows here on Mondays · <button className="linkbtn" onClick={() => setShowBonus(true)}>open it now</button></p>}<WheelBoard /><RetentionWeek /><TeamCallLists /></> : <>{incentiveDay(today) ? <GoalHero name={me?.producer_name || me?.display_name || ''} /> : <LifePromoBanner />}{head}<MyGoals name={me?.producer_name || me?.display_name || ''} commission={earnsCommission} pipeline={questPipe} /><BonusWheel name={me?.producer_name || me?.display_name || ''} /><DreamBoard name={me?.producer_name || me?.display_name || ''} /><AgencyGoals /></>}
-      {/* the team's reports stay on the owner's Space; the Hunter Goal Scoreboard leads with the goals */}
-      {owner && <ReportsMemo />}
+      {/* everyone but the owner: the Hunter Goal Scoreboard */}
+      {<>{incentiveDay(today) ? <GoalHero name={me?.producer_name || me?.display_name || ''} /> : <LifePromoBanner />}{head}<MyGoals name={me?.producer_name || me?.display_name || ''} commission={earnsCommission} pipeline={questPipe} /><BonusWheel name={me?.producer_name || me?.display_name || ''} /><DreamBoard name={me?.producer_name || me?.display_name || ''} /><AgencyGoals /></>}
       {listOnRetention ? <p className="sub" style={{ margin: '0 0 12px' }}>Your 30/60/90 renewal calls are on <Link to="/retention">Retention ›</Link></p> : <MyCallList name={me?.producer_name || me?.display_name || ''} />}
       {retentionRole ? <RetentionTiles name={me?.producer_name || me?.display_name || ''} /> : <>
       <Tiles>

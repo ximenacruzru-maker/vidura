@@ -7,8 +7,9 @@
 // Call Events Action fires it on every call. Field names are matched loosely (case and punctuation don't matter, and
 // common alternatives are accepted); whatever is sent is also kept as-is in `raw`.
 // Live calls: when the body carries a call state (an `event`, `call_event`, `state` or `call_state` field: ringing /
-// answered / ended), the call's latest state goes to ricochet_live_calls with who or what is calling (caller ID name,
-// the line or queue, e.g. "Service Advantage") — Team Space shows a big alert while an inbound call rings. A ringing or
+// answered / ended), the call's latest state goes to ricochet_live_calls with who is calling (the client's name from the
+// lead first, else the caller ID name or line), their number and the queue — Team Space shows a big "Incoming call ·
+// live" alert while an inbound call rings, and clears it when it's answered. A ringing or
 // answered event isn't a finished call, so it isn't counted; the ended event (or any post without a state) is.
 // Deployed with verify_jwt off: Ricochet can't send a Supabase login, so the key in the URL is the credential.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -83,9 +84,10 @@ Deno.serve(async (req) => {
   if (state) {
     const key = row.call_id || [row.phone || "", row.started_at || ""].join("|");
     const live: Record<string, unknown> = { agency_id: hook.agency_id, call_key: key, state, updated_at: new Date().toISOString() };
-    const caller = pick(body, "caller") || name, queue = pick(body, "queue");
+    const caller = name || pick(body, "caller"), queue = pick(body, "queue");
     if (caller) live.caller = caller;
     if (queue) live.queue = queue;
+    if (row.phone) live.phone = row.phone;
     if (row.agent) live.agent = row.agent;
     if (state === "ringing") live.started_at = row.started_at || new Date().toISOString();
     const { error: le } = await supabase.from("ricochet_live_calls").upsert(live, { onConflict: "agency_id,call_key" });
