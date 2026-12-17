@@ -609,11 +609,23 @@ Deno.serve(async (req) => {
       stats.closedQuoted = active.filter((l) => closedLead(l) && recentQuote(l)).length; stats.closedSkipped = 0; stats.noPremium = 0;
       stats.fromPipeline = active.filter((l) => inPipeline.has(String(l.id)) && !(Number(l.quoted) > 0 || isoDate(l.quoteDate))).length;
       stats.quotedLeads = quoted.length; stats.quoteRows = 0; stats.quoteUnchanged = 0;
+      // A run only has time for ~140 leads. Leads not counted yet go first (so a new quote always shows within the
+      // hour), then the ones already counted in a different order each run, so every lead's premium gets refreshed.
+      const counted = new Set<string>();
+      for (let i = 0; i < quoted.length; i += 300) {
+        const ids = quoted.slice(i, i + 300).map((l) => String(l.id || "")).filter(Boolean);
+        const { data: have } = await supabase.from("quote_leads").select("lead_id").eq("agency_id", A).in("lead_id", ids);
+        for (const r of have || []) counted.add(String(r.lead_id));
+      }
+      const spin = Math.random();
+      const rank = (l: any) => { const x = Math.sin((Number(l.id) || 0) * 12.9898 + spin * 78.233) * 43758.5453; return x - Math.floor(x); };
+      quoted.sort((x, y) => Number(counted.has(String(x.id))) - Number(counted.has(String(y.id))) || rank(x) - rank(y));
+      stats.notCountedYet = quoted.filter((l) => !counted.has(String(l.id))).length;
       for (const lead of quoted) {
         const leadId = String(lead.id || ""); if (!leadId) continue;
         // Adopt any historical row for this lead so it is updated, not duplicated.
         await supabase.from("quote_leads").update({ az_ref: leadId }).eq("agency_id", A).eq("lead_id", leadId).is("az_ref", null);
-        const { data: existing } = await supabase.from("quote_leads").select("quoted_premium, quote_count").eq("agency_id", A).eq("az_ref", leadId).maybeSingle();
+        const { data: existing } = await supabase.from("quote_leads").select("quoted_premium, quote_count, quote_day, day_basis, stage_entry").eq("agency_id", A).eq("az_ref", leadId).maybeSingle();
         const leadQuoted = Number(lead.quoted || lead.premium || 0);
         if (existing && existing.quote_count > 0 && leadQuoted && Number(existing.quoted_premium) === leadQuoted) { stats.quoteUnchanged++; continue; }
         if (existing && closedLead(lead)) { stats.closedSkipped++; continue; }
@@ -621,7 +633,11 @@ Deno.serve(async (req) => {
         try { quotes = await leadQuotes(token, leadId); } catch (e) { if (String(e).includes("__TIME__")) break; err(`quotes ${leadId}: ${e}`); continue; }
         // AgencyZoom's quoteDate is a calendar day ("2026-11-17 00:00:00", midnight with no zone), not a UTC moment:
         // read as a date — converting it to Pacific time filed every quote a day early
-        const firstQuote = isoDate(lead.quoteDate) || pacificDay(lead.enterStageDate) || isoDate(lead.enterStageDate) || pacificDay(lead.lastActivityDate) || isoDate(lead.lastActivityDate) || end;
+        // AgencyZoom moves a lead's quote date forward when it's quoted again (or bulk-updated), so a lead already
+        // counted keeps the day it was first quoted: a re-quote never moves an old quote onto today
+        const azDay = isoDate(lead.quoteDate) || pacificDay(lead.enterStageDate) || isoDate(lead.enterStageDate) || pacificDay(lead.lastActivityDate) || isoDate(lead.lastActivityDate) || end;
+        const keptDay = existing?.quote_day && String(existing.quote_day) < azDay ? String(existing.quote_day) : null;
+        const firstQuote = keptDay || azDay;
         const shaped = quotes.map((q) => quoteShape(q, firstQuote));
         const total = shaped.reduce((s, q) => s + q.premium, 0) || leadQuoted;
         if (!total) stats.noPremium++; // in Quoted with no premium entered in AgencyZoom: counted at $0
@@ -629,9 +645,9 @@ Deno.serve(async (req) => {
         const { error } = await supabase.from("quote_leads").upsert({
           agency_id: A, az_ref: leadId, lead_id: leadId, name: personName(lead), created_date: isoDate(lead.createDate) || firstQuote,
           producer: producerName(lead), pipeline: lead.workflowName || "Pipeline", lead_source: lead.leadSourceName || "",
-          stage_entry: mdy(isoDate(lead.enterStageDate)), quoted_premium: total, sdr_tag: sdr[0] || "",
+          stage_entry: keptDay && existing?.stage_entry ? existing.stage_entry : mdy(isoDate(lead.enterStageDate)), quoted_premium: total, sdr_tag: sdr[0] || "",
           quotes: shaped, quote_count: shaped.length || (total ? 1 : 0), quote_day: firstQuote,
-          day_basis: isoDate(lead.quoteDate) ? "quote submission" : "entered Quoted",
+          day_basis: keptDay ? (existing?.day_basis || "first quoted") : isoDate(lead.quoteDate) ? "quote submission" : "entered Quoted",
           lines: [...new Set(shaped.map((q) => q.product).filter(Boolean))].join(", "),
           url: `https://app.agencyzoom.com/lead/index?id=${leadId}`,
         }, { onConflict: "agency_id,az_ref" });
