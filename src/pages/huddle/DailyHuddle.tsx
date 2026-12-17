@@ -267,7 +267,7 @@ function Huddle({ D }: { D: PerfData }) {
               <tbody>{quotes.map((q, i) => (
                 <tr key={(q.leadId || q.name) + i}><td className="strong">{q.name}<div className="muted">{q.leadSource || ''}</div></td><td>{firstName(String(q.producer || '—'))}</td>
                   <td>{Array.isArray(q.lines) ? q.lines.join(', ') : q.lines || (q.quotes || []).map((x: Json) => x.product).filter(Boolean).join(', ')}</td>
-                  <td className="r mono strong">{money0(Number(q.quotedPremium) || 0)}</td></tr>
+                  <td className="r mono strong">{Number(q.quotedPremium) > 0 ? money0(Number(q.quotedPremium)) : <span className="hd-noprem" title="Moved to Quoted in AgencyZoom with no premium entered: add the quote there and it shows here within the hour">No premium in AZ</span>}</td></tr>
               ))}</tbody>
             </table></div> : <p className="ts-none">No quotes {week ? whenDate : 'on ' + whenDate}.</p>)}
             {tab === 'sdr' && (transfers.length ? <div className="tbl-wrap"><table className="hd-tbl">
@@ -292,7 +292,7 @@ function Huddle({ D }: { D: PerfData }) {
           </div>
         </section>
       </div>
-      <p className="hd-foot">{can(me, 'performance') && <><Link to="/sales-kpis">Full Sales KPIs by period ›</Link> · </>}Written business is the AgencyZoom sales ledger by sold date; quotes are AgencyZoom quoted leads by quote day.</p>
+      <p className="hd-foot">{can(me, 'performance') && <><Link to="/sales-kpis">Full Sales KPIs by period ›</Link> · </>}Written business is the AgencyZoom sales ledger by sold date; quotes are every lead AgencyZoom shows as quoted, by quote day (including ones sold or lost since), synced every hour.</p>
     </div>
   )
 }

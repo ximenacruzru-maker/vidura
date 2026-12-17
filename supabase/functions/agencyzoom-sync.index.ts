@@ -2,7 +2,8 @@
 //
 // Keeps the Ironwood dashboard current from AgencyZoom:
 //   sold   - every policy written (from customer policies) -> daily_sales
-//   quotes - leads in Quoted with an actual quote       -> quote_leads
+//   quotes - every lead AgencyZoom shows as quoted       -> quote_leads (also the ones sold or lost since, and the ones
+//            moved to Quoted with no premium entered yet, so the count matches AgencyZoom's)
 //   sdr    - leads tagged with an SDR's transfer tag ("Jackeline Transfer", "Rhon Transfer", "Andre Transfer", plus any
 //            set in the agency's SDR settings, reference_data lg:WB_EXTRA sdr.tags) -> sdr_transfers
 //
@@ -587,15 +588,25 @@ Deno.serve(async (req) => {
 
     // ---------------- QUOTES (continued) -------------------------------------------
     if (parts.includes("quotes") && !outOfTime) {
-      // "Quoted" = still open (not sold/lost/expired) and carrying a quote. AgencyZoom's lead list often leaves a new
-      // lead's quote amount and quote date blank even with quotes attached, so a lead sitting in a Quoted stage (or a
-      // later one) per the pipeline (az_pipeline, refreshed every hour at :30) counts too; its quotes are read below.
+      // "Quoted" = every lead AgencyZoom shows as quoted, the way producers see it there:
+      //   * an open lead carrying a quote amount or a quote date, or sitting in a Quoted stage (or a later one) per the
+      //     pipeline (az_pipeline, refreshed every hour at :30) — AgencyZoom's lead list often leaves a new lead's quote
+      //     amount and date blank even with quotes attached;
+      //   * a lead sold, lost or expired since, that AgencyZoom still shows a quote date for (quoted and closed between
+      //     two runs was never counted before). Read once: a closed lead's quotes don't change.
+      // A lead moved to Quoted with no premium entered in AgencyZoom still counts, at $0, so the count matches
+      // AgencyZoom's; the screens flag it so the producer can add the premium there.
       const inPipeline = new Set<string>();
       {
         const { data: pl } = await supabase.from("az_pipeline").select("lead_id").eq("agency_id", A).gte("entered_stage", start).lte("entered_stage", end);
         for (const r of pl || []) inPipeline.add(String(r.lead_id));
       }
-      const quoted = active.filter((l) => ![2, 3, 5].includes(Number(l.status)) && (Number(l.quoted) > 0 || isoDate(l.quoteDate) || inPipeline.has(String(l.id))));
+      // a closed lead counts on its quote day when that's within the last 62 days (like a late sale), so an old lead
+      // closed today doesn't land on a long-finished month
+      const closedLead = (l: any) => [2, 3, 5].includes(Number(l.status));
+      const recentQuote = (l: any) => { const d = isoDate(l.quoteDate); return !!d && d >= addDays(today, -62) && d <= end; };
+      const quoted = active.filter((l) => closedLead(l) ? recentQuote(l) : (Number(l.quoted) > 0 || isoDate(l.quoteDate) || inPipeline.has(String(l.id))));
+      stats.closedQuoted = active.filter((l) => closedLead(l) && recentQuote(l)).length; stats.closedSkipped = 0; stats.noPremium = 0;
       stats.fromPipeline = active.filter((l) => inPipeline.has(String(l.id)) && !(Number(l.quoted) > 0 || isoDate(l.quoteDate))).length;
       stats.quotedLeads = quoted.length; stats.quoteRows = 0; stats.quoteUnchanged = 0;
       for (const lead of quoted) {
@@ -605,6 +616,7 @@ Deno.serve(async (req) => {
         const { data: existing } = await supabase.from("quote_leads").select("quoted_premium, quote_count").eq("agency_id", A).eq("az_ref", leadId).maybeSingle();
         const leadQuoted = Number(lead.quoted || lead.premium || 0);
         if (existing && existing.quote_count > 0 && leadQuoted && Number(existing.quoted_premium) === leadQuoted) { stats.quoteUnchanged++; continue; }
+        if (existing && closedLead(lead)) { stats.closedSkipped++; continue; }
         let quotes: any[] = [];
         try { quotes = await leadQuotes(token, leadId); } catch (e) { if (String(e).includes("__TIME__")) break; err(`quotes ${leadId}: ${e}`); continue; }
         // AgencyZoom's quoteDate is a calendar day ("2026-11-17 00:00:00", midnight with no zone), not a UTC moment:
@@ -612,13 +624,13 @@ Deno.serve(async (req) => {
         const firstQuote = isoDate(lead.quoteDate) || pacificDay(lead.enterStageDate) || isoDate(lead.enterStageDate) || pacificDay(lead.lastActivityDate) || isoDate(lead.lastActivityDate) || end;
         const shaped = quotes.map((q) => quoteShape(q, firstQuote));
         const total = shaped.reduce((s, q) => s + q.premium, 0) || leadQuoted;
-        if (!total) continue; // definition: only leads with an actual quoted premium
+        if (!total) stats.noPremium++; // in Quoted with no premium entered in AgencyZoom: counted at $0
         const sdr = tagList(lead).map((t) => SDR_TAGS[t]).filter(Boolean);
         const { error } = await supabase.from("quote_leads").upsert({
           agency_id: A, az_ref: leadId, lead_id: leadId, name: personName(lead), created_date: isoDate(lead.createDate) || firstQuote,
           producer: producerName(lead), pipeline: lead.workflowName || "Pipeline", lead_source: lead.leadSourceName || "",
           stage_entry: mdy(isoDate(lead.enterStageDate)), quoted_premium: total, sdr_tag: sdr[0] || "",
-          quotes: shaped, quote_count: shaped.length || 1, quote_day: firstQuote,
+          quotes: shaped, quote_count: shaped.length || (total ? 1 : 0), quote_day: firstQuote,
           day_basis: isoDate(lead.quoteDate) ? "quote submission" : "entered Quoted",
           lines: [...new Set(shaped.map((q) => q.product).filter(Boolean))].join(", "),
           url: `https://app.agencyzoom.com/lead/index?id=${leadId}`,
