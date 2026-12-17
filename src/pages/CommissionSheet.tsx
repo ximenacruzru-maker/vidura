@@ -14,22 +14,28 @@ import { useAsync } from '../lib/useAsync'
  *  pay rates or salaries (those stay on Office Payroll, owners and admins only). */
 
 interface CommRow { client: string; carrier: string; line: string; premium: number; sale_date: string; bucket: string }
-interface CommBucket { key: string; label: string; premium: number; rate: number; commission: number }
+interface CommBucket { key: string; label: string; premium: number; rate: number; commission: number; floor?: boolean; floorPremium?: number }
 interface Comm { producer: string; totalPremium: number; policies: number; qualifies: boolean; tierRate: number; total: number; rows?: CommRow[]; buckets?: Record<string, CommBucket>; bonuses?: Record<string, number>; splitShare?: number }
 const pad = (n: number) => String(n).padStart(2, '0')
-/** The 21st paydays around today: the next one first, then the last few. */
+/** The 4% Farmers/Foremost paid without qualifying (sales from 12/16/2026), for a producer who hasn't qualified: the
+ *  premium it's on and what it pays. A producer who qualifies is paid the higher tier instead (no 4% line). */
+const floorOf = (c: Comm) => Object.values(c.buckets || {}).filter((b) => b.floor).reduce((o, b) => ({ premium: o.premium + (Number(b.floorPremium) || 0), commission: o.commission + b.commission }), { premium: 0, commission: 0 })
+/** The 21st paydays around today: the one after next first (it pays the folio still open, so it's in progress), then
+ *  the next one, then the last few. */
 function paydays(today: string) {
   const [y, m, d] = today.split('-').map(Number)
-  const start = y * 12 + (m - 1) + (d > 21 ? 1 : 0)
-  return Array.from({ length: 6 }, (_, i) => { const t = start - i; return `${Math.floor(t / 12)}-${pad((t % 12) + 1)}-21` })
+  const start = y * 12 + (m - 1) + (d > 21 ? 1 : 0) + 1
+  return Array.from({ length: 7 }, (_, i) => { const t = start - i; return `${Math.floor(t / 12)}-${pad((t % 12) + 1)}-21` })
 }
 
 export default function CommissionSheet() {
   const today = todayPacific()
   const days = useMemo(() => paydays(today), [today])
-  const [pay, setPay] = useState(days[0])
+  const [pay, setPay] = useState(days[1])
   const { folios } = useFolio()
   const folio = folioFor(pay, folios)
+  // the payday for the folio still open: what's earned so far, changing with every sale until the folio closes
+  const open = !!folio?.in_progress
   const periods = useAsync(getSdrPeriods, [])
   const period = periods.data?.find((p) => p.pay_date === pay)
   const comm = useAsync(async () => {
@@ -86,8 +92,8 @@ export default function CommissionSheet() {
       ...(comm.data || []).map((c) => [c.producer, 'Producer commission', r2(c.total)]),
       ...sdrs.map((s) => [s.name, 'SDR bonus', r2(s.bonus)]),
       [], ['Producer commission'],
-      ['Producer', 'Total premium', 'Policies', 'Qualifies', 'Tier rate', 'Commission'],
-      ...(comm.data || []).map((c) => [c.producer, r2(c.totalPremium), c.policies, c.qualifies ? 'Yes' : 'No', Math.round(c.tierRate * 1000) / 10 + '%', r2(c.total)]),
+      ['Producer', 'Total premium', 'Policies', 'Qualifies', 'Tier rate', '4% Farmers/Foremost premium (from 12/16, no gate)', '4% Farmers/Foremost commission', 'Commission'],
+      ...(comm.data || []).map((c) => { const f = floorOf(c); return [c.producer, r2(c.totalPremium), c.policies, c.qualifies ? 'Yes' : 'No', Math.round(c.tierRate * 1000) / 10 + '%', r2(f.premium), r2(f.commission), r2(c.total)] }),
       [], ['SDR bonus'],
       ['SDR', 'Transfers', 'Qualified', 'Bound', 'SDR bonus', 'Missing Apex quote #'],
       ...sdrs.map((s) => [s.name, s.logged, s.qualified, s.bound, r2(s.bonus), s.missing]),
@@ -127,7 +133,7 @@ export default function CommissionSheet() {
           ...[...(c.rows || [])].sort((a, b) => a.sale_date.localeCompare(b.sale_date)).map((r) => [r.sale_date, r.client, r.carrier, r.line, r.bucket, r2(r.premium)]),
           [], ['How the commission adds up'],
           ['Bucket', 'Premium', 'Rate', 'Commission'],
-          ...Object.values(c.buckets || {}).filter((b) => b.premium || b.commission).map((b) => [b.label, r2(b.premium), Math.round(b.rate * 1000) / 10 + '%', r2(b.commission)]),
+          ...Object.values(c.buckets || {}).filter((b) => b.premium || b.commission).map((b) => [b.floor ? `${b.label} · 4% from 12/16, no gate (on ${r2(Number(b.floorPremium) || 0)} of ${r2(b.premium)})` : b.label, r2(b.floor ? Number(b.floorPremium) || 0 : b.premium), Math.round(b.rate * 1000) / 10 + '%', r2(b.commission)]),
           ...Object.entries(c.bonuses || {}).filter(([, v]) => v).map(([k, v]) => [`Bonus: ${k}`, '', '', r2(v)]),
           [], ['Summary'],
           ['Item', 'Detail'],
@@ -147,16 +153,18 @@ export default function CommissionSheet() {
   return (
     <>
       <PageHead kicker="Agency Management" title="Commissions" sub="The commission sheet for each 21st payday: every producer’s commission and every SDR’s bonus, in one spreadsheet." />
-      <Panel title={`Payday ${mdy(pay)}`} sub={`Producer commission for the folio ${folio ? `${mdy(folio.start_date)} – ${mdy(folio.end_date)}` : '(not set up yet)'} · SDR bonus for ${period?.period_label || 'last month'} transfers`}
+      <Panel title={`Payday ${mdy(pay)}${open ? ' · in progress' : ''}`} sub={open && folio
+        ? `Commission earned so far in the folio still open (${mdy(folio.start_date)} – today). It changes with every sale until the folio closes · SDR bonus for ${period?.period_label || 'this month'} transfers so far`
+        : `Producer commission for the folio ${folio ? `${mdy(folio.start_date)} – ${mdy(folio.end_date)}` : '(not set up yet)'} · SDR bonus for ${period?.period_label || 'last month'} transfers`}
         right={<div className="filters">
           <select className="fld" value={pay} onChange={(e) => setPay(e.target.value)} aria-label="Payday">
-            {days.map((d, i) => <option key={d} value={d}>{mdy(d)}{i === 0 ? ' (next payday)' : ''}</option>)}
+            {days.map((d, i) => <option key={d} value={d}>{mdy(d)}{i === 0 ? ' (in progress)' : i === 1 ? ' (next payday)' : ''}</option>)}
           </select>
           <button className="btn-primary" onClick={download} disabled={!ready || !!err}>Download commission sheet</button>
         </div>}>
         {err ? <ErrorBox error={err} /> : !ready ? <Loading what="Adding up commissions" /> : (
           <Tiles>
-            <Tile label="Total due" value={money2(prodTotal + sdrTotal)} sub={`paid ${mdy(pay)}`} tone="good" />
+            <Tile label={open ? 'Earned so far' : 'Total due'} value={money2(prodTotal + sdrTotal)} sub={open ? `to be paid ${mdy(pay)}` : `paid ${mdy(pay)}`} tone="good" />
             <Tile label="Producer commission" value={money2(prodTotal)} sub={`${(comm.data || []).length} producers`} />
             <Tile label="SDR bonus" value={money2(sdrTotal)} sub={`${sdrs.length} SDRs · ${(sdr.data || []).length} transfers`} />
             <Tile label="Missing Apex quote #" value={sdrs.reduce((s, x) => s + x.missing, 0)} sub="transfers without a quote # yet" tone={sdrs.some((x) => x.missing) ? 'warn' : 'good'} />
@@ -164,15 +172,17 @@ export default function CommissionSheet() {
         )}
       </Panel>
       {ready && !err && <>
-        <Panel title="Producer commission" sub={folio ? `Folio ${mdy(folio.start_date)} – ${mdy(folio.end_date)}` : ''}>
+        <Panel title="Producer commission" sub={folio ? (open ? `Folio ${mdy(folio.start_date)} – today, still open` : `Folio ${mdy(folio.start_date)} – ${mdy(folio.end_date)}`) : ''}>
           {(comm.data || []).length ? (
             <div className="tbl-wrap"><table className="tbl">
-              <thead><tr><th>Producer</th><th className="r">Total premium</th><th className="r">Policies</th><th>Qualifies</th><th className="r">Tier rate</th><th className="r">Commission</th></tr></thead>
-              <tbody>{(comm.data || []).map((c) => (
+              <thead><tr><th>Producer</th><th className="r">Total premium</th><th className="r">Policies</th><th>Qualifies</th><th className="r">Tier rate</th><th className="r" title="Farmers/Foremost sales from 12/16/2026 pay 4% without qualifying; qualifying still pays the higher tier">4% Farmers/Foremost</th><th className="r">Commission</th></tr></thead>
+              <tbody>{(comm.data || []).map((c) => { const f = floorOf(c); return (
                 <tr key={c.producer}><td><b>{c.producer}</b></td><td className="r mono">{money2(c.totalPremium)}</td><td className="r">{c.policies}</td>
                   <td><span className={'pill ' + (c.qualifies ? 'pill-good' : 'pill-muted')}>{c.qualifies ? 'Yes' : 'No'}</span></td>
-                  <td className="r">{Math.round(c.tierRate * 1000) / 10}%</td><td className="r mono"><b>{money2(c.total)}</b></td></tr>
-              ))}</tbody>
+                  <td className="r">{Math.round(c.tierRate * 1000) / 10}%</td>
+                  <td className="r mono">{f.commission ? <span title={`4% on ${money2(f.premium)} Farmers/Foremost sold from 12/16`}>{money2(f.commission)}</span> : c.qualifies ? <span className="sub">higher tier</span> : '—'}</td>
+                  <td className="r mono"><b>{money2(c.total)}</b></td></tr>
+              ) })}</tbody>
             </table></div>
           ) : <Empty>No producer commission for this payday (the folio isn’t set up, or nothing was sold).</Empty>}
         </Panel>
