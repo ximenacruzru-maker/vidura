@@ -3704,3 +3704,5 @@ html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius:
 .wb-list li.none .wb-any, .wb-list li.miss .wb-any { opacity: 1; }
 .wb-life { color: #ff8fa8; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .bwx, .bwx-won { animation: none; } }
+/* Daily Huddle: a lead moved to Quoted in AgencyZoom with no premium entered yet */
+.hd-noprem { font-family: inherit; font-size: .82em; font-weight: 700; color: var(--warn, #b7791f); white-space: nowrap; }
