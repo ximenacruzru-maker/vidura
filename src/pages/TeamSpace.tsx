@@ -6,7 +6,7 @@
 // board shows no client names, since a screen in the office can be seen by walk-ins.
 import GoalRace from '../components/GoalRace'
 import { RunningChart } from './executive/parts'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { FocusPick, OutToggle } from '../components/TeamToday'
@@ -58,6 +58,7 @@ async function loadBoard(day: string) {
 
 /** seconds as "1h 05m" or "12m" */
 /** 65 → "1m 05s" */
+const TV_PAGE_MS = 20_000
 const ms = (s: number) => { const m = Math.floor(s / 60), x = Math.round(s % 60); return m ? `${m}m ${String(x).padStart(2, '0')}s` : `${x}s` }
 const hm = (s: number) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m` }
 const talkOf = (calls: Call[]) => calls.reduce((t, c) => t + Number(c.talk_sec ?? c.duration_sec ?? 0), 0)
@@ -127,7 +128,12 @@ export function TeamBoard() {
   const former = useFormerStaff()
   const [showMissed, setShowMissed] = useState(false)
   const boardRef = useRef<HTMLDivElement>(null)
-  useFitToScreen(boardRef, tv, data)
+  // on the TV the board is two screens that take turns every 20 seconds (the day's numbers, then what everyone is up
+  // to), each fitted to the screen on its own, so both read big from across the office
+  const [tvPage, setTvPage] = useState(0)
+  useEffect(() => { if (!tv) { setTvPage(0); return } const t = setInterval(() => setTvPage((n) => (n + 1) % 2), TV_PAGE_MS); return () => clearInterval(t) }, [tv])
+  const fitKey = useMemo(() => ({ data, tvPage }), [data, tvPage])
+  useFitToScreen(boardRef, tv, fitKey)
   const [at, setAt] = useState('')
   useEffect(() => { if (data) setAt(clock()) }, [data])
   // a fresh read every minute, and the clock
@@ -242,7 +248,7 @@ export function TeamBoard() {
   ) : null
 
   return (
-    <div ref={boardRef} className="ts ts-fit ts-arc">
+    <div ref={boardRef} className={'ts ts-fit ts-arc' + (tv ? ` tv-p${tvPage + 1}` : '')}>
       {head}
       <IncomingCalls on={isToday} />
       <DayStrip day={day} today={today} onPick={setDay} tick={tick} />
