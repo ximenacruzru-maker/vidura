@@ -3706,3 +3706,10 @@ html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius:
 @media (prefers-reduced-motion: reduce) { .bwx, .bwx-won { animation: none; } }
 /* Daily Huddle: a lead moved to Quoted in AgencyZoom with no premium entered yet */
 .hd-noprem { font-family: inherit; font-size: .82em; font-weight: 700; color: var(--warn, #b7791f); white-space: nowrap; }
+/* Team Space › Missed calls: who we called back (on the board's dark background) */
+.ts-missed .ts-cb { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: #7dffb5; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.ts-missed .ts-cb b { overflow: visible; white-space: normal; font-weight: 800; }
+.ts-missed .ts-cb.no { color: #ffb3bd; font-weight: 800; }
+.ts-missed li.todo { background: rgba(255, 90, 120, .12); border-radius: 8px; padding-left: 6px; padding-right: 6px; }
+.ts-missed .ts-cb-done { font-style: normal; color: #7dffb5; font-weight: 800; }
+.ts-missed .ts-cb-left { font-style: normal; color: #ffb3bd; font-weight: 800; }
