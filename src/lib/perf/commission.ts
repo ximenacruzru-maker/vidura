@@ -32,7 +32,9 @@ export function commPlanFor(D: PerfData, dateIso: string): Json {
 function commBucketOf(plan: Json, row: Json) {
   const car = String(row.carrier || ''), line = String(row.line || row.policyType || '')
   const hit = plan.buckets.find((b: Json) => !b.isDefault && ((b.lines || []).some((l: string) => l && line.toLowerCase() === l.toLowerCase()) ||
-    (b.carriers || []).some((c: string) => c && car.toLowerCase().indexOf(c.toLowerCase()) >= 0)))
+    (b.carriers || []).some((c: string) => c && car.toLowerCase().indexOf(c.toLowerCase()) >= 0) ||
+    // a carrier that joins the bucket from a date on (e.g. CA Earthquake counts as Farmers/Foremost from 12/16/2026)
+    (b.carriersFrom || []).some((c: Json) => c?.name && car.toLowerCase().indexOf(String(c.name).toLowerCase()) >= 0 && (!c.from || mdyIso(row.when) >= c.from))))
   return hit || plan.buckets.find((b: Json) => b.isDefault) || plan.buckets[plan.buckets.length - 1]
 }
 function commLifeWeight(plan: Json, row: Json) {
