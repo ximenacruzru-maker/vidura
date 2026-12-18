@@ -153,3 +153,69 @@ export function slotSound(stops: number[]) {
 
 /** wake the sound up inside the Spin click itself (the prize comes back from the server a moment later) */
 export function primeWheelSound() { audio() }
+
+// ---------- the Ironwood Jackpot slot machine (components/JackpotSlot.tsx) ----------
+
+/** a metal bell strike (two inharmonic partials, like a payout bell), at `at` */
+function bell(a: AudioContext, at: number, freq: number, gain: number, len = 0.9) {
+  ;[[1, 1], [2.76, 0.5], [5.4, 0.25], [8.9, 0.12]].forEach(([m, v]) => {
+    const o = a.createOscillator(), g = a.createGain()
+    o.type = 'sine'; o.frequency.value = freq * m
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(gain * v, at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, at + len / m ** 0.5)
+    o.connect(g).connect(out!); o.start(at); o.stop(at + len + 0.05)
+  })
+}
+
+/** the lever: a ratchet clicking down its teeth, a spring and a heavy clunk at the bottom */
+export function leverSound() {
+  const a = audio()
+  if (!a) return
+  const t0 = a.currentTime + 0.02
+  for (let i = 0; i < 9; i++) {
+    const at = t0 + 0.05 * i * (1 - i * 0.04)
+    hiss(a, at, [[0.002, 0.55], [0.018, 0]], 'bandpass', 3200 + i * 120, 3)
+    blip(a, at, 2300 - i * 60, 0.02, 0.22)
+  }
+  // the spring
+  const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'
+  o.frequency.setValueAtTime(180, t0 + 0.38); o.frequency.exponentialRampToValueAtTime(70, t0 + 0.7)
+  g.gain.setValueAtTime(0.0001, t0 + 0.38); g.gain.linearRampToValueAtTime(0.25, t0 + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.75)
+  o.connect(g).connect(out!); o.start(t0 + 0.38); o.stop(t0 + 0.8)
+  blip(a, t0 + 0.42, 70, 0.22, 0.9, 'sine'); hiss(a, t0 + 0.42, [[0.004, 0.8], [0.09, 0]], 'lowpass', 900)
+}
+
+/** the reels: a motor's whirr and the symbols clattering past, quieter as each reel stops at `stops` seconds from now
+ *  (each with a heavy thunk and a bell tick), then the payout: a ringing bell, coins pouring into the tray and the fanfare */
+export function reelsSound(stops: number[]) {
+  const a = audio()
+  if (!a) return
+  const t0 = a.currentTime + 0.02, last = stops[stops.length - 1]
+  // the motor: a low hum under it all
+  const m = a.createOscillator(), mg = a.createGain(), lp = a.createBiquadFilter()
+  m.type = 'sawtooth'; m.frequency.value = 58; lp.type = 'lowpass'; lp.frequency.value = 260
+  mg.gain.setValueAtTime(0.0001, t0); mg.gain.linearRampToValueAtTime(0.12, t0 + 0.15)
+  stops.forEach((s, i) => mg.gain.linearRampToValueAtTime(0.12 * (1 - (i + 1) / stops.length) + 0.0001, t0 + s))
+  m.connect(lp).connect(mg).connect(out!); m.start(t0); m.stop(t0 + last + 0.1)
+  // the clatter: each running reel ticks as its symbols go by, slowing a little before it stops
+  stops.forEach((s, r) => {
+    let t = 0.05 + r * 0.013
+    while (t < s - 0.02) {
+      const k = t / s, gap = 0.045 + 0.06 * Math.max(0, k - 0.6) ** 2 * 6
+      hiss(a, t0 + t, [[0.002, 0.3], [0.02, 0]], 'bandpass', 1900 + r * 250, 2.5)
+      blip(a, t0 + t, 420 + r * 40, 0.018, 0.1, 'triangle')
+      t += gap
+    }
+    // the stop: a heavy thunk and the bell's tick
+    blip(a, t0 + s, 95, 0.25, 0.95, 'sine'); hiss(a, t0 + s, [[0.003, 0.9], [0.08, 0]], 'lowpass', 1200)
+    bell(a, t0 + s + 0.02, 1320 + r * 180, 0.18, 0.5)
+  })
+  // the payout: the bell ringing fast, coins clinking into the tray, the fanfare and the crowd
+  const end = t0 + last + 0.25
+  for (let i = 0; i < 22; i++) bell(a, end + i * 0.09, i % 2 ? 1568 : 1480, 0.32, 0.35)
+  for (let i = 0; i < 40; i++) {
+    const at = end + 0.35 + i * 0.06 + Math.random() * 0.05
+    bell(a, at, 3200 + Math.random() * 2600, 0.16, 0.18)
+    hiss(a, at, [[0.002, 0.25], [0.03, 0]], 'highpass', 5000, 1)
+  }
+  winSound(a, end + 0.2)
+}
