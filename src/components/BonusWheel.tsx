@@ -13,6 +13,7 @@ import { addDays, mdy, money0, prevWorkday, todayPacific } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { SeasonEmoji } from './SeasonIcon'
 import { primeWheelSound, slotSound, spinSound } from '../lib/wheelSound'
+import FortuneWheel, { FW_SLICES, fwLanding } from './FortuneWheel'
 
 const COLORS = ['#ffd23f', '#14e6c8', '#2f5bff', '#ff7a45', '#39ff88']
 const ICON: Record<string, string> = { '$5 cash': '💵', '$10 cash': '💵', '$25 cash': '💰', 'Lunch on Shannon': '🍔', 'Surprise gift': '🎁' }
@@ -74,52 +75,15 @@ function useEscToClose(done: boolean, onClose: () => void) {
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && done) onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [done, onClose])
 }
 
-const RIM_BULBS = 28
-/** the wheel, casino style: a gold rim of marquee bulbs that stays still while the wheel turns. The bulbs twinkle when
- *  it's waiting, chase around fast while it spins (`lights="spin"`), and all flash on a win (`lights="win"`), when the
- *  winning slice (`hit`) blinks too. */
-function Wheel({ angle, spinning, idle, lights, hit }: { angle: number; spinning: boolean; idle?: boolean; lights?: 'spin' | 'win'; hit?: number }) {
-  const R = 100, seg = 360 / WHEEL.length
-  const pt = (deg: number, r = R) => { const a = ((deg - 90) * Math.PI) / 180; return [110 + r * Math.cos(a), 110 + r * Math.sin(a)] }
-  return (
-    <div className={'bw-wheel' + (idle ? ' idle' : '') + (lights ? ' lit-' + lights : '')}>
-      <span className="bw-pin" aria-hidden="true">▼</span>
-      <svg viewBox="0 0 220 220" style={{ transform: `rotate(${angle}deg)`, transition: spinning ? `transform ${SPIN_S}s cubic-bezier(.12,.75,.12,1)` : 'none' }} aria-hidden="true">
-        {WHEEL.map((p, i) => {
-          const [x1, y1] = pt(i * seg, 96), [x2, y2] = pt((i + 1) * seg, 96), [tx, ty] = pt(i * seg + seg / 2, 60), [px, py] = pt(i * seg, 88)
-          return (
-            <g key={p} className={hit === i ? 'bw-hit' : undefined}>
-              <path d={`M110 110 L${x1} ${y1} A96 96 0 0 1 ${x2} ${y2} Z`} fill={COLORS[i % COLORS.length]} stroke="#030a24" strokeWidth="3" />
-              <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${i * seg + seg / 2} ${tx} ${ty})`} fontSize="10" fontWeight="900" fill="#030a24">{ICON[p]} {p.replace('Lunch on Shannon', 'Lunch').replace('Surprise gift', 'Gift')}</text>
-              <circle cx={px} cy={py} r="3" fill="#fff6d0" stroke="#8a5a00" strokeWidth="1" />
-            </g>
-          )
-        })}
-        <circle cx="110" cy="110" r="18" fill="url(#bw-hub)" stroke="#fff6d0" strokeWidth="2" />
-        <text x="110" y="111" textAnchor="middle" dominantBaseline="middle" fontSize="16" fill="#030a24">★</text>
-        <defs><radialGradient id="bw-hub"><stop offset="0" stopColor="#fff3b0" /><stop offset=".6" stopColor="#ffd23f" /><stop offset="1" stopColor="#b07800" /></radialGradient></defs>
-      </svg>
-      <svg className="bw-rim" viewBox="0 0 220 220" aria-hidden="true">
-        <circle cx="110" cy="110" r="103.5" fill="none" stroke="#b07800" strokeWidth="13" />
-        <circle cx="110" cy="110" r="103.5" fill="none" stroke="#ffd23f" strokeWidth="9" />
-        {Array.from({ length: RIM_BULBS }, (_, i) => {
-          const [x, y] = pt((i * 360) / RIM_BULBS, 103.5)
-          return <circle key={i} className="bw-bulb" cx={x} cy={y} r="3.4" style={{ ['--i' as string]: i, ['--n' as string]: RIM_BULBS }} />
-        })}
-      </svg>
-    </div>
-  )
-}
-
 const SPIN_S = 4.6
 /** the wheel spin, full screen: the wheel huge in the middle, bulbs chasing and clicking as it turns, then the prize */
 function WheelSpin({ who, prize, onClose }: { who: string; prize: string; onClose: () => void }) {
-  const [angle, setAngle] = useState(0), [done, setDone] = useState(false)
+  const [angle, setAngle] = useState(0), [done, setDone] = useState(false), [hit, setHit] = useState<number | undefined>()
   useEffect(() => {
-    const i = Math.max(0, WHEEL.indexOf(prize)), seg = 360 / WHEEL.length
-    // six full turns, landing the prize's slice under the pin at the top
-    const to = 360 * 6 + (360 - (i * seg + seg / 2))
-    const f = requestAnimationFrame(() => { setAngle(to); spinSound(to, SPIN_S, WHEEL.length) })
+    // six full turns, landing one of the prize's slices under the pointer at the top
+    const { slice, angle: to } = fwLanding(prize)
+    setHit(slice)
+    const f = requestAnimationFrame(() => { setAngle(to); spinSound(to, SPIN_S, FW_SLICES.length) })
     const t = setTimeout(() => setDone(true), SPIN_S * 1000 + 150)
     return () => { cancelAnimationFrame(f); clearTimeout(t) }
   }, [prize])
@@ -129,7 +93,7 @@ function WheelSpin({ who, prize, onClose }: { who: string; prize: string; onClos
     <div className={'bwx' + (done ? ' done' : '')} role="dialog" aria-modal="true" aria-label={`Bonus wheel spin for ${who}`}>
       <div className="bwx-box">
         <p className="bwx-who">🎡 {done ? `${first.toUpperCase()} WON` : `SPINNING FOR ${first.toUpperCase()}…`}</p>
-        <div className="bwx-wheel"><Wheel angle={angle} spinning lights={done ? 'win' : 'spin'} hit={done ? Math.max(0, WHEEL.indexOf(prize)) : undefined} /></div>
+        <div className="bwx-wheel"><FortuneWheel angle={angle} spinning lights={done ? 'win' : 'spin'} hit={done ? hit : undefined} /></div>
         {done && <p className="bwx-won"><span>{ICON[prize]} {prize}!</span></p>}
         {done && <button type="button" className="hgx-btn go bwx-close" onClick={onClose} autoFocus>Done</button>}
       </div>
@@ -164,7 +128,7 @@ function SlotSpin({ who, prize, onClose }: { who: string; prize: string; onClose
 function Machine({ won }: { won?: string | null }) {
   const [k, setK] = useState(0)
   useEffect(() => { const t = setInterval(() => setK((n) => n + 1), 7000); return () => clearInterval(t) }, [])
-  return <div className="bw-machine" key={k % 2}>{k % 2 ? <Wheel angle={0} spinning={false} idle={!won} /> : <Slots mode={won ? 'win' : 'idle'} prize={won || undefined} />}</div>
+  return <div className="bw-machine" key={k % 2}>{k % 2 ? <FortuneWheel idle={!won} /> : <Slots mode={won ? 'win' : 'idle'} prize={won || undefined} />}</div>
 }
 
 const wd = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric', timeZone: 'UTC' })
