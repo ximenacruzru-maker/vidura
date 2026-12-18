@@ -3746,25 +3746,49 @@ html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius:
   .wb-life-list li span { grid-column: 1 / -1; grid-row: 2; }
 }
 
-/* SOLD alert (components/SoldAlert.tsx): full screen, huge, confetti */
+/* the sale alert (components/SoldAlert.tsx): the agency's "IRONWOOD SALES JACKPOT · NEW SALE!" marquee full screen, its
+   bulbs chasing and a shine running over the sign, who sold and what written into the banner, coins and confetti raining */
 .sa { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px;
-  background: radial-gradient(ellipse at center, rgba(150, 70, 0, .93), rgba(95, 12, 50, .96) 55%, rgba(14, 8, 34, .98)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: sa-flash 1.2s ease-out; cursor: pointer; }
+  background: radial-gradient(ellipse at center, rgba(24, 40, 110, .95), rgba(8, 14, 52, .97) 60%, rgba(3, 6, 24, .99)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: sa-flash .6s ease-out; }
 .sa-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .sa-conf { position: absolute; top: -24px; height: 14px; border-radius: 2px; opacity: .95; animation: lc-fall linear forwards; }
-.sa-card { position: relative; z-index: 1; width: min(900px, 100%); padding: 18px 20px 26px; text-align: center; color: #fff; cursor: default; animation: sa-pop .7s cubic-bezier(.2, 1.5, .4, 1); }
-.sa-sold { margin: 0; font-size: clamp(96px, 22vw, 260px); line-height: .9; font-weight: 900; letter-spacing: -.02em;
-  background: linear-gradient(90deg, #ffd60a, #fff3b0, #ffb703, #ffd60a); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 8px 0 #7a1236) drop-shadow(0 0 40px rgba(255, 214, 10, .7)); animation: lc-shimmer 2s linear infinite, sa-pulse .9s ease-in-out infinite; }
-.sa-name { margin: 14px 0 4px; font-size: clamp(36px, 7vw, 76px); line-height: 1.05; font-weight: 900; text-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
-.sa-what { margin: 0; font-size: clamp(18px, 3vw, 28px); font-weight: 700; color: #ffe8f0; overflow-wrap: anywhere; }
-.sa-prem { margin: 14px 0 0; font-size: clamp(40px, 8vw, 84px); font-weight: 900; line-height: 1; color: #7dffb5; text-shadow: 0 4px 0 rgba(0, 0, 0, .35); animation: lc-count .9s cubic-bezier(.2, 1.4, .4, 1) .4s both; }
-.sa-prem small { font-size: .32em; font-weight: 700; color: #ffe8f0; }
-.sa-close { margin-top: 22px; padding: 14px 30px; border: 0; border-radius: 999px; font-weight: 900; font-size: 20px; color: #3a2300; cursor: pointer; background: #ffd60a; box-shadow: 0 5px 0 #d18a1f; }
+.sa-coin { position: absolute; top: -50px; font-style: normal; animation: lc-fall linear forwards; }
+.sa-card { position: relative; z-index: 1; display: grid; justify-items: center; gap: clamp(12px, 2.4vh, 24px); width: min(1500px, 100%, calc((100vh - 120px) * 1728 / 688)); text-align: center; color: #fff; cursor: default; animation: sa-pop .8s cubic-bezier(.2, 1.5, .4, 1); }
+.sa-banner { position: relative; width: 100%; container-type: inline-size; border-radius: 1.2cqw; overflow: hidden; box-shadow: 0 0 60px rgba(255, 190, 80, .35), 0 20px 50px rgba(0, 0, 0, .55); animation: sa-glow 1.1s ease-in-out infinite alternate; }
+.sa-pic { position: relative; }
+.sa-pic img { display: block; width: 100%; height: 100%; }
+/* a band of light running across the NEW SALE! sign */
+.sa-shine { position: absolute; left: 12%; top: 27%; width: 77%; height: 47%; overflow: hidden; border-radius: 6cqw; pointer-events: none; mix-blend-mode: screen; }
+.sa-shine::before { content: ''; position: absolute; top: -20%; bottom: -20%; width: 18%; left: -30%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 210, .75), transparent); animation: sa-sweep 2.2s ease-in-out .5s infinite; }
+@keyframes sa-sweep { 0% { left: -30%; } 60%, 100% { left: 125%; } }
+.sa-bulbs { position: absolute; inset: 0; pointer-events: none; }
+.sa-bulbs i { position: absolute; width: 3.4%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0 14%, rgba(255, 228, 160, .75) 30%, rgba(255, 180, 70, .28) 52%, transparent 70%);
+  animation: sa-chase .9s linear infinite; animation-delay: calc(var(--i) / var(--n) * -.9s); }
+@keyframes sa-chase { 0%, 30% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); } 31%, 100% { opacity: .15; } }
+@keyframes sa-glow { to { box-shadow: 0 0 110px rgba(255, 200, 90, .6), 0 20px 50px rgba(0, 0, 0, .55); } }
+/* the words under the sign, where the picture had them */
+.sa-text { position: absolute; display: grid; align-content: center; justify-items: center; gap: .15cqw; text-shadow: 0 .15cqw .3cqw rgba(0, 0, 0, .8); }
+.sa-text p { margin: 0; line-height: 1.12; max-width: 100%; overflow-wrap: anywhere; }
+.sa-name { font-size: 1.9cqw; font-weight: 900; text-shadow: none; background: linear-gradient(180deg, #fffdf0, #ffe680 45%, #ffc21a 80%, #f0a800); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .12cqw .12cqw rgba(0, 0, 0, .75)); }
+.sa-prem { font-size: 1.45cqw; font-weight: 800; color: #fff; animation: lc-count .9s cubic-bezier(.2, 1.4, .4, 1) .5s both; }
+.sa-prem b { color: #ffd34d; }
+.sa-what { font-size: 1.08cqw; font-weight: 600; color: #f4e7ff; }
+.sa-go { font-size: 1.7cqw; font-weight: 900; color: #ffd34d; letter-spacing: .02em; animation: sa-beat .8s ease-in-out infinite; }
+@keyframes sa-beat { 50% { transform: scale(1.1); } }
+/* phones: the banner is too short to write in, so the words go under it, big */
+@media (max-width: 760px) {
+  .sa-text { position: static; width: auto !important; height: auto !important; margin-top: 14px; padding: 14px 16px; gap: 6px; border-radius: 16px; background: rgba(6, 12, 44, .88); border: 1px solid rgba(255, 210, 90, .45); text-shadow: 0 2px 4px rgba(0, 0, 0, .8); }
+  .sa-banner { overflow: visible; border-radius: 10px; box-shadow: none; animation: none; container-type: normal; }
+  .sa-pic { border-radius: 10px; overflow: hidden; box-shadow: 0 0 40px rgba(255, 190, 80, .35); }
+  .sa-name { font-size: clamp(26px, 7vw, 40px); } .sa-prem { font-size: clamp(22px, 6vw, 32px); } .sa-what { font-size: clamp(16px, 4.4vw, 22px); } .sa-go { font-size: clamp(26px, 7.5vw, 40px); }
+}
+.sa-close { padding: 14px 30px; border: 0; border-radius: 999px; font-weight: 900; font-size: 20px; color: #3a2300; cursor: pointer; background: #ffd60a; box-shadow: 0 5px 0 #d18a1f; }
 .sa-close:active { transform: translateY(3px); box-shadow: 0 2px 0 #d18a1f; }
 @keyframes sa-flash { 0% { opacity: 0; } 8% { opacity: 1; background-color: rgba(255, 255, 255, .9); } 100% { opacity: 1; } }
 @keyframes sa-pop { 0% { opacity: 0; transform: scale(.2) rotate(-8deg); } 100% { opacity: 1; transform: none; } }
-@keyframes sa-pulse { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.06) rotate(2deg); } }
-@media (prefers-reduced-motion: reduce) { .sa, .sa-card, .sa-sold, .sa-prem { animation: none; } .sa-conf { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sa, .sa-card, .sa-banner, .sa-prem, .sa-go, .sa-bulbs i, .sa-shine::before { animation: none; } .sa-conf, .sa-coin { display: none; } }
 
 /* the bonus wheel, casino style: a still gold rim of marquee bulbs over the turning wheel (components/BonusWheel.tsx) */
 .bw-rim { position: absolute; inset: 0; pointer-events: none; }

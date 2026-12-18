@@ -1,10 +1,13 @@
-// A sale just landed: during business hours (Mon–Fri, 8am–6pm Pacific) every signed-in screen pops up a full-screen
-// "SOLD!" with confetti, a loud air horn + cash register + fanfare, and a voice calling it out. Screens look for new
+// A sale just landed: during business hours (Mon–Fri, 8am–6pm Pacific) every signed-in screen pops up the agency's
+// "IRONWOOD SALES JACKPOT · NEW SALE!" marquee full screen (its bulbs chasing, a shine running over the sign), with who
+// sold, the premium and what they wrote, gold coins and confetti raining, a loud air horn + cash register + fanfare, and a voice calling it out. Screens look for new
 // sales every minute; AgencyZoom's new policies are read about every 5 minutes in business hours (sale_wins and the
 // agencyzoom-sold-5min schedule, see its migration). Policies written together for one client (auto + home) show as one
 // alert. Life sales are left to the life-sale celebration.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import banner from '../assets/sale/banner.webp'
+import geo from '../assets/sale/banner.json'
 
 export interface SaleWin { id: number; producer: string; line: string | null; carrier: string | null; premium: number | null; client: string | null; recorded_at: string }
 interface Sold { id: number; key: string; producer: string; lines: string[]; carriers: string[]; premium: number; n: number }
@@ -39,7 +42,7 @@ export function groupSales(rows: SaleWin[]): Sold[] {
 }
 
 // ---------- sound: an air horn, a cash register and a fanfare, made in the browser and pushed through a limiter so
-// it plays as loud as the speakers allow; then the voice "SOLD! <name> just made a sale!" ----------
+// it plays as loud as the speakers allow; then the voice "New sale! Way to go, <name>!" ----------
 let ctx: AudioContext | null = null
 function audio() {
   if (!ctx) { const A = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (A) ctx = new A() }
@@ -75,7 +78,7 @@ function playSold(name: string) {
   window.setTimeout(() => {
     const s = window.speechSynthesis; if (!s) return
     s.cancel()
-    const u = new SpeechSynthesisUtterance(`SOLD! ${name} just made a sale!`)
+    const u = new SpeechSynthesisUtterance(`New sale! Way to go, ${name}!`)
     const v = s.getVoices().find((x) => /^en(-|_)US/i.test(x.lang)) || s.getVoices().find((x) => /^en/i.test(x.lang))
     if (v) u.voice = v
     u.lang = v?.lang || 'en-US'; u.rate = 1.02; u.pitch = 1.15; u.volume = 1
@@ -120,23 +123,35 @@ export default function SoldAlert() {
   return sale ? <SoldScreen key={sale.id + ':' + sale.key} sale={sale} onClose={next} more={queue.length - 1} /> : null
 }
 
-const COLORS = ['#ff4d6d', '#ffb703', '#4cc9f0', '#80ed99', '#c77dff', '#ff8fab', '#ffd60a', '#3a86ff', '#ffffff']
+const COLORS = ['#ffd23f', '#ffb703', '#ff5fa2', '#ff8fc6', '#fff1b8', '#f7c948', '#ffffff']
 
 function SoldScreen({ sale, onClose, more }: { sale: Sold; onClose: () => void; more: number }) {
-  const [confetti] = useState(() => Array.from({ length: 160 }, (_, i) => ({
-    left: (i * 37) % 100, delay: (i % 20) * 0.11 + (i > 80 ? 1.6 : 0), dur: 2.4 + ((i * 11) % 9) * 0.25, color: COLORS[(i * 3) % COLORS.length], rot: (i * 47) % 360, w: 7 + (i % 4) * 3,
+  const [confetti] = useState(() => Array.from({ length: 140 }, (_, i) => ({
+    left: (i * 37) % 100, delay: (i % 20) * 0.11 + (i > 70 ? 1.6 : 0), dur: 2.4 + ((i * 11) % 9) * 0.25, color: COLORS[(i * 3) % COLORS.length], rot: (i * 47) % 360, w: 7 + (i % 4) * 3, coin: i % 5 === 0,
   })))
   const what = sale.lines.join(' + ') + (sale.carriers.length ? ` · ${sale.carriers.join(', ')}` : '')
+  const T = geo.text
   return (
-    <div className="sa" role="alertdialog" aria-live="assertive" aria-label={`Sold by ${sale.producer}`} onClick={onClose}>
+    <div className="sa" role="alertdialog" aria-live="assertive" aria-label={`New sale by ${sale.producer}`} onClick={onClose}>
       <div className="sa-sky" aria-hidden="true">
-        {confetti.map((c, i) => <i key={i} className="sa-conf" style={{ left: c.left + '%', animationDelay: c.delay + 's', animationDuration: c.dur + 's', background: c.color, width: c.w, transform: `rotate(${c.rot}deg)` }} />)}
+        {confetti.map((c, i) => c.coin
+          ? <i key={i} className="sa-coin" style={{ left: c.left + '%', animationDelay: c.delay + 's', animationDuration: c.dur + 's', fontSize: 18 + c.w * 1.4 }}>🪙</i>
+          : <i key={i} className="sa-conf" style={{ left: c.left + '%', animationDelay: c.delay + 's', animationDuration: c.dur + 's', background: c.color, width: c.w, transform: `rotate(${c.rot}deg)` }} />)}
       </div>
       <div className="sa-card" onClick={(e) => e.stopPropagation()}>
-        <p className="sa-sold">SOLD!</p>
-        <p className="sa-name">{sale.producer}</p>
-        <p className="sa-what">{what}</p>
-        {sale.premium > 0 && <p className="sa-prem">{usd(sale.premium)}<small> premium</small></p>}
+        <div className="sa-banner">
+          <div className="sa-pic" style={{ aspectRatio: `${geo.w} / ${geo.h}` }}>
+            <img src={banner} alt="Ironwood Sales Jackpot: NEW SALE!" draggable={false} />
+            <span className="sa-shine" aria-hidden="true" />
+            <div className="sa-bulbs" aria-hidden="true">{geo.bulbs.map((b, i) => <i key={i} style={{ left: b.x + '%', top: b.y + '%', ['--i' as string]: i, ['--n' as string]: geo.bulbs.length }} />)}</div>
+          </div>
+          <div className="sa-text" style={{ left: T.l + '%', width: T.r - T.l + '%', top: T.t + '%', height: T.b - T.t + '%' }}>
+            <p className="sa-name">Congratulations, {sale.producer}!</p>
+            {sale.premium > 0 && <p className="sa-prem"><b>SALE AMOUNT:</b> {usd(sale.premium)}</p>}
+            <p className="sa-what">{what}</p>
+            <p className="sa-go">WAY TO GO!</p>
+          </div>
+        </div>
         <button type="button" className="sa-close" onClick={onClose}>{more > 0 ? `Next sale 🎉 (${more} more)` : 'Let’s go! 🎉'}</button>
       </div>
     </div>
