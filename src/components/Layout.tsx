@@ -19,6 +19,7 @@ import DeclaraAI from './DeclaraAI'
 import { ViewAsBanner, ViewAsSwitcher } from './ViewAs'
 import ForesightAI from './ForesightAI'
 import LifeCelebration from './LifeCelebration'
+import SoldAlert from './SoldAlert'
 import { HOLIDAY_LOGO, holidayLogoOn } from '../lib/holidayLogo'
 
 /** h: a section heading (sec: the section's key for the themes' decorations; fold: it opens and closes) */
@@ -132,6 +133,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <LifeCelebration />
+      <SoldAlert />
       {drawer && <div className="side-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />}
       {sec && <div className="bnav-scrim" onClick={() => setSec(null)} aria-hidden="true" />}
       {(

@@ -3746,6 +3746,26 @@ html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius:
   .wb-life-list li span { grid-column: 1 / -1; grid-row: 2; }
 }
 
+/* SOLD alert (components/SoldAlert.tsx): full screen, huge, confetti */
+.sa { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: radial-gradient(ellipse at center, rgba(150, 70, 0, .93), rgba(95, 12, 50, .96) 55%, rgba(14, 8, 34, .98)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: sa-flash 1.2s ease-out; cursor: pointer; }
+.sa-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sa-conf { position: absolute; top: -24px; height: 14px; border-radius: 2px; opacity: .95; animation: lc-fall linear forwards; }
+.sa-card { position: relative; z-index: 1; width: min(900px, 100%); padding: 18px 20px 26px; text-align: center; color: #fff; cursor: default; animation: sa-pop .7s cubic-bezier(.2, 1.5, .4, 1); }
+.sa-sold { margin: 0; font-size: clamp(96px, 22vw, 260px); line-height: .9; font-weight: 900; letter-spacing: -.02em;
+  background: linear-gradient(90deg, #ffd60a, #fff3b0, #ffb703, #ffd60a); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 8px 0 #7a1236) drop-shadow(0 0 40px rgba(255, 214, 10, .7)); animation: lc-shimmer 2s linear infinite, sa-pulse .9s ease-in-out infinite; }
+.sa-name { margin: 14px 0 4px; font-size: clamp(36px, 7vw, 76px); line-height: 1.05; font-weight: 900; text-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
+.sa-what { margin: 0; font-size: clamp(18px, 3vw, 28px); font-weight: 700; color: #ffe8f0; overflow-wrap: anywhere; }
+.sa-prem { margin: 14px 0 0; font-size: clamp(40px, 8vw, 84px); font-weight: 900; line-height: 1; color: #7dffb5; text-shadow: 0 4px 0 rgba(0, 0, 0, .35); animation: lc-count .9s cubic-bezier(.2, 1.4, .4, 1) .4s both; }
+.sa-prem small { font-size: .32em; font-weight: 700; color: #ffe8f0; }
+.sa-close { margin-top: 22px; padding: 14px 30px; border: 0; border-radius: 999px; font-weight: 900; font-size: 20px; color: #3a2300; cursor: pointer; background: #ffd60a; box-shadow: 0 5px 0 #d18a1f; }
+.sa-close:active { transform: translateY(3px); box-shadow: 0 2px 0 #d18a1f; }
+@keyframes sa-flash { 0% { opacity: 0; } 8% { opacity: 1; background-color: rgba(255, 255, 255, .9); } 100% { opacity: 1; } }
+@keyframes sa-pop { 0% { opacity: 0; transform: scale(.2) rotate(-8deg); } 100% { opacity: 1; transform: none; } }
+@keyframes sa-pulse { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.06) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .sa, .sa-card, .sa-sold, .sa-prem { animation: none; } .sa-conf { display: none; } }
+
 /* the bonus wheel, casino style: a still gold rim of marquee bulbs over the turning wheel (components/BonusWheel.tsx) */
 .bw-rim { position: absolute; inset: 0; pointer-events: none; }
 .bw-bulb { fill: #fff8dc; filter: drop-shadow(0 0 2.5px #fff2a8) drop-shadow(0 0 5px #ffb703); animation: bw-twinkle 1.2s steps(1) infinite; animation-delay: calc((var(--i) % 2) * -.6s); }
@@ -3797,6 +3817,17 @@ html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius:
 .sl-coins i { position: absolute; top: -50px; font-style: normal; animation: lc-fall linear forwards; }
 @media (prefers-reduced-motion: reduce) { .sl-bulb, .sl-line, .sl-tag, .sl-lever i { animation: none !important; } .sl-coins { display: none; } }
 .bwx .bwx-box { position: relative; z-index: 2; }
+
+/* Team Space TV mode, bigger: a slim header (the holiday logo small beside the title) and the board split into two
+   screens that take turns (pages/TeamSpace.tsx, TV_PAGE_MS): 1) time on calls, the goal race, sold today and the day's
+   numbers; 2) what everyone is up to. Each is fitted to the screen on its own, so everything is drawn about twice as big. */
+body.tv .ts-fit .ts-head { align-items: center; }
+body.tv .ts-fit .hd-brand { flex-direction: row; align-items: center; gap: 18px; }
+body.tv .ts-fit .hd-holiday { width: clamp(160px, 14vw, 280px); }
+body.tv .ts-fit .ts-upd { display: none; }
+body.tv .ts-fit.tv-p1 .ts-low, body.tv .ts-fit.tv-p1 .ts-missed { display: none; }
+body.tv .ts-fit.tv-p2 .ts-feed, body.tv .ts-fit.tv-p2 .ts-top4, body.tv .ts-fit.tv-p2 .ts-kpis, body.tv .ts-fit.tv-p2 .ts-missed { display: none; }
+body.tv .ts-fit.tv-p2 .ts-grid { grid-template-columns: repeat(min(var(--ts-n, 4), 4), minmax(0, 1fr)); }
 /* the card picture: the wheel and the slot machine take turns (BonusWheel.tsx Machine) */
 .bw-machine { width: 100%; max-width: 270px; animation: bwx-in .6s ease-out; }
 .bw-machine .bw-wheel { margin: 0 auto; }
