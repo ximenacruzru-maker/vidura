@@ -41,7 +41,9 @@ function bucketOf(plan: any, r: Row) {
   const car = String(r.carrier || "").toLowerCase(), line = String(r.line || "").toLowerCase();
   const hit = plan.buckets.find((b: any) => !b.isDefault && (
     (b.lines || []).some((l: string) => l && line === l.toLowerCase()) ||
-    (b.carriers || []).some((c: string) => c && car.indexOf(c.toLowerCase()) >= 0)));
+    (b.carriers || []).some((c: string) => c && car.indexOf(c.toLowerCase()) >= 0) ||
+    // a carrier that joins the bucket from a date on (e.g. CA Earthquake counts as Farmers/Foremost from 12/16/2026)
+    (b.carriersFrom || []).some((c: any) => c?.name && car.indexOf(String(c.name).toLowerCase()) >= 0 && (!c.from || String(r.sale_date || "") >= c.from))));
   return hit || plan.buckets.find((b: any) => b.isDefault) || plan.buckets[plan.buckets.length - 1];
 }
 function lifeWeight(plan: any, r: Row) {
