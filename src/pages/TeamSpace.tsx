@@ -25,7 +25,7 @@ import { HBars, SERIES } from '../components/BoardCharts'
 import { BoardBoost } from '../components/BoardToday'
 import IncomingCalls from '../components/IncomingCalls'
 import DialList from '../components/DialList'
-import MissedCalls from '../components/MissedCalls'
+import MissedCalls, { callbacksFor, isMissed, type LaterCall } from '../components/MissedCalls'
 import { useFitToScreen, useTvMode } from '../lib/tvMode'
 import { useAsync } from '../lib/useAsync'
 import Chat from './Chat'
@@ -43,9 +43,17 @@ async function loadBoard(day: string) {
     supabase.from('ricochet_calls').select('agent, direction, source, started_at, duration_sec, talk_sec, lead_name, phone, missed:raw->missed').eq('day', day).limit(5000).then((r) => (r.error ? [] : bestCalls(r.data as (Call & { source: string | null })[]))),
     supabase.from('ricochet_agents').select('user_id, name, status, status_since, active, updated_at').then((r) => (r.error ? [] : (r.data as Agent[]))),
   ])
+  // who got called back: every call to or from a missed caller's number after their first missed call (that day or later)
+  const missedOnes = calls.filter(isMissed)
+  const nums = [...new Set(missedOnes.map((c) => c.phone).filter(Boolean))] as string[]
+  const firstMiss = missedOnes.reduce((m, c) => (c.started_at && (!m || c.started_at < m) ? c.started_at : m), '')
+  const later: LaterCall[] = nums.length && firstMiss
+    ? await supabase.from('ricochet_calls').select('agent, direction, started_at, duration_sec, talk_sec, phone, missed:raw->missed').in('phone', nums).gt('started_at', firstMiss).order('started_at').limit(3000)
+      .then((r) => (r.error ? [] : (r.data as LaterCall[])))
+    : []
   const folio = folios.find((f) => f.start_date <= day && day <= f.end_date) || null
   const sold = folio ? (await getPolicies(folio.start_date, folio.end_date).catch(() => [])).filter((r) => r.sale_date <= day) : []
-  return { team, folio, goals, sold, calls, agents }
+  return { team, folio, goals, sold, calls, agents, later }
 }
 
 /** seconds as "1h 05m" or "12m" */
@@ -201,7 +209,10 @@ export function TeamBoard() {
   const top = Math.max(1, ...board.map((t) => t.out + t.inb))
   const totalOut = data.calls.filter((c) => c.direction !== 'inbound').length, totalIn = data.calls.length - totalOut
   // the inbound calls nobody picked up (Ricochet's missed flag)
-  const missed = data.calls.filter((c) => c.direction === 'inbound' && (c.missed === true || String(c.missed) === 'true'))
+  const missed = data.calls.filter(isMissed)
+  // each missed call's callback: the first call to that number after it (ours, or theirs that someone answered)
+  const callbacks = callbacksFor(missed, data.later)
+  const toCall = missed.filter((_c, i) => !callbacks[i]).length
   const countNow = (k: Phone['k']) => live.filter((a) => phone(a)?.k === k).length
   const phonesNow = [['call', 'on a call'], ['preview', 'preview dialing'], ['busy', 'busy'], ['avail', 'available']].map(([k, l]) => [countNow(k as Phone['k']), l] as const).filter(([n]) => n)
   const synced = data.agents.reduce((m, a) => (a.updated_at > m ? a.updated_at : m), '')
@@ -269,7 +280,7 @@ export function TeamBoard() {
           {need ? bar(prem, need) : null}
         </div>
         <div className="ts-k"><span>Calls {when}</span><b>{data.calls.length}</b><em>{totalOut} outbound · {totalIn} inbound{isToday && phonesNow.length ? <><br />Now: {phonesNow.map(([n, l]) => `${n} ${l}`).join(' · ')}</> : null}</em>
-          {missed.length > 0 && <button type="button" className={'ts-missed-btn' + (showMissed ? ' on' : '')} aria-expanded={showMissed} onClick={() => setShowMissed(!showMissed)}>📵 {missed.length} missed · see who</button>}</div>
+          {missed.length > 0 && <button type="button" className={'ts-missed-btn' + (showMissed ? ' on' : '')} aria-expanded={showMissed} onClick={() => setShowMissed(!showMissed)}>📵 {missed.length} missed · {toCall ? `${toCall} to call back` : 'all called back ✓'}</button>}</div>
         <div className={'ts-k' + (life ? ' life' : '')}><span>Life {when}</span><b>{life ? `🎉 ${life}` : '0'}</b><em>{life ? `life polic${life === 1 ? 'y' : 'ies'} sold` : 'no life sold'}</em></div>
         <div className="ts-k"><span>Quotes {when}</span><b>{d.quotes.length}</b><em>{money0(qprem)} quoted</em></div>
         {F && P ? <>
@@ -286,7 +297,7 @@ export function TeamBoard() {
       </div>
 
       {/* the missed calls, opened from the Calls tile: who called, the number, when */}
-      {showMissed && <MissedCalls calls={missed} when={when} onClose={() => setShowMissed(false)} />}
+      {showMissed && <MissedCalls calls={missed} callbacks={callbacks} nameOf={(a) => owner(a)?.name || archive(callAgent(a), former)} when={when} onClose={() => setShowMissed(false)} />}
       {/* who each person dialed: the client, the number, the time and the length (not on the TV screen) */}
       {!tv && <DialList calls={data.calls} nameOf={(a) => owner(a)?.name || archive(callAgent(a), former)} when={when} />}
       <div className="ts-low">
