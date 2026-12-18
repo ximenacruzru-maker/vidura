@@ -3745,3 +3745,58 @@ html[data-theme] .hd-logo.holiday { width: auto; max-width: none; border-radius:
   .wb-life-list li { grid-template-columns: 1fr auto; }
   .wb-life-list li span { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* the bonus wheel, casino style: a still gold rim of marquee bulbs over the turning wheel (components/BonusWheel.tsx) */
+.bw-rim { position: absolute; inset: 0; pointer-events: none; }
+.bw-bulb { fill: #fff8dc; filter: drop-shadow(0 0 2.5px #fff2a8) drop-shadow(0 0 5px #ffb703); animation: bw-twinkle 1.2s steps(1) infinite; animation-delay: calc((var(--i) % 2) * -.6s); }
+@keyframes bw-twinkle { 0% { fill: #fff8dc; opacity: 1; } 50% { fill: #a86b00; opacity: .55; } }
+.bw-wheel.lit-spin .bw-bulb { animation: bw-chase .55s linear infinite; animation-delay: calc(var(--i) / var(--n) * -.55s); }
+@keyframes bw-chase { 0%, 22% { fill: #ffffff; opacity: 1; } 23%, 100% { fill: #ff3d7f; opacity: .5; } }
+.bw-wheel.lit-win .bw-bulb { animation: bw-flash .3s steps(1) infinite; animation-delay: 0s; }
+@keyframes bw-flash { 0% { fill: #ffffff; opacity: 1; } 50% { fill: #ffd23f; opacity: .35; } }
+.bw-wheel.lit-spin { animation: bw-shake .12s linear infinite; }
+@keyframes bw-shake { 50% { filter: drop-shadow(0 0 60px #ff3d7f) drop-shadow(0 0 20px #ffd23f); } }
+.bw-hit path { animation: bw-hit .35s steps(1) infinite; }
+@keyframes bw-hit { 50% { fill: #ffffff; } }
+@media (prefers-reduced-motion: reduce) { .bw-bulb, .bw-wheel.lit-spin, .bw-hit path { animation: none; } }
+
+/* the bonus slot machine (components/BonusWheel.tsx): a lit-up cabinet, three reels, a lever; every pull wins */
+.sl { position: relative; width: 100%; max-width: 270px; padding-right: 9%; container-type: inline-size; }
+.sl.big { max-width: none; }
+.sl-cab { position: relative; padding: 6cqw 5.5cqw 4.5cqw; border-radius: 7cqw; background: linear-gradient(180deg, #e0331f, #8f0f22 60%, #5c0718); border: 1.6cqw solid #ffd23f;
+  box-shadow: 0 0 0 .8cqw #8a5a00, 0 0 30px rgba(255, 61, 127, .45), inset 0 3cqw 6cqw rgba(255, 255, 255, .18); }
+.sl-bulb { position: absolute; width: 3.2cqw; height: 3.2cqw; margin: -1.6cqw 0 0 -1.6cqw; border-radius: 50%; background: #fff8dc; box-shadow: 0 0 1.2cqw #fff2a8, 0 0 3cqw #ffb703;
+  animation: sl-twinkle 1.2s steps(1) infinite; animation-delay: calc((var(--i) % 2) * -.6s); }
+@keyframes sl-twinkle { 50% { background: #8a5a00; box-shadow: none; } }
+.sl-spin .sl-bulb { animation: sl-chase .5s linear infinite; animation-delay: calc(var(--i) / var(--n) * -.5s); }
+@keyframes sl-chase { 0%, 20% { background: #fff; box-shadow: 0 0 1.5cqw #fff, 0 0 4cqw #ff3d7f; } 21%, 100% { background: #ff3d7f; box-shadow: none; opacity: .55; } }
+.sl.sl-win .sl-bulb { animation: sl-flash .28s steps(1) infinite; animation-delay: 0s; }
+@keyframes sl-flash { 50% { background: #ffd23f; box-shadow: none; opacity: .4; } }
+.sl-top { margin: 0 0 3cqw; text-align: center; font-size: 7.5cqw; font-weight: 900; letter-spacing: .06em; color: #ffd23f; text-shadow: 0 .6cqw 0 #5c0718, 0 0 3cqw rgba(255, 210, 63, .8); white-space: nowrap; }
+.sl-glass { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; padding: 2cqw; border-radius: 4cqw; background: #1a0610; box-shadow: inset 0 0 0 .8cqw #b07800; }
+.sl-reel { position: relative; height: 51cqw; overflow: hidden; border-radius: 2.4cqw; background: linear-gradient(180deg, #9aa0ad, #fff 22%, #fff 78%, #9aa0ad); }
+.sl-strip { display: flex; flex-direction: column; will-change: transform; }
+.sl-cell { display: grid; place-items: center; align-content: center; height: 17cqw; flex: none; line-height: 1; }
+.sl-cell i { font-style: normal; font-size: 10cqw; }
+.sl-cell b { font-size: 3.6cqw; font-weight: 900; color: #1a0610; letter-spacing: .02em; }
+.sl-line { position: absolute; left: 0; right: 0; top: 50%; height: 17cqw; transform: translateY(-50%); border-top: .6cqw solid #ff3d7f; border-bottom: .6cqw solid #ff3d7f; pointer-events: none; box-shadow: 0 0 3cqw rgba(255, 61, 127, .6); }
+.sl.sl-win .sl-line { animation: sl-hit .3s steps(1) infinite; }
+@keyframes sl-hit { 50% { border-color: #ffd23f; background: rgba(255, 210, 63, .28); box-shadow: 0 0 6cqw #ffd23f; } }
+.sl-tag { margin: 3cqw 0 0; text-align: center; font-size: 4.6cqw; font-weight: 900; letter-spacing: .12em; color: #fff3b0; }
+.sl.sl-win .sl-tag { color: #39ff88; text-shadow: 0 0 3cqw rgba(57, 255, 136, .9); animation: ts-blink 1s steps(1) infinite; }
+/* the lever on the right: pulls down once when a pull starts */
+.sl-lever { position: absolute; right: 0; top: 30%; width: 9%; height: 42%; }
+.sl-lever::before { content: ''; position: absolute; left: 0; bottom: 0; width: 60%; height: 22%; border-radius: 0 2cqw 2cqw 0; background: linear-gradient(90deg, #8a5a00, #ffd23f); }
+.sl-lever i { position: absolute; left: 40%; bottom: 10%; width: 1.8cqw; height: 100%; border-radius: 1cqw; background: linear-gradient(90deg, #c9ccd4, #fff, #9aa0ad); transform-origin: bottom center; }
+.sl-lever i::after { content: ''; position: absolute; left: 50%; top: -3cqw; width: 6.4cqw; height: 6.4cqw; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9a9a, #e0001b 60%, #7a0010); box-shadow: 0 0 2cqw rgba(255, 0, 40, .6); }
+.sl-spin .sl-lever i { animation: sl-pull .7s ease-in-out; }
+@keyframes sl-pull { 40% { transform: scaleY(-.55); } 100% { transform: none; } }
+.bwx-slots { width: min(86vmin, 680px, 74vh); }
+.bwx.done .bwx-slots { width: min(74vmin, 560px, 56vh); transition: width .4s ease; }
+.sl-coins { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.sl-coins i { position: absolute; top: -50px; font-style: normal; animation: lc-fall linear forwards; }
+@media (prefers-reduced-motion: reduce) { .sl-bulb, .sl-line, .sl-tag, .sl-lever i { animation: none !important; } .sl-coins { display: none; } }
+.bwx .bwx-box { position: relative; z-index: 2; }
+/* the card picture: the wheel and the slot machine take turns (BonusWheel.tsx Machine) */
+.bw-machine { width: 100%; max-width: 270px; animation: bwx-in .6s ease-out; }
+.bw-machine .bw-wheel { margin: 0 auto; }
