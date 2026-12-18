@@ -1,4 +1,4 @@
-// The bonus wheel on the Hunter Goal Scoreboard: from 12/21, make 100 calls and write $1,000 in premium in a day and the
+// The bonus wheel (or slots: each spin randomly plays the lit-up wheel or the slot machine) on the Hunter Goal Scoreboard: from 12/21, make 100 calls and write $1,000 in premium in a day and the
 // next day you get a spin for $5, $10 or $25 cash, lunch on Shannon or a surprise gift: spin it yourself, or Shannon
 // spins it for you (he can spin for anyone he thinks deserves it). Every week (Monday to Sunday) also needs 1 completed
 // life app: miss it and new spins lock the next week until that week's app is done. The spin plays full screen, with sound.
@@ -12,37 +12,108 @@ import { samePerson } from '../lib/goals'
 import { addDays, mdy, money0, prevWorkday, todayPacific } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { SeasonEmoji } from './SeasonIcon'
-import { primeWheelSound, spinSound } from '../lib/wheelSound'
+import { primeWheelSound, slotSound, spinSound } from '../lib/wheelSound'
 
 const COLORS = ['#ffd23f', '#14e6c8', '#2f5bff', '#ff7a45', '#39ff88']
 const ICON: Record<string, string> = { '$5 cash': '💵', '$10 cash': '💵', '$25 cash': '💰', 'Lunch on Shannon': '🍔', 'Surprise gift': '🎁' }
 
-function Wheel({ angle, spinning, idle }: { angle: number; spinning: boolean; idle?: boolean }) {
+// The bonus slot machine: three reels in a lit-up cabinet. Every pull wins: the server picks the prize, and the reels
+// land three of a kind on it.
+const SYM: Record<string, { e: string; t: string }> = { '$5 cash': { e: '💵', t: '$5' }, '$10 cash': { e: '💵', t: '$10' }, '$25 cash': { e: '💰', t: '$25' }, 'Lunch on Shannon': { e: '🍔', t: 'LUNCH' }, 'Surprise gift': { e: '🎁', t: 'GIFT' } }
+const STOPS = [1.8, 2.8, 4.4] // seconds until each reel stops (the last one makes them wait)
+const IDLE = ['$25 cash', 'Lunch on Shannon', 'Surprise gift']
+const BULBS = 30
+function Cell({ p }: { p: string }) { const x = SYM[p] || { e: '⭐', t: p }; return <span className="sl-cell"><i>{x.e}</i><b>{x.t}</b></span> }
+/** a reel's strip: symbols scrolling past, ending on [above, the prize on the payline, below] */
+function strip(r: number, prize: string) {
+  const n = WHEEL.length, at = Math.max(0, WHEEL.indexOf(prize))
+  const fill = Array.from({ length: 14 + r * 7 }, (_, i) => WHEEL[(i * 2 + r * 3) % n])
+  return [...fill, WHEEL[(at + n - 1) % n], prize, WHEEL[(at + 1) % n]]
+}
+function Slots({ mode, prize, big }: { mode: 'idle' | 'spin' | 'win'; prize?: string; big?: boolean }) {
+  const [go, setGo] = useState(mode !== 'spin')
+  useEffect(() => { if (mode !== 'spin') return; const f = requestAnimationFrame(() => requestAnimationFrame(() => setGo(true))); return () => cancelAnimationFrame(f) }, [mode])
+  const reels = [0, 1, 2].map((r) => strip(r, mode === 'idle' ? IDLE[r] : prize || IDLE[r]))
+  const bulbs = Array.from({ length: BULBS }, (_, i) => {
+    // around the cabinet's edge, clockwise from the top-left corner
+    const t = (i / BULBS) * 4, side = Math.floor(t), k = t - side
+    const [x, y] = side === 0 ? [k, 0] : side === 1 ? [1, k] : side === 2 ? [1 - k, 1] : [0, 1 - k]
+    return <span key={i} className="sl-bulb" style={{ left: x * 100 + '%', top: y * 100 + '%', ['--i' as string]: i, ['--n' as string]: BULBS }} />
+  })
+  return (
+    <div className={`sl sl-${mode}` + (big ? ' big' : '')} aria-hidden="true">
+      <div className="sl-cab">
+        {bulbs}
+        <p className="sl-top">🎰 BONUS SLOTS</p>
+        <div className="sl-glass">
+          {reels.map((list, r) => (
+            <div key={r} className="sl-reel">
+              <div className="sl-strip" style={{ transform: `translateY(${go ? -((list.length - 3) / list.length) * 100 : 0}%)`, transition: mode === 'spin' && go ? `transform ${STOPS[r]}s cubic-bezier(.25,.1,.2,1.06)` : 'none' }}>
+                {list.map((p, i) => <Cell key={i} p={p} />)}
+              </div>
+            </div>
+          ))}
+          <span className="sl-line" />
+        </div>
+        <p className="sl-tag">{mode === 'win' ? '★ WINNER ★' : 'EVERY PULL WINS!'}</p>
+      </div>
+      <span className="sl-lever"><i /></span>
+    </div>
+  )
+}
+
+/** the pull, full screen: the slot machine huge in the middle, reels whirring and stopping one by one, then the prize
+ *  with coins pouring down. Opened by a Spin button once the server has picked the prize; Done (or Esc) closes it. */
+function WheelShow({ who, prize, onClose }: { who: string; prize: string; onClose: () => void }) {
+  // each spin is a surprise: sometimes the lit-up wheel, sometimes the slot machine (the prize is the server's either way)
+  const [kind] = useState(() => (Math.random() < 0.5 ? 'wheel' : 'slots'))
+  return kind === 'wheel' ? <WheelSpin who={who} prize={prize} onClose={onClose} /> : <SlotSpin who={who} prize={prize} onClose={onClose} />
+}
+
+function useEscToClose(done: boolean, onClose: () => void) {
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && done) onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [done, onClose])
+}
+
+const RIM_BULBS = 28
+/** the wheel, casino style: a gold rim of marquee bulbs that stays still while the wheel turns. The bulbs twinkle when
+ *  it's waiting, chase around fast while it spins (`lights="spin"`), and all flash on a win (`lights="win"`), when the
+ *  winning slice (`hit`) blinks too. */
+function Wheel({ angle, spinning, idle, lights, hit }: { angle: number; spinning: boolean; idle?: boolean; lights?: 'spin' | 'win'; hit?: number }) {
   const R = 100, seg = 360 / WHEEL.length
   const pt = (deg: number, r = R) => { const a = ((deg - 90) * Math.PI) / 180; return [110 + r * Math.cos(a), 110 + r * Math.sin(a)] }
   return (
-    <div className={'bw-wheel' + (idle ? ' idle' : '')}>
+    <div className={'bw-wheel' + (idle ? ' idle' : '') + (lights ? ' lit-' + lights : '')}>
       <span className="bw-pin" aria-hidden="true">▼</span>
-      <svg viewBox="0 0 220 220" style={{ transform: `rotate(${angle}deg)`, transition: spinning ? 'transform 4.6s cubic-bezier(.12,.75,.12,1)' : 'none' }} aria-hidden="true">
+      <svg viewBox="0 0 220 220" style={{ transform: `rotate(${angle}deg)`, transition: spinning ? `transform ${SPIN_S}s cubic-bezier(.12,.75,.12,1)` : 'none' }} aria-hidden="true">
         {WHEEL.map((p, i) => {
-          const [x1, y1] = pt(i * seg), [x2, y2] = pt((i + 1) * seg), [tx, ty] = pt(i * seg + seg / 2, 62)
+          const [x1, y1] = pt(i * seg, 96), [x2, y2] = pt((i + 1) * seg, 96), [tx, ty] = pt(i * seg + seg / 2, 60), [px, py] = pt(i * seg, 88)
           return (
-            <g key={p}>
-              <path d={`M110 110 L${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2} Z`} fill={COLORS[i % COLORS.length]} stroke="#030a24" strokeWidth="3" />
-              <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${i * seg + seg / 2} ${tx} ${ty})`} fontSize="10.5" fontWeight="900" fill="#030a24">{ICON[p]} {p.replace('Lunch on Shannon', 'Lunch').replace('Surprise gift', 'Gift')}</text>
+            <g key={p} className={hit === i ? 'bw-hit' : undefined}>
+              <path d={`M110 110 L${x1} ${y1} A96 96 0 0 1 ${x2} ${y2} Z`} fill={COLORS[i % COLORS.length]} stroke="#030a24" strokeWidth="3" />
+              <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${i * seg + seg / 2} ${tx} ${ty})`} fontSize="10" fontWeight="900" fill="#030a24">{ICON[p]} {p.replace('Lunch on Shannon', 'Lunch').replace('Surprise gift', 'Gift')}</text>
+              <circle cx={px} cy={py} r="3" fill="#fff6d0" stroke="#8a5a00" strokeWidth="1" />
             </g>
           )
         })}
-        <circle cx="110" cy="110" r="16" fill="#030a24" stroke="#ffd23f" strokeWidth="3" />
+        <circle cx="110" cy="110" r="18" fill="url(#bw-hub)" stroke="#fff6d0" strokeWidth="2" />
+        <text x="110" y="111" textAnchor="middle" dominantBaseline="middle" fontSize="16" fill="#030a24">★</text>
+        <defs><radialGradient id="bw-hub"><stop offset="0" stopColor="#fff3b0" /><stop offset=".6" stopColor="#ffd23f" /><stop offset="1" stopColor="#b07800" /></radialGradient></defs>
+      </svg>
+      <svg className="bw-rim" viewBox="0 0 220 220" aria-hidden="true">
+        <circle cx="110" cy="110" r="103.5" fill="none" stroke="#b07800" strokeWidth="13" />
+        <circle cx="110" cy="110" r="103.5" fill="none" stroke="#ffd23f" strokeWidth="9" />
+        {Array.from({ length: RIM_BULBS }, (_, i) => {
+          const [x, y] = pt((i * 360) / RIM_BULBS, 103.5)
+          return <circle key={i} className="bw-bulb" cx={x} cy={y} r="3.4" style={{ ['--i' as string]: i, ['--n' as string]: RIM_BULBS }} />
+        })}
       </svg>
     </div>
   )
 }
 
 const SPIN_S = 4.6
-/** the spin, full screen: the wheel huge in the middle, clicking as it turns, then the prize. Opened by a Spin button
- *  once the server has picked the prize; Done (or Esc) closes it. */
-function WheelShow({ who, prize, onClose }: { who: string; prize: string; onClose: () => void }) {
+/** the wheel spin, full screen: the wheel huge in the middle, bulbs chasing and clicking as it turns, then the prize */
+function WheelSpin({ who, prize, onClose }: { who: string; prize: string; onClose: () => void }) {
   const [angle, setAngle] = useState(0), [done, setDone] = useState(false)
   useEffect(() => {
     const i = Math.max(0, WHEEL.indexOf(prize)), seg = 360 / WHEEL.length
@@ -52,18 +123,48 @@ function WheelShow({ who, prize, onClose }: { who: string; prize: string; onClos
     const t = setTimeout(() => setDone(true), SPIN_S * 1000 + 150)
     return () => { cancelAnimationFrame(f); clearTimeout(t) }
   }, [prize])
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && done) onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [done, onClose])
+  useEscToClose(done, onClose)
   const first = who.split(' ')[0]
-  // drawn at the page's top level, so no card around the button can clip it
   return createPortal(
     <div className={'bwx' + (done ? ' done' : '')} role="dialog" aria-modal="true" aria-label={`Bonus wheel spin for ${who}`}>
       <div className="bwx-box">
-        <p className="bwx-who"><SeasonEmoji e="🎡" /> {done ? `${first.toUpperCase()} WON` : `SPINNING FOR ${first.toUpperCase()}…`}</p>
-        <div className="bwx-wheel"><Wheel angle={angle} spinning /></div>
+        <p className="bwx-who">🎡 {done ? `${first.toUpperCase()} WON` : `SPINNING FOR ${first.toUpperCase()}…`}</p>
+        <div className="bwx-wheel"><Wheel angle={angle} spinning lights={done ? 'win' : 'spin'} hit={done ? Math.max(0, WHEEL.indexOf(prize)) : undefined} /></div>
         {done && <p className="bwx-won"><span>{ICON[prize]} {prize}!</span></p>}
         {done && <button type="button" className="hgx-btn go bwx-close" onClick={onClose} autoFocus>Done</button>}
       </div>
     </div>, document.body)
+}
+
+/** the slot machine pull, full screen: the reels whirring and stopping one by one, then the prize with coins pouring down */
+function SlotSpin({ who, prize, onClose }: { who: string; prize: string; onClose: () => void }) {
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    const f = requestAnimationFrame(() => slotSound(STOPS))
+    const t = setTimeout(() => setDone(true), STOPS[2] * 1000 + 250)
+    return () => { cancelAnimationFrame(f); clearTimeout(t) }
+  }, [prize])
+  useEscToClose(done, onClose)
+  const [coins] = useState(() => Array.from({ length: 46 }, (_, i) => ({ left: (i * 41) % 100, delay: (i % 12) * 0.14 + (i > 23 ? 0.9 : 0), dur: 1.8 + ((i * 7) % 6) * 0.25, size: 22 + ((i * 13) % 20) })))
+  const first = who.split(' ')[0]
+  // drawn at the page's top level, so no card around the button can clip it
+  return createPortal(
+    <div className={'bwx' + (done ? ' done' : '')} role="dialog" aria-modal="true" aria-label={`Bonus slots pull for ${who}`}>
+      {done && <div className="sl-coins" aria-hidden="true">{coins.map((c, i) => <i key={i} style={{ left: c.left + '%', animationDelay: c.delay + 's', animationDuration: c.dur + 's', fontSize: c.size }}>🪙</i>)}</div>}
+      <div className="bwx-box">
+        <p className="bwx-who">🎰 {done ? `${first.toUpperCase()} WON` : `PULLING FOR ${first.toUpperCase()}…`}</p>
+        <div className="bwx-slots"><Slots mode={done ? 'win' : 'spin'} prize={prize} big /></div>
+        {done && <p className="bwx-won"><span>{ICON[prize]} {prize}!</span></p>}
+        {done && <button type="button" className="hgx-btn go bwx-close" onClick={onClose} autoFocus>Done</button>}
+      </div>
+    </div>, document.body)
+}
+
+/** the picture on the cards: the wheel and the slot machine take turns, since a spin can be either */
+function Machine({ won }: { won?: string | null }) {
+  const [k, setK] = useState(0)
+  useEffect(() => { const t = setInterval(() => setK((n) => n + 1), 7000); return () => clearInterval(t) }, [])
+  return <div className="bw-machine" key={k % 2}>{k % 2 ? <Wheel angle={0} spinning={false} idle={!won} /> : <Slots mode={won ? 'win' : 'idle'} prize={won || undefined} />}</div>
 }
 
 const wd = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric', timeZone: 'UTC' })
@@ -110,17 +211,17 @@ export default function BonusWheel({ name }: { name: string }) {
   return (
     <section className="hgx bw" aria-label="Bonus wheel">
       <div className="hgx-head">
-        <div><p className="hgx-kick">BONUS ROUND · {CALLS_NEED} CALLS + {money0(PREM_NEED)} PREMIUM IN A DAY = A SPIN TOMORROW · 1 LIFE APP EVERY WEEK</p><h2 className="hgx-title"><SeasonEmoji e="🎡" /> WHEEL OF BONUSES</h2></div>
+        <div><p className="hgx-kick">BONUS ROUND · {CALLS_NEED} CALLS + {money0(PREM_NEED)} PREMIUM IN A DAY = A SPIN TOMORROW · 1 LIFE APP EVERY WEEK</p><h2 className="hgx-title"><SeasonEmoji e="🎰" /> WHEEL OR SLOTS</h2></div>
         {owed.length > 0 && <div className="hgx-score"><span>SPINS</span><b>{owed.length}</b></div>}
       </div>
       {newRule ? <TodayQuest calls={calls} premium={premium} week={week} today={today} /> : <p className="bw-rule-note">New rule from Mon 12/21: {CALLS_NEED} calls + {money0(PREM_NEED)} premium in a day earns a spin, and every week needs 1 completed life app.</p>}
       <div className="bw-body">
         {owed.length > 0 || won ? <>
-          <Wheel angle={0} spinning={false} idle={!won} />
+          <Machine won={won} />
           <div className="bw-side">
             {won ? <p className="bw-won"><b>YOU WON</b><span>{ICON[won]} {won}!</span><small>Shannon will get it to you. Nice work on {mdy(owed[0] || today).slice(0, 5)}.</small></p>
               : <p className="bw-ready"><b>SPIN READY!</b><span>You earned a spin on {mdy(owed[0]).slice(0, 5)}. Spin it now, or Shannon can spin it for you.</span></p>}
-            {!won && <button type="button" className="hgx-btn go bw-go" onClick={spin} disabled={spinning}>{spinning ? 'Spinning…' : '▶ SPIN THE WHEEL'}</button>}
+            {!won && <button type="button" className="hgx-btn go bw-go" onClick={spin} disabled={spinning}>{spinning ? 'Pulling…' : '🎰 PULL THE LEVER'}</button>}
             {err && <p className="hgx-msg">{err}</p>}
           </div>
         </> : <div className="bw-side bw-wait">
@@ -147,7 +248,7 @@ export function BonusPayouts() {
   const owed = spins.filter((s) => !s.paid)
   const toggle = async (s: Spin) => { try { await markPaid(s.id, !s.paid); setTick((n) => n + 1) } catch (e: any) { alert(e?.message || e) } }
   return (
-    <div className="hgx-board"><div className="hgx-board-h"><p className="hgx-plan-k"><SeasonEmoji e="🎡" /> BONUS WHEEL PAYOUTS · {owed.length} TO PAY</p></div>
+    <div className="hgx-board"><div className="hgx-board-h"><p className="hgx-plan-k"><SeasonEmoji e="🎰" /> BONUS WHEEL PAYOUTS · {owed.length} TO PAY</p></div>
       <div className="tbl-wrap"><table className="hgx-tbl">
         <thead><tr><th>Who</th><th>Prize</th><th>Goals reached</th><th>Spun</th><th>Paid</th></tr></thead>
         <tbody>{spins.slice(0, 40).map((s) => (
@@ -202,14 +303,14 @@ export function WheelBoard() {
   return (
     <section className="hgx bw wb" aria-label="Bonus wheel: who earns a spin">
       <div className="hgx-head">
-        <div><p className="hgx-kick">BONUS ROUND · {CALLS_NEED} CALLS + {money0(PREM_NEED)} PREMIUM IN A DAY = ONE SPIN · 1 LIFE APP EVERY WEEK · SHANNON CAN SPIN FOR ANYONE</p><h2 className="hgx-title"><SeasonEmoji e="🎡" /> WHO EARNS A SPIN</h2></div>
+        <div><p className="hgx-kick">BONUS ROUND · {CALLS_NEED} CALLS + {money0(PREM_NEED)} PREMIUM IN A DAY = ONE SPIN · 1 LIFE APP EVERY WEEK · SHANNON CAN SPIN FOR ANYONE</p><h2 className="hgx-title"><SeasonEmoji e="🎰" /> WHO EARNS A SPIN</h2></div>
         <div className="hgx-head-r">
           <label className="wb-day"><span>Day</span><input type="date" className="fld" value={day} min={WHEEL_FROM} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
           <div className="hgx-score" title="Spins earned and not spun yet, every day so far"><span>WAITING</span><b>{waiting.length}</b></div>
         </div>
       </div>
       <div className="bw-body">
-        <Wheel angle={0} spinning={false} idle />
+        <Machine />
         <div className="bw-side">
           {last && <p className="bw-won"><b>{last.name.split(' ')[0].toUpperCase()} WON</b><span>{ICON[last.prize]} {last.prize}!</span></p>}
           {!live && <p className="wb-ready">{ready.length ? `🎡 ${ready.length} spin${ready.length === 1 ? '' : 's'} to give for ${mdy(day).slice(0, 5)}` : earned.length ? `Every spin earned on ${mdy(day).slice(0, 5)} is done ✓` : ''}</p>}
@@ -226,8 +327,8 @@ export function WheelBoard() {
                   {r?.quest && r.locked && <span className="wb-lock"> · 🔒 reached, but locked (life app week missed)</span>}</span>
                 : <span className="wb-g">{r?.life && <span className="wb-life">❤️ Life sold{r.set ? ' · ' : ''}</span>}{r?.set ? <>{r.callGoal != null && <>📞 {r.calls}/{r.callGoal}</>}{r.callGoal != null && r.premGoal != null && ' · '}{r.premGoal != null && <>💵 {money0(r.premium)}/{money0(r.premGoal)}</>}</> : r?.life ? '' : 'No goals set'}</span>}
               <em>{s ? `🎡 Spun: ${ICON[s.prize] || ''} ${s.prize}${s.paid ? ' · paid ✓' : ''}`
-                : r?.spin ? <button type="button" className="hgx-btn go wb-spin" disabled={!!spinning} onClick={() => spinFor(n)}>{spinning === n ? 'Spinning…' : `▶ Spin for ${n.split(' ')[0]}`}</button>
-                : <button type="button" className="hgx-btn wb-spin wb-any" disabled={!!spinning} onClick={() => spinFor(n)} title={`Spin for ${n} for ${mdy(day)}, goals or not`}>{spinning === n ? 'Spinning…' : '🎁 Spin anyway'}</button>}</em>
+                : r?.spin ? <button type="button" className="hgx-btn go wb-spin" disabled={!!spinning} onClick={() => spinFor(n)}>{spinning === n ? 'Pulling…' : `🎰 Pull for ${n.split(' ')[0]}`}</button>
+                : <button type="button" className="hgx-btn wb-spin wb-any" disabled={!!spinning} onClick={() => spinFor(n)} title={`Spin for ${n} for ${mdy(day)}, goals or not`}>{spinning === n ? 'Pulling…' : '🎁 Pull anyway'}</button>}</em>
             </li>))}</ul>
           {waiting.length > 0 && <p className="hgx-dim wb-wait">Waiting to spin: {waiting.map((w) => `${w.name.split(' ')[0]} (${mdy(w.day).slice(0, 5)})`).join(', ')}</p>}
         </div>
