@@ -3832,24 +3832,29 @@ body.tv .ts-fit.tv-p2 .ts-grid { grid-template-columns: repeat(min(var(--ts-n, 4
 .bw-machine { width: 100%; max-width: 270px; animation: bwx-in .6s ease-out; }
 .bw-machine .bw-wheel { margin: 0 auto; }
 
-/* the Ironwood Wheel of Fortune (components/FortuneWheel.tsx): the cabinet, the turning wheel and the hub stacked */
-.fw { position: relative; width: 100%; max-width: 280px; aspect-ratio: 600 / 660; margin: 0 auto; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .45)); }
-.fw > svg { position: absolute; }
-.fw-cab, .fw-top { inset: 0; width: 100%; height: 100%; }
-.fw-wheel { left: 18.333%; top: 19.697%; width: 63.333%; height: 57.576%; }
-.fw.idle .fw-wheel { animation: bw-idle 40s linear infinite; }
-.fw-name { font-family: Georgia, 'Times New Roman', serif; }
-.fw-bulb { fill: #fff7dc; filter: drop-shadow(0 0 3px #fff2b0) drop-shadow(0 0 7px #ffc24a); animation: fw-twinkle 1.3s steps(1) infinite; animation-delay: calc((var(--i) % 2) * -.65s); }
-.fw-bulb.sm { filter: drop-shadow(0 0 2px #ffe08a); }
-@keyframes fw-twinkle { 50% { fill: #b8862e; filter: none; } }
-.fw.lit-spin .fw-bulb { animation: fw-chase .5s linear infinite; animation-delay: calc(var(--i) / var(--n) * -.5s); }
-@keyframes fw-chase { 0%, 24% { fill: #ffffff; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #ff9ab0); } 25%, 100% { fill: #c08a30; filter: none; } }
-.fw.lit-win .fw-bulb { animation: fw-flash .3s steps(1) infinite; animation-delay: 0s; }
-@keyframes fw-flash { 50% { fill: #8f6420; filter: none; } }
+/* the Ironwood Wheel of Fortune (components/FortuneWheel.tsx): the agency's wheel picture in three layers (the cabinet,
+   the turning face, the rim + pointer + hub over it) with glowing bulbs on top */
+.fw { position: relative; width: 100%; max-width: 300px; margin: 0 auto; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .5)); user-select: none; }
+.fw > img, .fw-lights { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fw-face { position: absolute; will-change: transform; }
+.fw-face img, .fw-face svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fw.idle .fw-face { animation: bw-idle 40s linear infinite; }
+.fw-hitp { fill: #fff6d0; opacity: 0; mix-blend-mode: screen; animation: fw-hit .35s steps(1) infinite; }
+@keyframes fw-hit { 50% { opacity: .55; } }
+.fw-b { position: absolute; width: 6%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0 14%, rgba(255, 226, 150, .75) 30%, rgba(255, 190, 80, .28) 52%, transparent 70%);
+  animation: fw-twinkle 1.4s steps(1) infinite; animation-delay: calc((var(--i) % 2) * -.7s); }
+.fw-b.rim { width: 3.4%; } .fw-b.hub { width: 1.9%; }
+@keyframes fw-twinkle { 50% { opacity: .25; } }
+.fw.lit-spin .fw-b { animation: fw-chase .55s linear infinite; animation-delay: calc(var(--i) / var(--n) * -.55s); }
+@keyframes fw-chase { 0%, 26% { opacity: 1; transform: translate(-50%, -50%) scale(1.35); } 27%, 100% { opacity: .12; } }
+.fw.lit-win .fw-b { animation: fw-flash .3s steps(1) infinite; animation-delay: 0s; }
+@keyframes fw-flash { 50% { opacity: .1; } }
 .fw.lit-spin { animation: fw-glow .5s ease-in-out infinite alternate; }
-@keyframes fw-glow { to { filter: drop-shadow(0 0 40px rgba(255, 154, 176, .7)) drop-shadow(0 10px 22px rgba(0, 0, 0, .45)); } }
-.fw-hit path { animation: fw-hit .35s steps(1) infinite; }
-@keyframes fw-hit { 50% { fill: #fff3c4; } }
+@keyframes fw-glow { to { filter: drop-shadow(0 0 42px rgba(255, 170, 190, .75)) drop-shadow(0 10px 24px rgba(0, 0, 0, .5)); } }
 .bwx-wheel .fw { max-width: none; }
-.bw-machine .fw { max-width: 250px; }
-@media (prefers-reduced-motion: reduce) { .fw-bulb, .fw.lit-spin, .fw-hit path, .fw.idle .fw-wheel { animation: none; } }
+.bw-machine .fw { max-width: 270px; }
+@media (prefers-reduced-motion: reduce) { .fw-b, .fw.lit-spin, .fw-hitp, .fw.idle .fw-face { animation: none; } }
+/* the full-screen spin: the Ironwood wheel big */
+.bwx-wheel { width: min(92vmin, 820px, 84vh); }
+.bwx.done .bwx-wheel { width: min(80vmin, 660px, 60vh); }
