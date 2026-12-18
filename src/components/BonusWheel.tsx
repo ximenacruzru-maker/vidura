@@ -4,7 +4,7 @@
 // life app: miss it and new spins lock the next week until that week's app is done. The spin plays full screen, with sound.
 // Shows today's progress toward a spin, this week's life app, the spins earned, and the team's recent winners. The
 // owner and admins mark prizes paid on the Agency goals board.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CALLS_NEED, getLifeApps, getSpins, goalDays, lifeWeek, markLifeApp, PREM_NEED, RULE_FROM, spinsOwed, spinWheel, spinWheelFor, teamGoalDays, unmarkLifeApp, weekOf, WHEEL, WHEEL_FROM, markPaid, type LifeApp, type Spin, type TeamDay } from '../lib/bonus'
 import { supabase } from '../lib/supabase'
@@ -12,64 +12,21 @@ import { samePerson } from '../lib/goals'
 import { addDays, mdy, money0, prevWorkday, todayPacific } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { SeasonEmoji } from './SeasonIcon'
-import { primeWheelSound, slotSound, spinSound } from '../lib/wheelSound'
+import { leverSound, primeWheelSound, reelsSound, spinSound } from '../lib/wheelSound'
 import FortuneWheel, { FW_SLICES, fwLanding } from './FortuneWheel'
+import JackpotSlot, { JP_PULL, JP_STOPS } from './JackpotSlot'
 
 const COLORS = ['#ffd23f', '#14e6c8', '#2f5bff', '#ff7a45', '#39ff88']
 const ICON: Record<string, string> = { '$5 cash': '💵', '$10 cash': '💵', '$25 cash': '💰', 'Lunch on Shannon': '🍔', 'Surprise gift': '🎁' }
 
-// The bonus slot machine: three reels in a lit-up cabinet. Every pull wins: the server picks the prize, and the reels
-// land three of a kind on it.
-const SYM: Record<string, { e: string; t: string }> = { '$5 cash': { e: '💵', t: '$5' }, '$10 cash': { e: '💵', t: '$10' }, '$25 cash': { e: '💰', t: '$25' }, 'Lunch on Shannon': { e: '🍔', t: 'LUNCH' }, 'Surprise gift': { e: '🎁', t: 'GIFT' } }
-const STOPS = [1.8, 2.8, 4.4] // seconds until each reel stops (the last one makes them wait)
-const IDLE = ['$25 cash', 'Lunch on Shannon', 'Surprise gift']
-const BULBS = 30
-function Cell({ p }: { p: string }) { const x = SYM[p] || { e: '⭐', t: p }; return <span className="sl-cell"><i>{x.e}</i><b>{x.t}</b></span> }
-/** a reel's strip: symbols scrolling past, ending on [above, the prize on the payline, below] */
-function strip(r: number, prize: string) {
-  const n = WHEEL.length, at = Math.max(0, WHEEL.indexOf(prize))
-  const fill = Array.from({ length: 14 + r * 7 }, (_, i) => WHEEL[(i * 2 + r * 3) % n])
-  return [...fill, WHEEL[(at + n - 1) % n], prize, WHEEL[(at + 1) % n]]
+/** the spin, full screen. Each spin is a surprise: sometimes the Ironwood wheel, sometimes the Ironwood Jackpot slot
+ *  machine (the prize is the server's either way). `kind` forces one (test mode); `test` marks it a test run. */
+type Kind = 'wheel' | 'slots'
+function WheelShow({ who, prize, onClose, kind: force, test }: { who: string; prize: string; onClose: () => void; kind?: Kind; test?: boolean }) {
+  const [kind] = useState<Kind>(() => force || (Math.random() < 0.5 ? 'wheel' : 'slots'))
+  return kind === 'wheel' ? <WheelSpin who={who} prize={prize} onClose={onClose} test={test} /> : <SlotSpin who={who} prize={prize} onClose={onClose} test={test} />
 }
-function Slots({ mode, prize, big }: { mode: 'idle' | 'spin' | 'win'; prize?: string; big?: boolean }) {
-  const [go, setGo] = useState(mode !== 'spin')
-  useEffect(() => { if (mode !== 'spin') return; const f = requestAnimationFrame(() => requestAnimationFrame(() => setGo(true))); return () => cancelAnimationFrame(f) }, [mode])
-  const reels = [0, 1, 2].map((r) => strip(r, mode === 'idle' ? IDLE[r] : prize || IDLE[r]))
-  const bulbs = Array.from({ length: BULBS }, (_, i) => {
-    // around the cabinet's edge, clockwise from the top-left corner
-    const t = (i / BULBS) * 4, side = Math.floor(t), k = t - side
-    const [x, y] = side === 0 ? [k, 0] : side === 1 ? [1, k] : side === 2 ? [1 - k, 1] : [0, 1 - k]
-    return <span key={i} className="sl-bulb" style={{ left: x * 100 + '%', top: y * 100 + '%', ['--i' as string]: i, ['--n' as string]: BULBS }} />
-  })
-  return (
-    <div className={`sl sl-${mode}` + (big ? ' big' : '')} aria-hidden="true">
-      <div className="sl-cab">
-        {bulbs}
-        <p className="sl-top">🎰 BONUS SLOTS</p>
-        <div className="sl-glass">
-          {reels.map((list, r) => (
-            <div key={r} className="sl-reel">
-              <div className="sl-strip" style={{ transform: `translateY(${go ? -((list.length - 3) / list.length) * 100 : 0}%)`, transition: mode === 'spin' && go ? `transform ${STOPS[r]}s cubic-bezier(.25,.1,.2,1.06)` : 'none' }}>
-                {list.map((p, i) => <Cell key={i} p={p} />)}
-              </div>
-            </div>
-          ))}
-          <span className="sl-line" />
-        </div>
-        <p className="sl-tag">{mode === 'win' ? '★ WINNER ★' : 'EVERY PULL WINS!'}</p>
-      </div>
-      <span className="sl-lever"><i /></span>
-    </div>
-  )
-}
-
-/** the pull, full screen: the slot machine huge in the middle, reels whirring and stopping one by one, then the prize
- *  with coins pouring down. Opened by a Spin button once the server has picked the prize; Done (or Esc) closes it. */
-function WheelShow({ who, prize, onClose }: { who: string; prize: string; onClose: () => void }) {
-  // each spin is a surprise: sometimes the lit-up wheel, sometimes the slot machine (the prize is the server's either way)
-  const [kind] = useState(() => (Math.random() < 0.5 ? 'wheel' : 'slots'))
-  return kind === 'wheel' ? <WheelSpin who={who} prize={prize} onClose={onClose} /> : <SlotSpin who={who} prize={prize} onClose={onClose} />
-}
+const TestTag = ({ on }: { on?: boolean }) => (on ? <p className="bwx-test">🧪 TEST · NOTHING IS SAVED</p> : null)
 
 function useEscToClose(done: boolean, onClose: () => void) {
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && done) onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [done, onClose])
@@ -77,7 +34,7 @@ function useEscToClose(done: boolean, onClose: () => void) {
 
 const SPIN_S = 4.6
 /** the wheel spin, full screen: the wheel huge in the middle, bulbs chasing and clicking as it turns, then the prize */
-function WheelSpin({ who, prize, onClose }: { who: string; prize: string; onClose: () => void }) {
+function WheelSpin({ who, prize, onClose, test }: { who: string; prize: string; onClose: () => void; test?: boolean }) {
   const [angle, setAngle] = useState(0), [done, setDone] = useState(false), [hit, setHit] = useState<number | undefined>()
   useEffect(() => {
     // six full turns, landing one of the prize's slices under the pointer at the top
@@ -92,6 +49,7 @@ function WheelSpin({ who, prize, onClose }: { who: string; prize: string; onClos
   return createPortal(
     <div className={'bwx' + (done ? ' done' : '')} role="dialog" aria-modal="true" aria-label={`Bonus wheel spin for ${who}`}>
       <div className="bwx-box">
+        <TestTag on={test} />
         <p className="bwx-who">🎡 {done ? `${first.toUpperCase()} WON` : `SPINNING FOR ${first.toUpperCase()}…`}</p>
         <div className="bwx-wheel"><FortuneWheel angle={angle} spinning lights={done ? 'win' : 'spin'} hit={done ? hit : undefined} /></div>
         {done && <p className="bwx-won"><span>{ICON[prize]} {prize}!</span></p>}
@@ -100,24 +58,31 @@ function WheelSpin({ who, prize, onClose }: { who: string; prize: string; onClos
     </div>, document.body)
 }
 
-/** the slot machine pull, full screen: the reels whirring and stopping one by one, then the prize with coins pouring down */
-function SlotSpin({ who, prize, onClose }: { who: string; prize: string; onClose: () => void }) {
-  const [done, setDone] = useState(false)
-  useEffect(() => {
-    const f = requestAnimationFrame(() => slotSound(STOPS))
-    const t = setTimeout(() => setDone(true), STOPS[2] * 1000 + 250)
-    return () => { cancelAnimationFrame(f); clearTimeout(t) }
-  }, [prize])
+/** the slot machine pull, full screen: the Ironwood Jackpot machine big, waiting for its lever to be pulled (drag it down,
+ *  click it, tap SPIN or press the space bar). The lever clanks down, the reels whir and stop one by one with a thunk,
+ *  then the bells ring, the coins pour down and the prize shows. */
+function SlotSpin({ who, prize, onClose, test }: { who: string; prize: string; onClose: () => void; test?: boolean }) {
+  const [mode, setMode] = useState<'ready' | 'spin' | 'win'>('ready')
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const pull = () => {
+    if (mode !== 'ready') return
+    leverSound()
+    timers.current.push(window.setTimeout(() => { setMode('spin'); reelsSound(JP_STOPS.map((s) => s - JP_PULL)) }, JP_PULL * 1000))
+    timers.current.push(window.setTimeout(() => setMode('win'), JP_STOPS[2] * 1000 + 300))
+  }
+  const done = mode === 'win'
   useEscToClose(done, onClose)
   const [coins] = useState(() => Array.from({ length: 46 }, (_, i) => ({ left: (i * 41) % 100, delay: (i % 12) * 0.14 + (i > 23 ? 0.9 : 0), dur: 1.8 + ((i * 7) % 6) * 0.25, size: 22 + ((i * 13) % 20) })))
-  const first = who.split(' ')[0]
+  const first = who.split(' ')[0].toUpperCase()
   // drawn at the page's top level, so no card around the button can clip it
   return createPortal(
     <div className={'bwx' + (done ? ' done' : '')} role="dialog" aria-modal="true" aria-label={`Bonus slots pull for ${who}`}>
       {done && <div className="sl-coins" aria-hidden="true">{coins.map((c, i) => <i key={i} style={{ left: c.left + '%', animationDelay: c.delay + 's', animationDuration: c.dur + 's', fontSize: c.size }}>🪙</i>)}</div>}
       <div className="bwx-box">
-        <p className="bwx-who">🎰 {done ? `${first.toUpperCase()} WON` : `PULLING FOR ${first.toUpperCase()}…`}</p>
-        <div className="bwx-slots"><Slots mode={done ? 'win' : 'spin'} prize={prize} big /></div>
+        <TestTag on={test} />
+        <p className="bwx-who">🎰 {done ? `${first} WON` : mode === 'ready' ? `${first}, PULL THE LEVER!` : 'GOOD LUCK…'}</p>
+        <div className="bwx-jp"><JackpotSlot mode={mode} prize={prize} onPull={pull} /></div>
         {done && <p className="bwx-won"><span>{ICON[prize]} {prize}!</span></p>}
         {done && <button type="button" className="hgx-btn go bwx-close" onClick={onClose} autoFocus>Done</button>}
       </div>
@@ -128,7 +93,7 @@ function SlotSpin({ who, prize, onClose }: { who: string; prize: string; onClose
 function Machine({ won }: { won?: string | null }) {
   const [k, setK] = useState(0)
   useEffect(() => { const t = setInterval(() => setK((n) => n + 1), 7000); return () => clearInterval(t) }, [])
-  return <div className="bw-machine" key={k % 2}>{k % 2 ? <FortuneWheel idle={!won} /> : <Slots mode={won ? 'win' : 'idle'} prize={won || undefined} />}</div>
+  return <div className="bw-machine" key={k % 2}>{k % 2 ? <FortuneWheel idle={!won} /> : <JackpotSlot mode={won ? 'win' : 'idle'} prize={won || undefined} />}</div>
 }
 
 const wd = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric', timeZone: 'UTC' })
@@ -231,6 +196,9 @@ export function WheelBoard() {
   const [day, setDay] = useState(() => (prevWorkday(today) < WHEEL_FROM ? today : prevWorkday(today)))
   const [tick, setTick] = useState(0)
   const [spinning, setSpinning] = useState<string | null>(null), [show, setShow] = useState<{ name: string; prize: string } | null>(null), [err, setErr] = useState('')
+  // test mode: play the wheel or the slots with a random prize, saving nothing (no spin used, nothing to pay)
+  const [test, setTest] = useState<{ kind: Kind; prize: string; n: number } | null>(null)
+  const tryIt = (kind: Kind) => { primeWheelSound(); setTest({ kind, prize: WHEEL[Math.floor(Math.random() * WHEEL.length)], n: Date.now() }) }
   const d = useAsync(async () => {
     const [spins, rows, team, apps] = await Promise.all([
       getSpins(),
@@ -279,6 +247,9 @@ export function WheelBoard() {
           {last && <p className="bw-won"><b>{last.name.split(' ')[0].toUpperCase()} WON</b><span>{ICON[last.prize]} {last.prize}!</span></p>}
           {!live && <p className="wb-ready">{ready.length ? `🎡 ${ready.length} spin${ready.length === 1 ? '' : 's'} to give for ${mdy(day).slice(0, 5)}` : earned.length ? `Every spin earned on ${mdy(day).slice(0, 5)} is done ✓` : ''}</p>}
           {err && <p className="hgx-msg">{err}</p>}
+          <div className="wb-test" title="Try the spin: a random prize, nothing saved, no one gets a prize"><span className="hgx-dim">🧪 Test mode:</span>
+            <button type="button" className="hgx-btn" onClick={() => tryIt('wheel')}>Test the wheel</button>
+            <button type="button" className="hgx-btn" onClick={() => tryIt('slots')}>Test the slots</button></div>
           <p className="bw-ready"><b>{earned.length ? `${earned.length} ${live ? 'ON TRACK FOR' : 'EARNED'} A SPIN` : live ? 'NO ONE YET TODAY' : 'NO SPINS EARNED'}</b>
             <span>{newRule
               ? (live ? `Today, ${mdy(today)}: ${CALLS_NEED} calls and ${money0(PREM_NEED)} in premium spins tomorrow (unless locked by a missed life app week). You can spin for anyone now.` : `${mdy(day)}: ${CALLS_NEED} calls and ${money0(PREM_NEED)} in premium that day. 🎁 Spin anyway for anyone you think deserves it.`)
@@ -298,6 +269,7 @@ export function WheelBoard() {
         </div>
       </div>
       {show && <WheelShow who={show.name} prize={show.prize} onClose={() => { setShow(null); setTick((n) => n + 1) }} />}
+      {test && <WheelShow key={test.n} who="You" prize={test.prize} kind={test.kind} test onClose={() => setTest(null)} />}
       {day >= RULE_FROM && <LifeAppWeek day={day} today={today} producers={producers} apps={apps} onChange={() => setTick((n) => n + 1)} />}
       <PrizesToPay spins={spins} onChange={() => setTick((n) => n + 1)} />
     </section>
