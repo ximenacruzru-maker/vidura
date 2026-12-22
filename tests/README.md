@@ -25,6 +25,10 @@ and fails on any difference in text, bar lengths or gauges:
 changes made by the app and by the original screens' frame are both saved, that sign-out leaves only the theme on the
 browser, that signing in again brings everything back, and that a Claude API key never stays in the browser.
 
+## Critical Alerts rules (runs on every pull request)
+`npm run test:unit` checks which AgencyZoom Service Center tickets count as critical alerts, which outcomes count as
+confirmed (a result, not a voicemail), due dates, and the "since the last huddle" window.
+
 ## Data isolation (run in the database after any schema change)
 `select * from public.isolation_audit();` lists any table or policy that could let one agency see another's rows.
 An empty result is a pass.

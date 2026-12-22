@@ -20,6 +20,7 @@ import { Donut, HBars, SERIES } from '../../components/BoardCharts'
 import { effectiveGoals, samePerson } from '../../lib/goals'
 import GoalRace from '../../components/GoalRace'
 import HuddleVideo from '../../components/HuddleVideo'
+import CriticalAlerts from '../../components/CriticalAlerts'
 
 /** Daily Huddle Report: one page with the previous workday's performance for the 10:00 huddle — what was written and
  *  quoted, phone activity from Ricochet, by producer, the policies and quotes themselves, SDR transfers and client
@@ -211,6 +212,8 @@ function Huddle({ D }: { D: PerfData }) {
         <div className="ts-k hd-mix b"><span>Brokered premium · {mixWhen}</span><b>{money0(mix.p - mix.f)}</b><em>{mix.n - mix.fn} polic{mix.n - mix.fn === 1 ? 'y' : 'ies'}{mix.p ? ` · ${Math.round(((mix.p - mix.f) / mix.p) * 100)}% of written` : ''} · {money0(written - farmersDay)} {when}</em></div>
         <div className="ts-k"><span>Folio to date</span><b>{ftd ? money0(ftd.p) : '—'}</b><em>{ftd ? <>{ftd.n} policies{goalPrem ? ` · ${Math.round((ftd.p / goalPrem) * 100)}% of goal` : ''}</> : 'no folio on file'}</em>{ftd ? split(ftd.f, ftd.p) : null}</div>
       </div>
+
+      <CriticalAlerts />
 
       <div className="hd-grid">
         <section className="hd-col1">

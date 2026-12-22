@@ -10,6 +10,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "test:unit": "node --test tests/unit/service-tickets.mjs",
     "test:layout": "node tests/e2e/layout.mjs",
     "test:parity": "node tests/e2e/parity-sales.mjs && node tests/e2e/parity-reports.mjs",
     "test:sync": "node tests/e2e/device-sync.mjs"
