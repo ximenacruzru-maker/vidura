@@ -14,6 +14,21 @@ if (!DB.az_policies?.length) DB.az_policies = (DB.daily_sales || []).filter((r) 
   const row = (id, day, premium) => ({ agency_id: r.agency_id, policy_id: id, customer_id: String(r.customer_id || i), sold_date: day, premium, producer: r.producer || 'Unassigned', status: i % 17 === 0 ? 0 : 1, customer_name: r.client_name || null, policy_number: 'PN-' + id, carrier: r.carrier || null, policy_type: r.policy_type || null })
   return [row('p' + i, r.sale_date, Number(r.premium) || 0), ...(i % 5 === 0 ? [] : [row('q' + i, prior.endsWith('02-29') ? prior.slice(0, 8) + '28' : prior, Math.round((Number(r.premium) || 0) * 0.86))])]
 })
+// AgencyZoom Service Center tickets for Critical Alerts (made up): overdue, due soon, closed with and without a confirmed outcome
+if (!DB.az_service_tickets?.length) {
+  const at = (d) => new Date(Date.now() + d * 864e5).toISOString(), day = (d) => at(d).slice(0, 10)
+  const t = (i, client, subject, alert, status, due, opened, o = {}) => ({ agency_id: DB.agencies[0].id, ticket_id: 't' + i, client, subject, description: null, az_category: null, alert_category: alert, pipeline: null, stage: null, status, owner: 'Casey Demo', owner_active: true, due_date: due == null ? null : day(due), amount_due: null, opened_at: at(opened), resolved_at: null, resolution: null, outcome: null, outcome_confirmed: false, next_step: null, ...o })
+  DB.az_service_tickets = [
+    t(1, 'Harbor Point Bakery', 'Commercial package PN-10442', 'NonPay Pending Cancel', 'In Progress', -2, -9, { amount_due: 418.2, next_step: 'Owner calls back at 2 PM with a new card', outcome: 'left voicemail' }),
+    t(2, 'Maria Example', 'Home PN-20871', 'Missing Documents', 'In Progress', 3, -5, { outcome: 'Signed application received', outcome_confirmed: true, next_step: 'Send it to the carrier' }),
+    t(3, 'Dale Sample', 'Auto PN-33190', 'Underwriting', 'New', 6, -1, { owner: null }),
+    t(4, 'Lee Placeholder', 'Landlord PN-40023', 'Retention/Non-Renewal', 'New', 21, -30, { owner: 'Former Person', owner_active: false, description: 'Carrier is leaving the state. Remarket before the renewal date.' }),
+    t(5, 'Sam Testcase', 'Auto PN-51877', 'Invalid Payment', 'Resolved', 0, -4, { resolved_at: at(-0.01), resolution: 'Completed', outcome: 'Payment collected by phone', outcome_confirmed: true }),
+    t(6, 'Pat Fixture', 'Home PN-60412', 'Missing Documents', 'Resolved', -1, -40, { resolved_at: at(-0.02), resolution: 'Shot Clock Expired' }),
+    t(7, 'Jo Mockup', 'Renewal', null, 'In Progress', null, -12),
+  ]
+  DB.sync_log = [...(DB.sync_log || []), { agency_id: DB.agencies[0].id, source: 'agencyzoom-tickets', status: 'success', started_at: at(-0.01), finished_at: at(-0.01), details: {} }]
+}
 export const store = () => DB.app_store
 export const demoAgency = () => DB.agencies[0]
 const USER = { id: 'a62b5895-e9fa-4d54-902c-4a89cf0b3f5d', aud: 'authenticated', role: 'authenticated', email: 'demo@vidura.app', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-09-25T00:00:00Z' }
