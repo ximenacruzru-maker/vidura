@@ -52,15 +52,15 @@ export async function loadCriticalAlerts() {
   const [open, done, other, last, ok] = await Promise.all([
     table().select(COLS).not('alert_category', 'is', null).neq('status', 'Resolved').order('due_date', { ascending: true, nullsFirst: false }).limit(1000),
     table().select(COLS).not('alert_category', 'is', null).eq('status', 'Resolved').gte('resolved_at', cut).order('resolved_at', { ascending: false }).limit(500),
-    table().select('ticket_id').is('alert_category', null).neq('status', 'Resolved').limit(1000),
+    table().select(COLS).is('alert_category', null).neq('status', 'Resolved').order('due_date', { ascending: true, nullsFirst: false }).limit(1000),
     supabase.from('sync_log').select('finished_at, status, details').eq('source', 'agencyzoom-tickets').not('finished_at', 'is', null).order('finished_at', { ascending: false }).limit(1),
     supabase.from('sync_log').select('finished_at').eq('source', 'agencyzoom-tickets').in('status', ['success', 'partial']).order('finished_at', { ascending: false }).limit(1),
   ])
-  const bad = open.error || done.error
+  const bad = open.error || done.error || other.error
   if (bad) throw bad
   const l = last.data?.[0] as { status: string; details: { fatal?: string } | null } | undefined
   return {
-    alerts: [...(open.data || []), ...(done.data || [])] as ServiceTicket[], other: other.data?.length || 0,
+    alerts: [...(open.data || []), ...(done.data || [])] as ServiceTicket[], other: (other.data || []) as ServiceTicket[],
     syncedAt: ((ok.data?.[0] as { finished_at: string } | undefined)?.finished_at) || null,
     syncError: l?.status === 'error' ? l.details?.fatal || 'The last AgencyZoom read failed' : null,
   }

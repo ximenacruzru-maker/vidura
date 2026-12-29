@@ -48,7 +48,7 @@ const BY_PIPELINE = [["NonPay Pending Cancel", /^late payments?$/i], ["Missing D
 const ROUTINE = /renewal|policy change|^requested to|claim|coi|driver|insured|coverage change|question|remarket|client cancel/i;
 
 /** which critical alert a ticket is, or null for everyday service work */
-export function alertOf({ subject, category, pipeline, stage }) {
+export function alertOf({ subject, category, pipeline, stage, priority, description }) {
   const exact = ALERTS.find((a) => squash(a) === squash(category));
   if (exact) return exact;
   if (/^late payments?$/i.test(pipeline || "") && /cancell?ed|reinstate/i.test(stage || "")) return "Expired/Cancelled";
@@ -56,7 +56,9 @@ export function alertOf({ subject, category, pipeline, stage }) {
   const found = hit(STRONG, s) || hit(BY_CATEGORY, category) || hit(BY_PIPELINE, pipeline);
   if (found) return found;
   if (!ROUTINE.test(category || "") && /\b(expired|cancell?ed|lapsed?)\b|reinstat/i.test(s)) return "Expired/Cancelled";
-  return /critical alert|\bapex\b/i.test(s) ? "Other Critical Alert" : null;
+  // the team files some alerts under everyday categories (General, COI) and marks them Urgent, or says so in the description.
+  // A bare "APEX" only counts in the subject: descriptions mention it for routine work ("verify in APEX").
+  return /critical alert|\bapex\b/i.test(s) || /critical alert/i.test(description || "") || /^urgent\b/i.test(priority || "") ? "Other Critical Alert" : null;
 }
 
 // An outcome is a result ("payment collected", "carrier approved"), not an attempt ("left voicemail") or a hope ("will pay Friday").
@@ -83,7 +85,8 @@ export function ticketRow(t, look) {
   const category = clean(t.categoryName) || look.categories.get(String(t.categoryId)) || null;
   const known = look.stages.get(String(t.workflowStageId));
   const pipeline = clean(t.workflowName) || known?.pipeline || null, stage = clean(t.workflowStageName) || known?.name || null;
-  const subject = clean(t.subject, 300);
+  const subject = clean(t.subject, 300), description = clean(t.serviceDesc);
+  const priority = clean(t.priorityName) || look.priorities.get(String(t.priorityId)) || null;
   const resolution = look.resolutions.get(String(t.resolutionId)) || null;
   const text = field(t, /^(confirmed |latest )?outcome$/i) || clean(t.resolutionDesc);
   const { outcome, confirmed } = outcomeOf({ closed, resolution, text });
@@ -92,10 +95,10 @@ export function ticketRow(t, look) {
   return {
     ticket_id: String(t.id), customer_id: t.householdId == null ? null : String(t.householdId),
     client: clean(t.name) || clean([t.householdFirstname, t.householdLastname].filter(Boolean).join(" ")) || "(no name)",
-    subject, description: clean(t.serviceDesc), az_category: category, alert_category: alertOf({ subject, category, pipeline, stage }),
+    subject, description, az_category: category, alert_category: alertOf({ subject, category, pipeline, stage, priority, description }),
     pipeline, stage, status: closed ? "Resolved" : (known?.first || /^new\b/i.test(stage || "")) ? "New" : "In Progress",
     owner: clean([t.csrFirstname, t.csrLastname].filter(Boolean).join(" ")) || emp?.name || null, owner_active: emp ? emp.active : null,
-    priority: clean(t.priorityName) || look.priorities.get(String(t.priorityId)) || null,
+    priority,
     due_date: isoDay(t.dueDate), amount_due: amount > 0 ? amount : null, opened_at: stamp(t.createDate), resolved_at: closed ? stamp(t.completeDate) : null,
     resolution, outcome, outcome_confirmed: confirmed, next_step: field(t, /^next step(s)?( note)?$/i), modified_at: stamp(t.modifyDate),
   };

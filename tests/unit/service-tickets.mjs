@@ -22,6 +22,24 @@ test('category', () => {
   ]) assert.equal(alertOf({ category, subject, pipeline, stage }), want, `${category} / ${subject}`)
 })
 
+// Dec 24, 2026: urgent work filed under everyday categories never reached the board. Clients here are made up.
+test('urgent tickets are alerts whatever category they were filed under', () => {
+  const pipeline = 'Service Pipeline', stage = 'In Progress'
+  const of = (o) => alertOf({ pipeline, stage, ...o })
+  assert.equal(of({ category: 'General', subject: 'Bind vacant policy eff. 12/25', priority: 'Urgent', description: '50% minimum earned premium' }), 'Other Critical Alert')
+  assert.equal(of({ category: 'Service: COI', subject: "File workers' comp cert (license blocked)", priority: 'Urgent' }), 'Other Critical Alert')
+  assert.equal(of({ category: 'General', subject: 'Fix effective date', priority: 'Urgent Agency Mistake' }), 'Other Critical Alert')
+  assert.equal(of({ category: 'General', subject: 'Agent action needed', priority: 'High', description: 'APEX critical alert: agent action needed' }), 'Other Critical Alert')
+  // urgent never hides the real category
+  assert.equal(of({ category: 'Service: Carrier Request', subject: 'Missing Documents - Home', priority: 'Urgent' }), 'Missing Documents')
+  // everyday work stays out, even when its notes mention APEX
+  assert.equal(of({ category: 'Personal Renewal', subject: 'Umbrella renewal review', priority: 'Medium', description: 'Verify in APEX that it is scheduled' }), null)
+  assert.equal(of({ category: 'Personal Policy Change', subject: 'Trust name change', priority: 'Medium' }), null)
+  // and the whole way through, from AgencyZoom's ids
+  const look = { categories: new Map([['1', 'General']]), resolutions: new Map(), priorities: new Map([['41897', 'Urgent']]), employees: new Map(), stages: new Map() }
+  assert.equal(ticketRow({ id: 1, status: 1, name: 'Test Client', categoryId: 1, priorityId: 41897, subject: 'Bind policy', workflowName: pipeline }, look).alert_category, 'Other Critical Alert')
+})
+
 test('confirmed outcomes are results, not attempts', () => {
   const closed = (text, resolution = 'Completed') => outcomeOf({ closed: true, resolution, text }).confirmed
   for (const ok of ['pmt made with visa over the phone', 'carrier approved 04/16 - non renewal was removed', 'Left voicemail, then payment collected', 'Signed form received', 'Client moved to another agency']) assert.equal(closed(ok), true, ok)

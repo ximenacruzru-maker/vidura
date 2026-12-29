@@ -3920,6 +3920,8 @@ body.tv .ts-fit.tv-p2 .ts-grid { grid-template-columns: repeat(min(var(--ts-n, 4
 .ca-cats button.zero { color: rgba(255, 255, 255, .65); border-color: rgba(255, 255, 255, .16); }
 .ca-cats button.on { background: #fff; color: #0d1c45; border-color: #fff; }
 .ca-cats button.on small { color: #b3202c; }
+.ca-other summary { cursor: pointer; padding: 4px 0; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .8); }
+.ca-other[open] summary { margin-bottom: 6px; }
 .ca-tbl { max-height: 460px; overflow: auto; }
 .ca-tbl .hd-tbl { min-width: 760px; }
 .ca-r-over td:first-child { box-shadow: inset 4px 0 #ff6b75; }
