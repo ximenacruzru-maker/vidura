@@ -3930,3 +3930,37 @@ body.tv .ts-fit.tv-p2 .ts-grid { grid-template-columns: repeat(min(var(--ts-n, 4
 .ca-note { min-width: 240px; overflow-wrap: anywhere; }
 .hd-pill.ca-new { background: #8fb4ff; color: #0b2160; }
 @media (max-width: 860px) { .hd .ca-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Producer folio goals (FolioGoals.tsx): the Daily Huddle and each producer's Space */
+.fg-own { margin-bottom: 16px; }
+.fg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: clamp(10px, 1vw, 18px); }
+.fg-own .fg-grid { grid-template-columns: minmax(0, 1fr); }
+.fg-card { --fg: #7dffb5; min-width: 0; padding: clamp(12px, 1vw, 20px); border-radius: 14px; background: rgba(0, 0, 0, .2); border: 1px solid rgba(255, 255, 255, .16); border-top: 4px solid var(--fg); color: #fff; }
+.fg-card.warn { --fg: #ffd76a; } .fg-card.bad { --fg: #ff9aa0; }
+.fg-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; font-size: clamp(15px, 1.1vw, 22px); }
+.fg-pill { padding: 3px 10px; border-radius: 999px; font-size: clamp(11.5px, .78vw, 15px); font-weight: 800; color: #10231a; background: var(--fg); }
+.fg-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 8px; font-size: clamp(13px, .9vw, 18px); color: rgba(255, 255, 255, .85); }
+.fg-main strong { font-size: clamp(28px, 2.2vw, 46px); font-weight: 900; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
+.fg-main b { color: #fff; }
+.fg-bar { position: relative; height: 10px; margin: 8px 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
+.fg-bar i { display: block; height: 100%; border-radius: inherit; background: var(--fg); }
+.fg-bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #fff; }
+.fg-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.fg-nums dt { font-size: clamp(11px, .74vw, 14px); font-weight: 700; color: rgba(255, 255, 255, .72); }
+.fg-nums dd { margin: 2px 0 0; font-size: clamp(15px, 1.1vw, 22px); font-weight: 800; font-variant-numeric: tabular-nums; }
+.fg-nums small { font-size: .75em; white-space: nowrap; }
+.fg .fg-good { color: #7dffb5; } .fg .fg-warn { color: #ffd76a; } .fg .fg-bad { color: #ff9aa0; }
+.fg-chart { display: flex; align-items: stretch; gap: 2px; height: 90px; border-bottom: 1px solid rgba(255, 255, 255, .3); }
+.fg-col { position: relative; flex: 1 1 0; min-width: 0; }
+.fg-col i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px 3px 0 0; background: #7dffb5; }
+.fg-col.warn i { background: #ffd76a; } .fg-col.bad i { background: #ff9aa0; }
+.fg-col u { position: absolute; left: 0; right: 0; height: 2px; background: #fff; }
+.fg-col.future u { opacity: .4; }
+.fg-col.today { background: rgba(255, 255, 255, .14); }
+.fg-axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: clamp(11px, .72vw, 14px); color: rgba(255, 255, 255, .72); }
+.fg-axis i, .fg-axis u { display: inline-block; vertical-align: middle; width: 10px; height: 10px; margin: 0 2px 0 6px; border-radius: 2px; background: var(--fg); }
+.fg-axis u { height: 2px; background: #fff; }
+.fg-days { margin-top: 10px; } .fg-days summary { cursor: pointer; font-size: clamp(12.5px, .85vw, 16px); font-weight: 700; }
+.fg-foot { margin: 10px 0 0; font-size: clamp(11.5px, .76vw, 14px); color: rgba(255, 255, 255, .7); } .fg-foot a { color: #fff; font-weight: 700; }
+.pg-dates { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; margin-bottom: 14px; } .pg-dates label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; } .pg-dates p { margin: 0; }
+.pg-goal { width: 130px; } .pg-on { display: inline-flex; align-items: center; gap: 8px; } .pg-save { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0 8px; }

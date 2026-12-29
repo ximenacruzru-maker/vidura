@@ -26,7 +26,7 @@ changes made by the app and by the original screens' frame are both saved, that 
 browser, that signing in again brings everything back, and that a Claude API key never stays in the browser.
 
 ## Critical Alerts rules (runs on every pull request)
-`npm run test:unit` checks which AgencyZoom Service Center tickets count as critical alerts, which outcomes count as
+`npm run test:unit` also checks the producer folio goals (selling days, pace, daily need, who's off the live boards), and which AgencyZoom Service Center tickets count as critical alerts, which outcomes count as
 confirmed (a result, not a voicemail), due dates, and the "since the last huddle" window.
 
 ## Data isolation (run in the database after any schema change)

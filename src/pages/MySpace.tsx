@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth'
+import FolioGoals from '../components/FolioGoals'
 import LifePromoBanner from '../components/LifePromoBanner'
 import { MyCallList } from './CallLists'
 import BonusWheel, { WheelBoard } from '../components/BonusWheel'
@@ -123,6 +124,7 @@ export default function MySpace() {
   return (
     <>
       {/* everyone but the owner: the Hunter Goal Scoreboard */}
+      <FolioGoals mine={me?.producer_name || me?.display_name || ''} />
       {<>{incentiveDay(today) ? <GoalHero name={me?.producer_name || me?.display_name || ''} /> : <LifePromoBanner />}{head}<MyGoals name={me?.producer_name || me?.display_name || ''} commission={earnsCommission} pipeline={questPipe} /><BonusWheel name={me?.producer_name || me?.display_name || ''} /><DreamBoard name={me?.producer_name || me?.display_name || ''} /><AgencyGoals /></>}
       {listOnRetention ? <p className="sub" style={{ margin: '0 0 12px' }}>Your 30/60/90 renewal calls are on <Link to="/retention">Retention ›</Link></p> : <MyCallList name={me?.producer_name || me?.display_name || ''} />}
       {retentionRole ? <RetentionTiles name={me?.producer_name || me?.display_name || ''} /> : <>

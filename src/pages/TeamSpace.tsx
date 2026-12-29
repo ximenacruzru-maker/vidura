@@ -19,7 +19,8 @@ import { pace } from '../lib/pace'
 import { supabase } from '../lib/supabase'
 import { loadTeamToday, teamPeople, tidyName, type TeamPerson } from '../lib/teamToday'
 import { bestCalls, callAgent, UNANSWERED } from '../lib/ricochet'
-import { archive, useFormerStaff } from '../lib/formerStaff'
+import { ARCHIVED } from '../lib/formerStaff'
+import { useOffBoard } from '../lib/producers'
 import { HOLIDAY_LOGO, holidayLogoOn } from '../lib/holidayLogo'
 import { HBars, SERIES } from '../components/BoardCharts'
 import { BoardBoost } from '../components/BoardToday'
@@ -125,7 +126,9 @@ export function TeamBoard() {
   // TV mode: a smart TV's bookmark of #/team?tv=1 opens straight onto it, and the whole board is fitted to the screen
   const [tv, setTv] = useTvMode(new URLSearchParams(useLocation().search).has('tv'))
   const { data, error } = useAsync(() => loadBoard(day), [day, tick])
-  const former = useFormerStaff()
+  const board0 = useOffBoard(day)
+  /** anyone who's left or is out of active production shows as Archived */
+  const callName = (a: string | null) => { const n = callAgent(a); return board0?.gone(n) ? ARCHIVED : n }
   const [showMissed, setShowMissed] = useState(false)
   const boardRef = useRef<HTMLDivElement>(null)
   // on the TV the board is two screens that take turns every 20 seconds (the day's numbers, then what everyone is up
@@ -202,14 +205,14 @@ export function TeamBoard() {
   const row = (name: string) => { const t = tally.get(name) || { name, out: 0, inb: 0, talk: 0, n: 0 }; tally.set(name, t); return t }
   data.calls.forEach((c) => {
     // someone who's left counts under Archived
-    const t = row(owner(c.agent)?.name || archive(callAgent(c.agent), former)), len = c.talk_sec ?? c.duration_sec
+    const t = row(owner(c.agent)?.name || callName(c.agent)), len = c.talk_sec ?? c.duration_sec
     if (c.direction === 'inbound') t.inb++; else t.out++
     if (len != null) { t.talk += Number(len); t.n++ }
   })
   // talk time, once Ricochet gives each call's length
   const timed = data.calls.some((c) => c.talk_sec != null || c.duration_sec != null)
   const talkAll = talkOf(data.calls)
-  const live = isToday ? data.agents.filter((a) => a.active) : []
+  const live = isToday ? data.agents.filter((a) => a.active && !board0?.off(a.name)) : []
   live.forEach((a) => { const n = owner(a.name)?.name || a.name; if (phone(a) || tally.has(n)) row(n).agent = a })
   const board = [...tally.values()].sort((a, b) => b.out + b.inb - (a.out + a.inb) || a.name.localeCompare(b.name))
   const top = Math.max(1, ...board.map((t) => t.out + t.inb))
@@ -303,9 +306,9 @@ export function TeamBoard() {
       </div>
 
       {/* the missed calls, opened from the Calls tile: who called, the number, when */}
-      {showMissed && <MissedCalls calls={missed} callbacks={callbacks} nameOf={(a) => owner(a)?.name || archive(callAgent(a), former)} when={when} onClose={() => setShowMissed(false)} />}
+      {showMissed && <MissedCalls calls={missed} callbacks={callbacks} nameOf={(a) => owner(a)?.name || callName(a)} when={when} onClose={() => setShowMissed(false)} />}
       {/* who each person dialed: the client, the number, the time and the length (not on the TV screen) */}
-      {!tv && <DialList calls={data.calls} nameOf={(a) => owner(a)?.name || archive(callAgent(a), former)} when={when} />}
+      {!tv && <DialList calls={data.calls} nameOf={(a) => owner(a)?.name || callName(a)} when={when} />}
       <div className="ts-low">
         <section className="ts-people" aria-label="What everyone is up to">
           <p className="ts-h">What everyone {isToday ? 'is up to' : 'did'} <span>{inToday.length} in{out.length ? ` · ${out.map((p) => p.name.split(' ')[0]).join(' & ')} out` : ''}</span></p>
