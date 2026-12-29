@@ -3942,6 +3942,7 @@ body.tv .ts-fit.tv-p2 .ts-grid { grid-template-columns: repeat(min(var(--ts-n, 4
 .fg-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 8px; font-size: clamp(13px, .9vw, 18px); color: rgba(255, 255, 255, .85); }
 .fg-main strong { font-size: clamp(28px, 2.2vw, 46px); font-weight: 900; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
 .fg-main b { color: #fff; }
+.fg-when { margin: 4px 0 0; font-size: clamp(11.5px, .78vw, 15px); font-weight: 700; color: rgba(255, 255, 255, .72); }
 .fg-bar { position: relative; height: 10px; margin: 8px 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
 .fg-bar i { display: block; height: 100%; border-radius: inherit; background: var(--fg); }
 .fg-bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #fff; }

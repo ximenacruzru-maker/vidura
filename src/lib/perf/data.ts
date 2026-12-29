@@ -193,7 +193,7 @@ function applyLiveFolios(D: PerfData, folioRows: Json[], sales: Json[], quotes: 
     const dbf = folioRows.find((f) => String(f.folio_key) === k)!
     const next = keys[i + 1]
     const inProgress = !!dbf.in_progress
-    const end = next ? isoAddDays(next, -1) : isoAddDays(k, 29)
+    const end = next ? isoAddDays(next, -1) : dbf.end_date ? String(dbf.end_date) : isoAddDays(k, 29)
     let f = D.WB_DATA.folio[k]
     if (!f) f = D.WB_DATA.folio[k] = { label: '', start: k, end, inProgress, official: { pcPremium: 0, pcPolicies: 0, pcItems: 0, pcSales: 0, lhAppts: 0, lhPolicies: 0, lhPremium: 0 }, sampleTotal: 0, byProducer: {}, sales: [] }
     f.start = k; f.end = end; f.inProgress = inProgress

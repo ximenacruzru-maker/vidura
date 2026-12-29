@@ -6,12 +6,13 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { isAdmin } from '../lib/data'
 import { folioTrack, type Track } from '../lib/folioPace'
-import { mdy, money0, todayPacific } from '../lib/format'
+import { mdy, money0, shortDate, todayPacific } from '../lib/format'
 import { folioGoals, isProducer } from '../lib/producers'
 import { useAsync } from '../lib/useAsync'
 import { useSyncStamp } from '../lib/syncEvents'
 
 const md = (iso: string) => mdy(iso).slice(0, 5)
+const folioDates = (w: { start: string; end: string }) => `Folio ${shortDate(w.start, true)} – ${shortDate(w.end, true)}`
 const signed = (n: number) => (n < 0 ? '−' : '+') + money0(Math.abs(n))
 const WORD = { good: 'On pace', warn: 'Slightly behind', bad: 'Behind pace' }
 
@@ -29,30 +30,31 @@ export default function FolioGoals({ mine }: { mine?: string }) {
   const t0 = rows[0]?.t
   const body = (
     <section className="ts-feed fg" aria-label={own ? 'My folio goal' : 'Producer folio goals'}>
-      <p className="ts-h">🎯 {own ? 'My folio goal' : 'Producer folio goals'} <span>{w ? `Folio ${md(w.start)} – ${md(w.end)}` : ''}{t0 ? ` · selling day ${t0.dayNo} of ${t0.days} · ${t0.left} left, counting today` : ''}</span></p>
+      <p className="ts-h">🎯 {own ? 'My folio goal' : 'Producer folio goals'} <span>{w ? folioDates(w) : ''}{t0 ? ` · selling day ${t0.dayNo} of ${t0.days} · ${t0.left} left, counting today` : ''}</span></p>
       {error && !data ? <p className="ts-none">The folio goals couldn’t load. They’ll try again in a minute.</p> : !data ? <p className="ts-none">Loading folio goals…</p>
         : !rows.length ? <p className="ts-none">{w ? 'No producer has a folio goal yet.' : 'No folio covers today.'}</p>
-        : <div className="fg-grid">{rows.map((r) => <Card key={r.name} name={r.name} t={r.t} today={today} />)}</div>}
-      <p className="fg-foot">Written premium from AgencyZoom by sold date. An even pace over the selling days (Monday–Friday, less Christmas and New Year’s Day){!own && isAdmin(me?.role) ? <> · <Link to="/settings?tab=goals">Edit goals ›</Link></> : null}</p>
+        : <div className="fg-grid">{rows.map((r) => <Card key={r.name} name={r.name} t={r.t} today={today} folio={w ? folioDates(w) : ''} />)}</div>}
+      <p className="fg-foot">Written premium from AgencyZoom by sold date. Pace is even over the folio’s selling days (Monday–Friday, less Christmas and New Year’s Day){!own && isAdmin(me?.role) ? <> · <Link to="/settings?tab=goals">Edit goals ›</Link></> : null}</p>
     </section>
   )
   return own ? <div className="ts fg-own">{body}</div> : body
 }
 
-function Card({ name, t, today }: { name: string; t: Track; today: string }) {
+function Card({ name, t, today, folio }: { name: string; t: Track; today: string; folio: string }) {
   const done = t.actual >= t.goal
   // the chart's top: the goal, or their total once past it
   const top = Math.max(t.goal, t.actual)
   return (
     <article className={'fg-card ' + t.status}>
       <div className="fg-top"><b>{name}</b><span className={'fg-pill ' + t.status}>{done ? '★ Goal reached' : t.status === 'good' ? '▲ ' + (t.diff > 0.5 ? 'Ahead of pace' : WORD.good) : '▼ ' + WORD[t.status]}</span></div>
-      <div className="fg-main"><strong>{money0(t.actual)}</strong><span>of {money0(t.goal)} · <b>{Math.round(t.attained)}%</b> attained</span></div>
+      <div className="fg-main"><strong>{money0(t.actual)}</strong><span>of {money0(t.goal)} folio goal · <b>{Math.round(t.attained)}%</b> attained</span></div>
+      <p className="fg-when">{folio} · day {t.dayNo} of {t.days}</p>
       <div className="fg-bar" role="img" aria-label={`${Math.round(t.attained)}% of the goal; an even pace is ${Math.round((t.expected / t.goal) * 100)}%`}>
         <i style={{ width: Math.min(100, t.attained) + '%' }} /><u style={{ left: Math.min(100, (t.expected / t.goal) * 100) + '%' }} /></div>
       <dl className="fg-nums">
-        <div><dt>Expected by today</dt><dd>{money0(t.expected)}</dd></div>
+        <div><dt>Folio pace by today</dt><dd>{money0(t.expected)}</dd></div>
         <div><dt>{t.diff >= 0 ? 'Ahead' : 'Behind'}</dt><dd className={'fg-' + t.status}>{signed(t.diff)} <small>{t.diffPct < 0 ? '−' : '+'}{Math.abs(Math.round(t.diffPct))}%</small></dd></div>
-        <div><dt>Needed per day</dt><dd>{t.perDay == null ? '—' : done ? '$0' : money0(Math.ceil(t.perDay))}</dd></div>
+        <div><dt>Needed per folio day left</dt><dd>{t.perDay == null ? '—' : done ? '$0' : money0(Math.ceil(t.perDay))}</dd></div>
       </dl>
       <div className="fg-chart" role="img" aria-label={`Running total by day against the even pace; now ${money0(t.actual)}, expected ${money0(t.expected)}`}>
         {t.series.map((d) => (

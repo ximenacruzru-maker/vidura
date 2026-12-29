@@ -26,7 +26,7 @@ import CriticalAlerts from '../../components/CriticalAlerts'
 
 /** Daily Huddle Report: one page with the previous workday's performance for the 10:00 huddle — what was written and
  *  quoted, phone activity from Ricochet, by producer, the policies and quotes themselves, SDR transfers and client
- *  success — with the month and folio so far, laid out like Team Space. Any earlier day can be picked. Written business is the AgencyZoom sales ledger by sold date; quotes
+ *  success — with the folio so far, laid out like Team Space. Any earlier day can be picked. Written business is the AgencyZoom sales ledger by sold date; quotes
  *  are AgencyZoom quoted leads by quote day. */
 
 type Json = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -78,17 +78,17 @@ function Huddle({ D }: { D: PerfData }) {
   const quoted = quotes.reduce((s, r) => s + (Number(r.quotedPremium) || 0), 0)
   const customers = new Set(sales.map((r) => r.customerId || r.name)).size
 
-  // the month and folio through the day
+  // the folio through the day
   const sumDays = (from: string, to: string) => Object.entries(daily).filter(([d]) => d >= from && d <= to).reduce((a, [, v]) => ({ p: a.p + (Number(v.total) || 0), n: a.n + (v.sales || []).length,
     f: a.f + (v.sales || []).filter(isFarmers).reduce((t: number, x: Json) => t + (Number(x.premium) || 0), 0), fn: a.fn + (v.sales || []).filter(isFarmers).length }), { p: 0, n: 0, f: 0, fn: 0 })
-  const monthFrom = to.slice(0, 7) + '-01'
   const folio = Object.values(D.WB_DATA.folio || {}).find((f: Json) => f.start <= to && f.end >= to) as Json | undefined
   const ftd = folio ? sumDays(folio.start, to) : null
-  // Farmers and brokered premium: the folio to date (the month to date when no folio covers the day)
-  const mix = ftd || sumDays(monthFrom, to), mixWhen = folio ? 'folio to date' : 'month to date'
+  // Farmers and brokered premium: the folio to date (just the days shown when no folio covers them)
+  const folioName = folio ? `folio ${mdy(folio.start).slice(0, 5)} – ${mdy(folio.end).slice(0, 5)}` : 'no folio on file'
+  const mix = ftd || sumDays(from, to), mixWhen = folio ? folioName : when
 
-  // by producer: the day's quotes and sales, and the folio to date (the month to date when no folio covers the day)
-  const ftdFrom = folio ? folio.start : monthFrom
+  // by producer: the day's quotes and sales, and the folio to date (just the days shown when no folio covers them)
+  const ftdFrom = folio ? folio.start : from
   const producers = useMemo(() => {
     const p: Record<string, { q: number; qp: number; n: number; prem: number; farm: number; ftd: number }> = {}
     const row = (k: string) => (p[k || 'Unassigned'] = p[k || 'Unassigned'] || { q: 0, qp: 0, n: 0, prem: 0, farm: 0, ftd: 0 })
@@ -98,10 +98,10 @@ function Huddle({ D }: { D: PerfData }) {
     return Object.entries(p).sort((a, b) => b[1].prem - a[1].prem || b[1].ftd - a[1].ftd)
   }, [quotes, sales, daily, ftdFrom, to, boardOff]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // the month by day
-  const days = Object.keys(daily).filter((d) => d >= monthFrom && d <= to)
+  // the folio by day
+  const days = Object.keys(daily).filter((d) => d >= ftdFrom && d <= to)
   const byDay: { d: string; p: number }[] = []
-  for (let d = new Date(monthFrom + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1)) {
+  for (let d = new Date(ftdFrom + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1)) {
     const iso = d.toISOString().slice(0, 10), wd = d.getUTCDay()
     if (wd !== 0 && wd !== 6 || days.includes(iso)) byDay.push({ d: iso, p: Number((daily[iso] || {}).total) || 0 })
   }
@@ -124,7 +124,7 @@ function Huddle({ D }: { D: PerfData }) {
   }, [from, to])
   // each person's own goals for the day (or the week's days), set in their Space
   const goals = useAsync(() => effectiveGoals(from, to < today ? to : today).catch(() => []), [from, to])
-  const [tab, setTab] = useState<'policies' | 'quotes' | 'sdr' | 'client' | 'month'>('policies')
+  const [tab, setTab] = useState<'policies' | 'quotes' | 'sdr' | 'client' | 'folio'>('policies')
   const [tv, setTv] = useTvMode()
 
   const agency = agencyName(me)
@@ -158,7 +158,7 @@ function Huddle({ D }: { D: PerfData }) {
     { k: 'quotes' as const, l: `Quotes · ${quotes.length}` },
     { k: 'sdr' as const, l: `SDR transfers · ${transfers.length}` },
     ...(week ? [] : [{ k: 'client' as const, l: 'Client success' }]),
-    { k: 'month' as const, l: 'The month' },
+    { k: 'folio' as const, l: 'The folio by day' },
   ]
 
   // the holiday logo, big beside the title, through Dec 31
@@ -216,7 +216,7 @@ function Huddle({ D }: { D: PerfData }) {
         <div className="ts-k"><span>SDR transfers</span><b>{transfers.length}</b><em>{transfers.filter((t) => t.azQualifies).length} qualified · {transfers.filter((t) => t.bound).length} bound</em></div>
         <div className="ts-k hd-mix f"><span>Farmers premium · {mixWhen}</span><b>{money0(mix.f)}</b><em>{mix.fn} polic{mix.fn === 1 ? 'y' : 'ies'}{mix.p ? ` · ${Math.round((mix.f / mix.p) * 100)}% of written` : ''} · {money0(farmersDay)} {when}</em></div>
         <div className="ts-k hd-mix b"><span>Brokered premium · {mixWhen}</span><b>{money0(mix.p - mix.f)}</b><em>{mix.n - mix.fn} polic{mix.n - mix.fn === 1 ? 'y' : 'ies'}{mix.p ? ` · ${Math.round(((mix.p - mix.f) / mix.p) * 100)}% of written` : ''} · {money0(written - farmersDay)} {when}</em></div>
-        <div className="ts-k"><span>Folio to date</span><b>{ftd ? money0(ftd.p) : '—'}</b><em>{ftd ? <>{ftd.n} policies{goalPrem ? ` · ${Math.round((ftd.p / goalPrem) * 100)}% of goal` : ''}</> : 'no folio on file'}</em>{ftd ? split(ftd.f, ftd.p) : null}</div>
+        <div className="ts-k"><span>Folio to date{folio ? ` · ${short(folio.start)} – ${short(folio.end)}` : ''}</span><b>{ftd ? money0(ftd.p) : '—'}</b><em>{ftd ? <>{ftd.n} policies{goalPrem ? ` · ${Math.round((ftd.p / goalPrem) * 100)}% of goal` : ''}</> : 'no folio on file'}</em>{ftd ? split(ftd.f, ftd.p) : null}</div>
       </div>
 
       {/* where each producer stands today against their folio goal */}
@@ -239,8 +239,8 @@ function Huddle({ D }: { D: PerfData }) {
               : <p className="ts-none">No quotes {week ? whenDate : 'on ' + whenDate}.</p>}
           </div>
           <div className="ts-feed">
-            <p className="ts-h">{folio ? 'Folio to date' : 'Month to date'} by producer <span>{folio ? `${short(folio.start)} – ${short(day)}` : ''}</span></p>
-            <HBars legend={false} keys={[{ k: 't', label: folio ? 'Folio to date' : 'Month to date', color: SERIES.a }]} fmt={money0}
+            <p className="ts-h">Folio to date by producer <span>{folioName}{folio ? ` · through ${short(to)}` : ''}</span></p>
+            <HBars legend={false} keys={[{ k: 't', label: 'Folio to date', color: SERIES.a }]} fmt={money0}
               rows={producers.filter(([, r]) => r.ftd).sort((x, y) => y[1].ftd - x[1].ftd).map(([n, r]) => ({ label: n, parts: { t: r.ftd } }))} />
           </div>
         </section>
@@ -289,8 +289,8 @@ function Huddle({ D }: { D: PerfData }) {
                   <td>{t.status} {t.bound ? <span className="hd-pill k-save">Bound</span> : t.azQualifies ? <span className="hd-pill k-save">Qualified</span> : null}</td></tr>
               ))}</tbody>
             </table></div> : <p className="ts-none">No SDR transfers {week ? whenDate : 'on ' + whenDate}.</p>)}
-            {tab === 'month' && <div className="hd-month">
-            <p className="ts-h">The month by day <span>premium written · % of the daily goal{dayGoal ? ` (${money0(dayGoal)})` : ''}</span></p>
+            {tab === 'folio' && <div className="hd-month">
+            <p className="ts-h">The folio by day <span>{folioName} · premium written · % of the daily goal{dayGoal ? ` (${money0(dayGoal)})` : ''}</span></p>
             <div className="hd-chart">{byDay.map((x) => (
               <button key={x.d} type="button" className={'hd-col' + (x.d >= from && x.d <= to ? ' on' : '') + (dayGoal && x.p >= dayGoal ? ' hit' : '')} onClick={() => go(x.d)} title={`${mdy(x.d)} · ${money0(x.p)}${dayGoal ? ` · ${pctGoal(x.p)}% of goal` : ''}`}>
                 <span className="hd-col-v">{x.p ? '$' + Math.round(x.p / 1000) + 'k' : ''}</span>

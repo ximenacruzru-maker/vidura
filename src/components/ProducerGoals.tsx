@@ -48,7 +48,7 @@ export default function ProducerGoals() {
       <div className="pg-dates">
         <label>Folio starts<input type="date" className="fld" value={w.start} onChange={(e) => { setMsg(''); setDates({ ...w, start: e.target.value }) }} /></label>
         <label>Folio ends<input type="date" className="fld" value={w.end} onChange={(e) => { setMsg(''); setDates({ ...w, end: e.target.value }) }} /></label>
-        <p className="sub">Only the goals use these dates. Commissions and payroll keep the commission folio.</p>
+        <p className="sub">The goals follow the folio on file. Dates changed here apply to the goals only, not to commissions or payroll.</p>
       </div>
       <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Who</th><th>Folio goal ($)</th><th>In active production</th></tr></thead>
         <tbody>{data.people.map((p) => { const d = draft(p); return (
