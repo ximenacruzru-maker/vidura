@@ -67,12 +67,21 @@ export default function CriticalAlerts() {
             {c} <b>{n.open}</b>{n.over ? <small>{n.over} overdue</small> : null}
           </button>) })}
       </div>
-      {rows.length ? <div className="tbl-wrap ca-tbl"><table className="hd-tbl">
-        <thead><tr><th>Client · policy</th><th>Alert · due</th><th>Owner</th><th>Status</th><th>Confirmed outcome · next step</th></tr></thead>
-        <tbody>{rows.map((t) => <Row key={t.ticket_id} t={t} today={today} />)}</tbody>
-      </table></div> : <p className="ts-none">{!data.syncedAt ? 'Nothing has been read from AgencyZoom yet.' : cat ? `No ${cat} alerts open, or resolved in the last ${RESOLVED_DAYS} days.` : `No critical alerts open in AgencyZoom, and none resolved in the last ${RESOLVED_DAYS} days.`}</p>}
-      {data.other > 0 && <p className="hd-foot">{data.other} other open service ticket{data.other === 1 ? '' : 's'} in AgencyZoom (renewals, policy changes, claims) {data.other === 1 ? 'isn’t' : 'aren’t'} counted here.</p>}
+      {rows.length ? <Tickets rows={rows} today={today} /> : <p className="ts-none">{!data.syncedAt ? 'Nothing has been read from AgencyZoom yet.' : cat ? `No ${cat} alerts open, or resolved in the last ${RESOLVED_DAYS} days.` : `No critical alerts open in AgencyZoom, and none resolved in the last ${RESOLVED_DAYS} days.`}</p>}
+      {data.other.length > 0 && <details className="ca-other">
+        <summary>{data.other.length} other open service request{data.other.length === 1 ? '' : 's'} in AgencyZoom, not counted as critical</summary>
+        <Tickets rows={data.other} today={today} />
+      </details>}
     </section>
+  )
+}
+
+function Tickets({ rows, today }: { rows: ServiceTicket[]; today: string }) {
+  return (
+    <div className="tbl-wrap ca-tbl"><table className="hd-tbl">
+      <thead><tr><th>Client · policy</th><th>Alert · due</th><th>Owner</th><th>Status</th><th>Confirmed outcome · next step</th></tr></thead>
+      <tbody>{rows.map((t) => <Row key={t.ticket_id} t={t} today={today} />)}</tbody>
+    </table></div>
   )
 }
 
@@ -81,7 +90,7 @@ function Row({ t, today }: { t: ServiceTicket; today: string }) {
   return (
     <tr className={due === 'over' ? 'ca-r-over' : due === 'soon' ? 'ca-r-soon' : ''}>
       <td className="strong">{t.client}{t.subject ? <div className="muted">{t.subject}</div> : null}</td>
-      <td>{t.alert_category}<div className={due === 'over' ? 'ca-bad' : due === 'soon' ? 'ca-warn' : 'muted'}>
+      <td>{t.alert_category || t.az_category || 'Service request'}<div className={due === 'over' ? 'ca-bad' : due === 'soon' ? 'ca-warn' : 'muted'}>
         {t.due_date ? `${due === 'over' ? 'Overdue · ' : 'Due '}${mdy(t.due_date)}` : 'No due date'}{t.amount_due ? ` · ${money2(t.amount_due)}` : ''}</div></td>
       <td>{t.owner ? first(t.owner) : <span className="ca-warn">Unassigned</span>}{t.owner && t.owner_active === false && !done ? <div className="ca-warn">no longer active</div> : null}</td>
       <td><span className={'hd-pill' + (done ? ' k-save' : t.status === 'New' ? ' ca-new' : '')}>{t.status}</span>
