@@ -1,3 +1,5 @@
+import ProducerGoals from '../components/ProducerGoals'
+import { useSearchParams } from 'react-router-dom'
 import PhoneSetup from '../components/PhoneSetup'
 import { Fragment, useState } from 'react'
 import { useAuth } from '../auth'
@@ -120,7 +122,7 @@ function AddForm({ busy, ownerCanAdd, onSave }: { busy: boolean; ownerCanAdd: bo
         <label>Email (their login)<input className="fld" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
         <label>Role<select className="fld" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role, access: {} })}>
           {ROLES.filter((r) => r !== 'owner' || ownerCanAdd).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></label>
-        <label>Name in AgencyZoom (producers)<input className="fld" placeholder="e.g. Samuel Sweet" value={f.producer_name} onChange={(e) => setF({ ...f, producer_name: e.target.value })} /></label>
+        <label>Name in AgencyZoom (producers)<input className="fld" placeholder="e.g. Cindy Ruiz" value={f.producer_name} onChange={(e) => setF({ ...f, producer_name: e.target.value })} /></label>
         <label>Temporary password<input className="fld" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
       </div>
       <div className="plan-l" style={{ marginTop: 14 }}>What they can open</div>
@@ -175,10 +177,11 @@ export default function Settings() {
   // while an app owner views as someone, Settings is still the owner's own: their look and their password
   const viewing = !!realMe && !!me && realMe.user_id !== me.user_id
   const admin = me?.role === 'owner' || me?.role === 'admin'
-  const [tab, setTab] = useState<'appearance' | 'access' | 'phone' | 'password'>('appearance')
+  const [query] = useSearchParams()
+  const [tab, setTab] = useState<'appearance' | 'access' | 'goals' | 'phone' | 'password'>(admin && query.get('tab') === 'goals' ? 'goals' : 'appearance')
   const [look, setLookState] = useState<Look>(getLook())
   useEffect(() => onLook(setLookState), [])
-  const tabs: [typeof tab, string][] = [['appearance', 'Appearance'], ...(admin ? [['access', 'Team & access'] as [typeof tab, string], ['phone', 'Phone system'] as [typeof tab, string]] : []), ...(viewing ? [] : [['password', 'Password'] as [typeof tab, string]])]
+  const tabs: [typeof tab, string][] = [['appearance', 'Appearance'], ...(admin ? [['access', 'Team & access'] as [typeof tab, string], ['goals', 'Producer goals'] as [typeof tab, string], ['phone', 'Phone system'] as [typeof tab, string]] : []), ...(viewing ? [] : [['password', 'Password'] as [typeof tab, string]])]
   return (
     <>
       <PageHead kicker="Settings" title="Settings" sub={admin ? 'Your look, the team’s logins and what each person can see, and your password.' : 'Your look and your password.'} />
@@ -187,6 +190,7 @@ export default function Settings() {
       <div className="set-page">
         {tab === 'appearance' && <Appearance look={look} userId={realMe?.user_id || me?.user_id || ''} />}
         {tab === 'access' && admin && <TeamAccess />}
+        {tab === 'goals' && admin && <ProducerGoals />}
         {tab === 'phone' && admin && <PhoneSetup />}
         {tab === 'password' && !viewing && <ChangePassword embedded />}
       </div>

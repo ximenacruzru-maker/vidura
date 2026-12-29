@@ -11,11 +11,13 @@ import { useFolio } from './FolioPicker'
 import { agencyGoals, commissionBoard, samePerson, type BoardRow, type StreakData, getCommissionGoals, effectiveGoals, incentiveDay, PTO_INCENTIVE, saveCommissionGoal, saveDailyGoal, streakData, streakFor, workdays } from '../lib/goals'
 import { FARMERS_RATES, revenueLine } from '../lib/perf/farmersRevenue'
 import { mdy, money0, todayPacific } from '../lib/format'
+import { offProduction } from '../lib/producers'
 import { supabase } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { SeasonEmoji } from './SeasonIcon'
 
 const FARMERS = /farmers|foremost/i
+const inProduction = async (names: string[]) => { const off = await offProduction(); return names.filter((n) => !off(n, todayPacific())) }
 
 export default function AgencyGoals() {
   const { folios } = useFolio()
@@ -34,7 +36,7 @@ export default function AgencyGoals() {
       admin ? getCommissionGoals(folio.start_date).catch(() => []) : Promise.resolve([]),
       today >= PTO_INCENTIVE.from ? streakData(today).catch(() => null) : Promise.resolve(null),
       admin ? supabase.from('staff_accounts').select('display_name, producer_name, role').eq('active', true).neq('role', 'owner').neq('role', 'new_hire')
-        .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null }[]).map((x) => x.producer_name || x.display_name || '').filter(Boolean)) : Promise.resolve([] as string[]),
+        .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null }[]).map((x) => x.producer_name || x.display_name || '').filter(Boolean)).then(inProduction) : Promise.resolve([] as string[]),
       effectiveGoals(today, today).catch(() => []),
       supabase.rpc('calls_by_day', { p_from: today, p_to: today }).then((r) => ((r.data || []) as any[]).reduce((t, x) => t + (Number(x.calls) || 0), 0)),
       supabase.from('quote_leads').select('quoted_premium').gte('quote_day', folio.start_date).lte('quote_day', today).limit(5000)
@@ -137,7 +139,7 @@ export function OwnerTeamGoals() {
     if (!folio) return null
     const [team, todays, cgoals] = await Promise.all([
       supabase.from('staff_accounts').select('display_name, producer_name, role').eq('active', true).neq('role', 'owner').neq('role', 'new_hire')
-        .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null }[]).map((x) => x.producer_name || x.display_name || '').filter(Boolean)),
+        .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null }[]).map((x) => x.producer_name || x.display_name || '').filter(Boolean)).then(inProduction),
       effectiveGoals(today, today).catch(() => []),
       getCommissionGoals(folio.start_date).catch(() => []),
     ])

@@ -11,7 +11,8 @@ import { supabase } from '../../lib/supabase'
 import { useSyncStamp } from '../../lib/syncEvents'
 import { tidyName } from '../../lib/teamToday'
 import { useAsync } from '../../lib/useAsync'
-import { archive, useFormerStaff } from '../../lib/formerStaff'
+import { ARCHIVED } from '../../lib/formerStaff'
+import { useOffBoard } from '../../lib/producers'
 import { HOLIDAY_LOGO, holidayLogoOn } from '../../lib/holidayLogo'
 import { bestCalls, callAgent, UNANSWERED } from '../../lib/ricochet'
 import { useTvMode } from '../../lib/tvMode'
@@ -20,6 +21,7 @@ import { Donut, HBars, SERIES } from '../../components/BoardCharts'
 import { effectiveGoals, samePerson } from '../../lib/goals'
 import GoalRace from '../../components/GoalRace'
 import HuddleVideo from '../../components/HuddleVideo'
+import FolioGoals from '../../components/FolioGoals'
 import CriticalAlerts from '../../components/CriticalAlerts'
 
 /** Daily Huddle Report: one page with the previous workday's performance for the 10:00 huddle — what was written and
@@ -60,10 +62,16 @@ function Huddle({ D }: { D: PerfData }) {
   const daily: Record<string, Json> = D.WB_EXTRA.daily || {}
   const quotesByDay: Record<string, Json> = (D.WB_EXTRA.quotes || {}).byDay || {}
 
+  // anyone who's left (calls, transfers) or is out of active production by then (everything) shows as Archived: their
+  // numbers still count in the totals, and days before they left production keep their name
+  const boardOff = useOffBoard(to)
+  const seller = (n: string) => (boardOff?.off(n) ? ARCHIVED : n)
+  const caller = <T extends string | null | undefined>(n: T) => (boardOff?.gone(n) ? ARCHIVED : n)
+
   // the day (or the week)
-  const sales: Json[] = useMemo(() => span.flatMap((d) => (daily[d] || {}).sales || []).sort((a, b) => (b.premium || 0) - (a.premium || 0)), [daily, from, to]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sales: Json[] = useMemo(() => span.flatMap((d) => ((daily[d] || {}).sales || []).map((x: Json) => ({ ...x, producer: seller(x.producer) }))).sort((a, b) => (b.premium || 0) - (a.premium || 0)), [daily, from, to, boardOff]) // eslint-disable-line react-hooks/exhaustive-deps
   // quotes grouped by producer (A–Z), largest quote first within each producer
-  const quotes: Json[] = useMemo(() => span.flatMap((d) => (quotesByDay[d] || {}).leads || []).sort((a, b) => String(a.producer || 'Unassigned').localeCompare(String(b.producer || 'Unassigned')) || (b.quotedPremium || 0) - (a.quotedPremium || 0)), [quotesByDay, from, to]) // eslint-disable-line react-hooks/exhaustive-deps
+  const quotes: Json[] = useMemo(() => span.flatMap((d) => ((quotesByDay[d] || {}).leads || []).map((x: Json) => ({ ...x, producer: seller(x.producer) }))).sort((a, b) => String(a.producer || 'Unassigned').localeCompare(String(b.producer || 'Unassigned')) || (b.quotedPremium || 0) - (a.quotedPremium || 0)), [quotesByDay, from, to, boardOff]) // eslint-disable-line react-hooks/exhaustive-deps
   const written = sales.reduce((s, r) => s + (Number(r.premium) || 0), 0)
   // Farmers vs brokered: the Executive Dashboard's rule (a Farmers carrier, by name or source)
   const farmersDay = sales.filter(isFarmers).reduce((s, r) => s + (Number(r.premium) || 0), 0)
@@ -86,9 +94,9 @@ function Huddle({ D }: { D: PerfData }) {
     const row = (k: string) => (p[k || 'Unassigned'] = p[k || 'Unassigned'] || { q: 0, qp: 0, n: 0, prem: 0, farm: 0, ftd: 0 })
     quotes.forEach((q) => { const r = row(q.producer); r.q++; r.qp += Number(q.quotedPremium) || 0 })
     sales.forEach((s) => { const r = row(s.producer); r.n++; r.prem += Number(s.premium) || 0; if (isFarmers(s)) r.farm += Number(s.premium) || 0 })
-    Object.entries(daily).filter(([d]) => d >= ftdFrom && d <= to).forEach(([, v]) => (v.sales || []).forEach((s: Json) => { row(s.producer).ftd += Number(s.premium) || 0 }))
+    Object.entries(daily).filter(([d]) => d >= ftdFrom && d <= to).forEach(([, v]) => (v.sales || []).forEach((s: Json) => { row(seller(s.producer)).ftd += Number(s.premium) || 0 }))
     return Object.entries(p).sort((a, b) => b[1].prem - a[1].prem || b[1].ftd - a[1].ftd)
-  }, [quotes, sales, daily, ftdFrom, to])
+  }, [quotes, sales, daily, ftdFrom, to, boardOff]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // the month by day
   const days = Object.keys(daily).filter((d) => d >= monthFrom && d <= to)
@@ -99,10 +107,8 @@ function Huddle({ D }: { D: PerfData }) {
   }
   const maxDay = Math.max(1, ...byDay.map((x) => x.p))
 
-  // anyone who's left shows as Archived (their numbers still count in the totals)
-  const former = useFormerStaff()
   const transfers: Json[] = ((D.WB_EXTRA.sdr || {}).transfers || []).filter((t: Json) => t.dateTime >= from && t.dateTime <= to)
-    .map((t: Json) => ({ ...t, sdr: archive(t.sdr, former) }))
+    .map((t: Json) => ({ ...t, sdr: caller(t.sdr) }))
 
   // client success: the scorecard, the log and the renewal reviews worked (reinstatements included)
   const ret = useAsync(() => loadClientSuccess(day), [day])
@@ -122,7 +128,7 @@ function Huddle({ D }: { D: PerfData }) {
   const [tv, setTv] = useTvMode()
 
   const agency = agencyName(me)
-  const callRows = (phone.data?.c || []).map((c) => ({ ...c, agent: archive(c.agent, former) })), texts = (phone.data?.t || []).map((t) => ({ ...t, agent: archive(t.agent, former) })), vms = phone.data?.v || []
+  const callRows = (phone.data?.c || []).map((c) => ({ ...c, agent: caller(c.agent) })), texts = (phone.data?.t || []).map((t) => ({ ...t, agent: caller(t.agent) })), vms = phone.data?.v || []
   const firstName = (n: string) => n.trim().replace(/\s+/g, ' ').split(' ')[0]
   /** a producer's calls: Ricochet names matched to AgencyZoom producer names (full name, or first name) */
   const callsOf = (producer: string) => {
@@ -212,6 +218,9 @@ function Huddle({ D }: { D: PerfData }) {
         <div className="ts-k hd-mix b"><span>Brokered premium · {mixWhen}</span><b>{money0(mix.p - mix.f)}</b><em>{mix.n - mix.fn} polic{mix.n - mix.fn === 1 ? 'y' : 'ies'}{mix.p ? ` · ${Math.round(((mix.p - mix.f) / mix.p) * 100)}% of written` : ''} · {money0(written - farmersDay)} {when}</em></div>
         <div className="ts-k"><span>Folio to date</span><b>{ftd ? money0(ftd.p) : '—'}</b><em>{ftd ? <>{ftd.n} policies{goalPrem ? ` · ${Math.round((ftd.p / goalPrem) * 100)}% of goal` : ''}</> : 'no folio on file'}</em>{ftd ? split(ftd.f, ftd.p) : null}</div>
       </div>
+
+      {/* where each producer stands today against their folio goal */}
+      <FolioGoals />
 
       <CriticalAlerts />
 

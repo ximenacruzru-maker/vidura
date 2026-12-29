@@ -24,7 +24,7 @@ jobs:
         run: npm run build
       - name: Lint
         run: npm run lint
-      - name: Critical Alerts rules (categories, confirmed outcomes, due dates)
+      - name: Rules (Critical Alerts, producer folio goals)
         run: npm run test:unit
       - name: Install Chromium
         run: npx playwright install --with-deps chromium

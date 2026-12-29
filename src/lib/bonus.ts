@@ -10,6 +10,7 @@
 import { supabase } from './supabase'
 import { addDays } from './format'
 import { effectiveGoals, samePerson } from './goals'
+import { offProduction } from './producers'
 import { callAgent, UNANSWERED } from './ricochet'
 
 export const WHEEL = ['$5 cash', '$10 cash', '$25 cash', 'Lunch on Shannon', 'Surprise gift']
@@ -106,11 +107,12 @@ export interface TeamDay { name: string; day: string; set: boolean; met: boolean
 /** everyone's goals and calls + premium on each day from `from` to `to` (one read of the goals, calls, sales and life apps) */
 export async function teamGoalDays(from: string, to: string): Promise<TeamDay[]> {
   if (to < from) return []
-  const [goals, calls, sales, apps] = await Promise.all([
+  const [goals, calls, sales, apps, off] = await Promise.all([
     effectiveGoals(from, to).catch(() => []),
     supabase.rpc('calls_by_day', { p_from: from, p_to: to }).then((r) => ((r.data || []) as { day: string; agent: string | null; calls: number }[])),
     salesBetween(from, to),
     to >= RULE_FROM ? getLifeApps(addDays(weekOf(from), -7), to) : Promise.resolve([] as LifeApp[]),
+    offProduction(),
   ])
   const callsOf = (name: string, day: string) => calls.filter((x) => x.day === day && samePerson(x.agent, name)).reduce((t, x) => t + (Number(x.calls) || 0), 0)
   const salesOf = (name: string, day: string) => sales.filter((x) => x.sale_date === day && samePerson(x.producer, name))
@@ -133,5 +135,5 @@ export async function teamGoalDays(from: string, to: string): Promise<TeamDay[]>
   // from 12/21: anyone who made calls or wrote premium on a day, goals or not
   for (const x of calls) if (x.day >= RULE_FROM && x.agent && callAgent(x.agent) !== UNANSWERED && !has(x.agent, x.day)) out.push(row(tidy(x.agent), x.day))
   for (const x of sales) if (x.sale_date >= RULE_FROM && x.producer && !has(x.producer, x.sale_date)) out.push(row(tidy(x.producer), x.sale_date))
-  return out
+  return out.filter((r) => !off(r.name, r.day))
 }

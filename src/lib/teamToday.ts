@@ -3,6 +3,7 @@
 // team_day() (owner, admins and whoever runs the work queue), team_focus and team_day_status. Used by the Team today
 // card on the owner's My Space and by Team Space.
 import { isLife } from './lifePromo'
+import { offProduction } from './producers'
 import { supabase } from './supabase'
 
 export type Staff = { display: string | null; producer: string | null; role: string }
@@ -24,12 +25,15 @@ export const COLORS = ['#4d60ff', '#01BCAF', '#F79009', '#12B76A', '#8b5cf6', '#
 export const tidyName = (n: string | null | undefined) => (n || '').trim().replace(/\s+/g, ' ').toLowerCase()
 
 export async function loadTeamToday(day: string) {
-  const [d, f, s] = await Promise.all([
+  const [d, f, s, off] = await Promise.all([
     supabase.rpc('team_day', { p_day: day }).then((r) => { if (r.error) throw r.error; return r.data as TeamDay | null }),
     supabase.from('team_focus').select('name, focus').then((r) => (r.error ? [] : (r.data as { name: string; focus: string }[]))),
     supabase.from('team_day_status').select('name, out, note').eq('day', day).then((r) => (r.error ? [] : (r.data as { name: string; out: boolean; note: string | null }[]))),
+    offProduction(),
   ])
-  return { d, f, s }
+  // nobody out of active production; a sale in their name still counts in the total, under Archived
+  const live = d && Array.isArray(d.staff) ? { ...d, staff: d.staff.filter((x) => !off(x.producer || x.display, day)), sales: d.sales.map((r) => (off(r.producer, day) ? { ...r, producer: 'Archived' } : r)) } : d
+  return { d: live, f, s }
 }
 
 /** each person (not the owner) with what they've done today, in today's order: in first, then by focus and name */

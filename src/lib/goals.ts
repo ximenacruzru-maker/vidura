@@ -5,7 +5,8 @@
 import { supabase } from './supabase'
 import { bestCalls } from './ricochet'
 import { tidyName } from './teamToday'
-import { addDays } from './format'
+import { addDays, todayPacific } from './format'
+import { offProduction } from './producers'
 
 export interface DailyGoal { name: string; day: string; calls: number | null; revenue: number | null; edits?: number; edit_day?: string | null; /** the day these goals were set (when carried over) */ from?: string }
 /** goals carry over from the last day they were set, for up to two weeks, until someone sets new ones */
@@ -49,7 +50,8 @@ export function expandGoals(raw: DailyGoal[], from: string, to: string): DailyGo
 }
 /** the goals in effect from `from` to `to` (see expandGoals) */
 export async function effectiveGoals(from: string, to: string): Promise<DailyGoal[]> {
-  return expandGoals(await getDailyGoals(addDays(from, -CARRY_DAYS), to), from, to)
+  const [raw, off] = await Promise.all([getDailyGoals(addDays(from, -CARRY_DAYS), to), offProduction()])
+  return expandGoals(raw, from, to).filter((g) => !off(g.name, g.day)) // nobody out of active production
 }
 
 /** a person's goals for a day: set that day, or (until they set that day's) their most recent ones, which carry over */
@@ -90,9 +92,9 @@ export async function goalPlan(folio: string, commission: number, life: number, 
  *  get the dollar amounts */
 export interface BoardRow { producer: string; pct: number; reached: boolean; qualifies: boolean; life: number; total?: number; goal?: number; premium?: number }
 export async function commissionBoard(folio: string): Promise<BoardRow[]> {
-  const { data, error } = await supabase.functions.invoke('commissions', { body: { folio, leaderboard: true } })
+  const [{ data, error }, off] = await Promise.all([supabase.functions.invoke('commissions', { body: { folio, leaderboard: true } }), offProduction()])
   if (error) throw error
-  return (data?.board || []) as BoardRow[]
+  return ((data?.board || []) as BoardRow[]).filter((r) => !off(r.producer, todayPacific()))
 }
 
 /** the agency's goals (premium, policies, revenue): admins read them directly, everyone else through perf_refs */

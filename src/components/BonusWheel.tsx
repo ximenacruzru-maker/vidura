@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CALLS_NEED, getLifeApps, getSpins, goalDays, lifeWeek, markLifeApp, PREM_NEED, RULE_FROM, spinsOwed, spinWheel, spinWheelFor, teamGoalDays, unmarkLifeApp, weekOf, WHEEL, WHEEL_FROM, markPaid, type LifeApp, type Spin, type TeamDay } from '../lib/bonus'
+import { offProduction } from '../lib/producers'
 import { supabase } from '../lib/supabase'
 import { samePerson } from '../lib/goals'
 import { addDays, mdy, money0, prevWorkday, todayPacific } from '../lib/format'
@@ -200,13 +201,15 @@ export function WheelBoard() {
   const [test, setTest] = useState<{ kind: Kind; prize: string; n: number } | null>(null)
   const tryIt = (kind: Kind) => { primeWheelSound(); setTest({ kind, prize: WHEEL[Math.floor(Math.random() * WHEEL.length)], n: Date.now() }) }
   const d = useAsync(async () => {
-    const [spins, rows, team, apps] = await Promise.all([
+    const [spins, rows, everyone, apps, off] = await Promise.all([
       getSpins(),
       teamGoalDays(WHEEL_FROM, today),
       supabase.from('staff_accounts').select('display_name, producer_name, role').eq('active', true).neq('role', 'owner').neq('role', 'new_hire')
         .then((r) => ((r.data || []) as { display_name: string | null; producer_name: string | null; role: string | null }[]).map((x) => ({ n: x.producer_name || x.display_name || '', role: x.role || '' })).filter((x) => x.n)),
       getLifeApps(addDays(weekOf(WHEEL_FROM), -7), addDays(weekOf(today), 6)),
+      offProduction(),
     ])
+    const team = everyone.filter((x) => !off(x.n, today))
     // the weekly life app is for the producers (admins who sell too), not the VA or the SDRs
     const producers = [...new Set(team.filter((x) => x.role === 'producer' || x.role === 'admin').map((x) => x.n))].sort()
     return { spins, rows, apps, producers, team: [...new Set(team.map((x) => x.n))].sort() }

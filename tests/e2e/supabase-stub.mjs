@@ -29,6 +29,15 @@ if (!DB.az_service_tickets?.length) {
   ]
   DB.sync_log = [...(DB.sync_log || []), { agency_id: DB.agencies[0].id, source: 'agencyzoom-tickets', status: 'success', started_at: at(-0.01), finished_at: at(-0.01), details: {} }]
 }
+// producer folio goals over a folio around today: three of the demo's producers (ahead, a little behind, well behind)
+if (!DB.producer_settings?.length) {
+  const day = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10), A = DB.agencies[0].id
+  const names = [...new Set((DB.daily_sales || []).map((r) => r.producer).filter(Boolean))].slice(0, 3)
+  DB.producer_settings = names.map((name, i) => ({ agency_id: A, name, folio_goal: [8000, 10000, 12000][i], active: true, inactive_from: null }))
+  DB.folio_goal_windows = [{ agency_id: A, start_date: day(-12), end_date: day(21) }]
+  const sale = (i, d, premium) => ({ ...DB.policies_sold[0], ref: `pol-fg${i}-${d}`, producer: names[i], sale_date: day(d), premium, origin: 'sync' })
+  if (DB.policies_sold?.length && names.length === 3) DB.policies_sold = [...DB.policies_sold, sale(0, -9, 1900), sale(0, -4, 2300), sale(1, -8, 3300), sale(2, -6, 1450)]
+}
 export const store = () => DB.app_store
 export const demoAgency = () => DB.agencies[0]
 const USER = { id: 'a62b5895-e9fa-4d54-902c-4a89cf0b3f5d', aud: 'authenticated', role: 'authenticated', email: 'demo@vidura.app', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-09-25T00:00:00Z' }
