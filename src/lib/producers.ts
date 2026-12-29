@@ -48,7 +48,7 @@ export function useOffBoard(day: string) {
   }, [day]).data
 }
 
-/** the folio the goals run over on a day: the window set for it, else the commission folio on file */
+/** the folio the goals run over on a day: the folio on file, unless Settings › Producer goals set other dates for it */
 export async function goalWindow(day: string): Promise<GoalWindow | null> {
   const { data, error } = await supabase.from('folio_goal_windows').select('start_date, end_date').lte('start_date', day).gte('end_date', day).order('start_date', { ascending: false }).limit(1)
   if (error) throw error
